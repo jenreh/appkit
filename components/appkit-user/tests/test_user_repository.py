@@ -254,6 +254,52 @@ class TestUserRepository:
         assert status == "invalid_credentials"
 
     @pytest.mark.asyncio
+    async def test_get_login_status_by_credentials_unknown_email_hashes_dummy(
+        self, async_session: AsyncSession, user_repository
+    ) -> None:
+        """An unknown email still runs a password hash check (no timing oracle)."""
+        from unittest.mock import patch
+
+        from appkit_user.authentication.backend.database.user_repository import (
+            _dummy_password_hash,
+            check_password_hash,
+        )
+
+        # Arrange
+        with patch(
+            "appkit_user.authentication.backend.database.user_repository"
+            ".check_password_hash",
+            wraps=check_password_hash,
+        ) as check_mock:
+            # Act
+            found_user, status = await user_repository.get_login_status_by_credentials(
+                async_session, "nobody@example.com", TEST_PASSWORD
+            )
+
+        # Assert
+        assert found_user is None
+        assert status == "invalid_credentials"
+        check_mock.assert_called_once_with(_dummy_password_hash(), TEST_PASSWORD)
+
+    @pytest.mark.asyncio
+    async def test_dummy_password_hash_matches_stored_hash_method(
+        self, user_with_password_factory
+    ) -> None:
+        """The dummy hash uses the same algorithm and parameters as real hashes."""
+        from appkit_user.authentication.backend.database.user_repository import (
+            _dummy_password_hash,
+        )
+
+        # Arrange
+        user = await user_with_password_factory(email="method@example.com")
+
+        # Act
+        dummy_method = _dummy_password_hash().split("$")[0]
+
+        # Assert
+        assert dummy_method == user._password.split("$")[0]
+
+    @pytest.mark.asyncio
     async def test_get_login_status_by_credentials_inactive(
         self, async_session: AsyncSession, user_with_password_factory, user_repository
     ) -> None:

@@ -1,4 +1,6 @@
 import asyncio
+import functools
+import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -9,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from appkit_commons.database.base_repository import BaseRepository
+from appkit_commons.security import check_password_hash, generate_password_hash
 from appkit_user.authentication.backend.database.entities import (
     OAuthAccountEntity,
     UserEntity,
@@ -46,6 +49,17 @@ def get_name_from_email(
     if email and "@" in email:
         return email.split("@")[0]
     return fallback_name
+
+
+@functools.cache
+def _dummy_password_hash() -> str:
+    """Hash of a random password, made with the same method as stored hashes."""
+    return generate_password_hash(secrets.token_urlsafe(32))
+
+
+def _check_dummy_password(password: str) -> bool:
+    """Spend the same hashing work as a real password check."""
+    return check_password_hash(_dummy_password_hash(), password)
 
 
 class DefaultUserRoles(StrEnum):
@@ -307,7 +321,13 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         # scrypt is deliberately CPU-heavy (~100ms); running it inline would
         # stall the event loop for every other connected user on each login
         # attempt, so verify on a worker thread.
-        if not user or not await asyncio.to_thread(user.check_password, password):
+        if not user:
+            # Hash against a dummy so an unknown email costs as much as a
+            # known one and response time does not reveal which accounts exist.
+            await asyncio.to_thread(_check_dummy_password, password)
+            return None, "invalid_credentials"
+
+        if not await asyncio.to_thread(user.check_password, password):
             return None, "invalid_credentials"
 
         # User exists and password is correct, now check status
