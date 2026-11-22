@@ -5,6 +5,7 @@ import hashlib
 import json
 import logging
 import secrets
+import uuid
 from collections.abc import Sequence
 from typing import Any, cast
 
@@ -22,6 +23,10 @@ from appkit_user.configuration import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Entra authorities any tenant's users can sign in through: the admins of those
+# tenants, not Microsoft, decide what ``mail``/UPN their users carry.
+_SHARED_AZURE_TENANTS = frozenset({"common", "organizations", "consumers"})
 
 
 def _as_bool(value: Any) -> bool:
@@ -157,9 +162,17 @@ class OAuthService:
         return config
 
     def _normalize_user_data(
-        self, provider: OAuthProvider | str, user_data: dict[str, Any]
+        self,
+        provider: OAuthProvider | str,
+        user_data: dict[str, Any],
+        id_token_claims: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Normalize user data from different providers."""
+        """Normalize user data from different providers.
+
+        ``email_verified`` says the address may be used to sign up;
+        ``email_linkable`` says it may also be matched against an existing
+        local account. Only Azure tells them apart.
+        """
         provider_key = self._provider_key(provider)
 
         if provider_key == OAuthProvider.GITHUB.value:
@@ -173,17 +186,21 @@ class OAuthService:
             }
 
         if provider_key == OAuthProvider.AZURE.value:
+            email = (
+                self._convert_upn_to_email(user_data.get("email"))
+                or user_data.get("mail")
+                or ""
+            )
             user_data = {
                 "id": user_data.get("id") or user_data.get("sub") or "",
-                "email": self._convert_upn_to_email(user_data.get("email"))
-                or user_data.get("mail")
-                or "",
+                "email": email,
                 "name": user_data.get("name") or user_data.get("displayName") or "",
-                # Entra ID only returns addresses it owns/has validated for the
-                # tenant, so a present address counts as verified.
-                "email_verified": bool(
-                    self._convert_upn_to_email(user_data.get("email"))
-                    or user_data.get("mail")
+                # Enough to sign up with (new users await approval), but the
+                # home tenant's admin sets mail/UPN, so it is no proof of
+                # owning an address an existing local account already uses.
+                "email_verified": bool(email),
+                "email_linkable": self._azure_email_linkable(
+                    email, id_token_claims or {}
                 ),
                 "avatar_url": user_data.get("picture") or "",
                 "username": user_data.get("preferred_username", ""),
@@ -205,7 +222,59 @@ class OAuthService:
 
         user_data["email"] = (user_data.get("email") or "").lower()
         user_data["email_verified"] = bool(user_data.get("email_verified"))
+        # Every provider but Azure vouches for a verified address both ways.
+        user_data["email_linkable"] = user_data["email_verified"] and bool(
+            user_data.get("email_linkable", True)
+        )
         return user_data
+
+    def _azure_email_linkable(self, email: str, claims: dict[str, Any]) -> bool:
+        """Whether an Entra address may claim an existing local account.
+
+        Graph ``mail`` and guest UPNs are written by the admin of the user's
+        tenant and never verified by Microsoft (nOAuth). They are only trusted
+        when the app is bound to one named tenant whose id_token ``tid``
+        matches, or when the id_token asserts the same address with a
+        verified domain owner (optional claim ``xms_edov``).
+        """
+        if not email:
+            return False
+
+        azure_config = self.azure_config
+        tenant_id = (azure_config.tenant_id if azure_config else "").strip().lower()
+        if tenant_id and tenant_id not in _SHARED_AZURE_TENANTS:
+            try:
+                tenant_guid = str(uuid.UUID(tenant_id))
+            except ValueError:
+                # A tenant domain name; ``tid`` is always a GUID.
+                return True
+            if str(claims.get("tid") or "").strip().lower() == tenant_guid:
+                return True
+
+        token_email = str(claims.get("email") or "").strip().lower()
+        return _as_bool(claims.get("xms_edov")) and token_email == email.lower()
+
+    @staticmethod
+    def _id_token_claims(token: dict[str, Any]) -> dict[str, Any]:
+        """Decode the ``id_token`` of a token response, or ``{}`` without one.
+
+        The token response comes straight from the token endpoint over TLS,
+        which OpenID Connect Core 3.1.3.7 accepts in place of a signature
+        check (as ``_apple_user_info`` does).
+        """
+        id_token = token.get("id_token")
+        if not isinstance(id_token, str):
+            return {}
+        try:
+            payload_segment = id_token.split(".")[1]
+            padding = "=" * (-len(payload_segment) % 4)
+            claims = json.loads(
+                base64.urlsafe_b64decode(payload_segment + padding).decode("utf-8")
+            )
+        except (IndexError, ValueError, UnicodeDecodeError):
+            logger.warning("Ignoring an id_token that could not be decoded")
+            return {}
+        return claims if isinstance(claims, dict) else {}
 
     def _convert_upn_to_email(self, user_principal_name: str | None) -> str:
         """
@@ -355,9 +424,10 @@ class OAuthService:
     ) -> dict[str, Any]:
         """Get user information from OAuth provider.
 
-        The returned dict always carries an ``email_verified`` flag. Callers
-        must not treat an address as an identity assertion unless it is set —
-        an unverified provider address is attacker-controlled text.
+        The returned dict always carries ``email_verified`` and
+        ``email_linkable`` flags. Callers must not create an account from an
+        address unless the first is set, nor match it to an existing account
+        unless the second is — otherwise it is attacker-controlled text.
         """
         prov = self._as_provider(provider)
         config: OAuthConfig = self._get_provider_config(prov)
@@ -403,6 +473,10 @@ class OAuthService:
                 or ""
             )
 
+        if provider_key == OAuthProvider.AZURE.value:
+            return self._normalize_user_data(
+                provider_key, user_data, self._id_token_claims(token)
+            )
         return self._normalize_user_data(provider_key, user_data)
 
     def provider_supported(self, provider: OAuthProvider | str) -> bool:

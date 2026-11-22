@@ -102,8 +102,9 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         approve itself by signing in again.
 
         Raises:
-            ValueError: If the provider email is unconfirmed or the account
-                is deactivated.
+            ValueError: If the provider email is unconfirmed, belongs to an
+                existing account the provider does not vouch for
+                (``email_linkable``), or the account is deactivated.
         """
         stmt = (
             select(OAuthAccountEntity)
@@ -130,6 +131,15 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
 
         if email_from_provider and email_verified:
             target_user = await self.find_by_email(session, email_from_provider)
+            if target_user and not user_info.get("email_linkable"):
+                # The provider lets this address sign up but does not vouch
+                # that the signer owns it (Entra mail/UPN is set by whoever
+                # runs their tenant), so it must not take over the account.
+                raise ValueError(
+                    "An account with this email address already exists, but "
+                    "the identity provider did not confirm that you own the "
+                    "address. Please sign in with your existing login method."
+                )
         elif email_from_provider:
             # An unverified provider address is attacker-controlled text, not an
             # identity claim: anyone can put a victim's address on their own
@@ -194,7 +204,11 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         )
         # Only adopt an address the provider says it confirmed — otherwise a
         # compromised provider account could rewrite the local identity.
-        if user_info.get("email") and user_info.get("email_verified"):
+        if (
+            user_info.get("email")
+            and user_info.get("email_verified")
+            and user_info.get("email_linkable")
+        ):
             user.email = user_info.get("email")
         user.avatar_url = user_info.get("avatar_url", user.avatar_url)
         user.last_login = get_current_utc_time()

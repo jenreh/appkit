@@ -1,5 +1,7 @@
 """Tests for OAuthService."""
 
+import base64
+import json
 from unittest.mock import MagicMock, Mock, patch
 from urllib.parse import urlparse
 
@@ -566,3 +568,196 @@ class TestOAuthService:
         """provider_supported raises ValueError for invalid provider string."""
         with pytest.raises(ValueError, match="Unsupported OAuth provider"):
             oauth_service.provider_supported("invalid_provider")
+
+
+def _id_token(claims: dict) -> str:
+    """Build an unsigned JWT carrying ``claims``, as the token endpoint would."""
+
+    def segment(data: dict) -> str:
+        raw = json.dumps(data).encode("utf-8")
+        return base64.urlsafe_b64encode(raw).decode("utf-8").rstrip("=")
+
+    return f"{segment({'alg': 'none'})}.{segment(claims)}.sig"
+
+
+class TestAzureEmailLinkable:
+    """Entra mail/UPN must not claim an existing account unless vouched for."""
+
+    TENANT_GUID = "0f3b7c1e-2a4d-4e5f-8a9b-1c2d3e4f5a6b"
+
+    @staticmethod
+    def _service(tenant_id: str) -> OAuthService:
+        return OAuthService(
+            config=AuthenticationConfiguration(
+                server_url="http://localhost",
+                server_port=3000,
+                oauth_providers=[
+                    AzureOAuthConfig(
+                        client_id="azure_client",
+                        client_secret="azure_secret",
+                        tenant_id=tenant_id,
+                    )
+                ],
+            )
+        )
+
+    @staticmethod
+    def _graph_me(mail: str = "admin@victim.com") -> dict:
+        return {"id": "attacker-oid", "mail": mail, "displayName": "Attacker"}
+
+    def test_common_tenant_mail_is_verified_but_not_linkable(self) -> None:
+        """nOAuth: on 'common' a tenant admin sets mail, Microsoft never checks."""
+        normalized = self._service("common")._normalize_user_data(
+            OAuthProvider.AZURE, self._graph_me()
+        )
+
+        assert normalized["email"] == "admin@victim.com"
+        assert normalized["email_verified"] is True
+        assert normalized["email_linkable"] is False
+
+    @pytest.mark.parametrize("tenant_id", ["organizations", "consumers"])
+    def test_other_shared_tenants_are_not_linkable(self, tenant_id: str) -> None:
+        normalized = self._service(tenant_id)._normalize_user_data(
+            OAuthProvider.AZURE, self._graph_me()
+        )
+
+        assert normalized["email_verified"] is True
+        assert normalized["email_linkable"] is False
+
+    def test_guest_upn_on_common_is_not_linkable(self) -> None:
+        normalized = self._service("common")._normalize_user_data(
+            OAuthProvider.AZURE,
+            {"id": "oid", "email": "admin_victim.com#EXT#@evil.onmicrosoft.com"},
+        )
+
+        assert normalized["email"] == "admin@victim.com"
+        assert normalized["email_linkable"] is False
+
+    @pytest.mark.parametrize("xms_edov", [True, "true", "True"])
+    def test_common_tenant_linkable_with_verified_domain_owner(
+        self, xms_edov: bool | str
+    ) -> None:
+        claims = {"email": "Admin@Victim.com", "xms_edov": xms_edov}
+
+        normalized = self._service("common")._normalize_user_data(
+            OAuthProvider.AZURE, self._graph_me(), claims
+        )
+
+        assert normalized["email_linkable"] is True
+
+    @pytest.mark.parametrize(
+        "claims",
+        [
+            {"email": "admin@victim.com", "xms_edov": False},
+            {"email": "admin@victim.com", "xms_edov": "false"},
+            {"email": "admin@victim.com"},
+            {"email": "someone@else.com", "xms_edov": True},
+            {"xms_edov": True},
+        ],
+    )
+    def test_common_tenant_not_linkable_without_matching_xms_edov(
+        self, claims: dict
+    ) -> None:
+        normalized = self._service("common")._normalize_user_data(
+            OAuthProvider.AZURE, self._graph_me(), claims
+        )
+
+        assert normalized["email_linkable"] is False
+
+    def test_single_tenant_guid_linkable_when_tid_matches(self) -> None:
+        claims = {"tid": self.TENANT_GUID.upper()}
+
+        normalized = self._service(self.TENANT_GUID)._normalize_user_data(
+            OAuthProvider.AZURE, self._graph_me(), claims
+        )
+
+        assert normalized["email_linkable"] is True
+
+    @pytest.mark.parametrize(
+        "claims", [{}, {"tid": "11111111-2222-3333-4444-555555555555"}]
+    )
+    def test_single_tenant_guid_not_linkable_when_tid_differs(
+        self, claims: dict
+    ) -> None:
+        """A token from another tenant (e.g. overridden auth_url) is not trusted."""
+        normalized = self._service(self.TENANT_GUID)._normalize_user_data(
+            OAuthProvider.AZURE, self._graph_me(), claims
+        )
+
+        assert normalized["email_verified"] is True
+        assert normalized["email_linkable"] is False
+
+    def test_single_tenant_domain_name_is_linkable(self) -> None:
+        normalized = self._service("contoso.onmicrosoft.com")._normalize_user_data(
+            OAuthProvider.AZURE, self._graph_me()
+        )
+
+        assert normalized["email_linkable"] is True
+
+    def test_missing_email_is_neither_verified_nor_linkable(self) -> None:
+        normalized = self._service(self.TENANT_GUID)._normalize_user_data(
+            OAuthProvider.AZURE, {"id": "oid"}, {"tid": self.TENANT_GUID}
+        )
+
+        assert normalized["email"] == ""
+        assert normalized["email_verified"] is False
+        assert normalized["email_linkable"] is False
+
+    @pytest.mark.parametrize(
+        ("provider", "raw", "expected"),
+        [
+            (OAuthProvider.GITHUB, {"id": 1, "email_verified": True}, True),
+            (OAuthProvider.GITHUB, {"id": 1, "email_verified": False}, False),
+            (OAuthProvider.GOOGLE, {"sub": "s", "email_verified": "true"}, True),
+            (OAuthProvider.APPLE, {"sub": "s", "email_verified": "false"}, False),
+        ],
+    )
+    def test_other_providers_linkable_follows_email_verified(
+        self, provider: OAuthProvider, raw: dict, expected: bool
+    ) -> None:
+        normalized = self._service("common")._normalize_user_data(
+            provider, {**raw, "email": "user@example.com"}
+        )
+
+        assert normalized["email_verified"] is expected
+        assert normalized["email_linkable"] is expected
+
+    @patch("appkit_user.authentication.backend.services.oauth_service.OAuth2Session")
+    def test_get_user_info_reads_xms_edov_from_id_token(
+        self, mock_oauth_session: Mock
+    ) -> None:
+        mock_session_instance = MagicMock()
+        mock_session_instance.get.side_effect = [
+            MagicMock(json=lambda: {"id": "oid", "email": None}),
+            MagicMock(json=lambda: {"mail": "user@corp.com"}),
+        ]
+        mock_oauth_session.return_value = mock_session_instance
+        token = {
+            "access_token": "t",
+            "id_token": _id_token({"email": "user@corp.com", "xms_edov": True}),
+        }
+
+        user_info = self._service("common").get_user_info(OAuthProvider.AZURE, token)
+
+        assert user_info["email"] == "user@corp.com"
+        assert user_info["email_verified"] is True
+        assert user_info["email_linkable"] is True
+
+    @pytest.mark.parametrize("id_token", [None, "not-a-jwt", "a.%%%.c", "a.WzFd.c"])
+    @patch("appkit_user.authentication.backend.services.oauth_service.OAuth2Session")
+    def test_get_user_info_without_usable_id_token_is_not_linkable(
+        self, mock_oauth_session: Mock, id_token: str | None
+    ) -> None:
+        """No or broken id_token still signs in, just without email linking."""
+        mock_session_instance = MagicMock()
+        mock_session_instance.get.side_effect = [
+            MagicMock(json=lambda: {"id": "oid", "email": None}),
+            MagicMock(json=lambda: {"mail": "user@corp.com"}),
+        ]
+        mock_oauth_session.return_value = mock_session_instance
+        token = {"access_token": "t", "id_token": id_token}
+
+        user_info = self._service("common").get_user_info(OAuthProvider.AZURE, token)
+
+        assert user_info["email_verified"] is True
+        assert user_info["email_linkable"] is False
