@@ -20,6 +20,7 @@ from _auth_state_stubs import (
     _user,
     _user_entity,
 )
+from reflex.utils.format import format_event
 
 from appkit_commons.testing import TEST_PASSWORD, set_public_path_prefix
 from appkit_user.authentication.backend.database import OAuthUserResult
@@ -27,7 +28,12 @@ from appkit_user.authentication.session_validation import (
     SessionStatus,
     SessionValidationResult,
 )
-from appkit_user.authentication.states import LoginState, _session_monitor_interval
+from appkit_user.authentication.states import (
+    _OAUTH_ERROR_FALLBACK,
+    _OAUTH_ERROR_MESSAGES,
+    LoginState,
+    _session_monitor_interval,
+)
 
 # The cache is capped at this, so a revoked session is picked up within it.
 _MONITOR_INTERVAL = _session_monitor_interval()
@@ -321,10 +327,51 @@ class TestHandleOAuthCallback:
         state = _StubLoginState()
         state.router.url.query_parameters = {"error": "access_denied"}
 
+        with patch(f"{_PATCH}.rx.toast.error") as toast:
+            chunks = [c async for c in state.handle_oauth_callback("azure")]
+
+        expected = _OAUTH_ERROR_MESSAGES["access_denied"]
+        assert state.error_message == expected
+        toast.assert_called_once_with(expected, position="top-right")
+        assert len(chunks) == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "error",
+        [
+            "<reflex.Var>x</reflex.Var>",
+            "Bitte rufen Sie +49 123 456 an",
+            "invalid_request",
+        ],
+    )
+    async def test_error_param_is_never_reflected(self, error: str) -> None:
+        """Unknown codes and var-marker payloads map to a fixed message.
+
+        A ``<reflex.Var>`` marker in toast text sends Reflex's string decoder
+        into an endless loop, and any echo lets an attacker put text on the
+        trusted origin.
+        """
+        state = _StubLoginState()
+        state.router.url.query_parameters = {"error": error}
+
+        with patch(f"{_PATCH}.rx.toast.error") as toast:
+            [c async for c in state.handle_oauth_callback("azure")]
+
+        assert state.error_message == _OAUTH_ERROR_FALLBACK
+        toast.assert_called_once_with(_OAUTH_ERROR_FALLBACK, position="top-right")
+
+    @pytest.mark.asyncio
+    @pytest.mark.timeout(10)
+    async def test_error_toast_serializes(self) -> None:
+        """The real toast for a marker payload renders without hanging."""
+        state = _StubLoginState()
+        state.router.url.query_parameters = {"error": "<reflex.Var>x</reflex.Var>"}
+
         chunks = [c async for c in state.handle_oauth_callback("azure")]
 
-        assert state.error_message == "access_denied"
-        assert len(chunks) >= 1
+        rendered = str(format_event(chunks[0]))
+        assert _OAUTH_ERROR_FALLBACK in rendered
+        assert "reflex.Var" not in rendered
 
     @pytest.mark.asyncio
     async def test_missing_code(self) -> None:

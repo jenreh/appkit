@@ -132,6 +132,33 @@ def _substates_below(state: BaseState) -> Iterator[BaseState]:
         yield from _substates_below(substate)
 
 
+# Fixed texts for the provider's ``?error=`` code (RFC 6749 4.1.2.1, OIDC Core
+# 3.1.2.6). The raw value is request-controlled and must never reach the UI:
+# Reflex decodes ``<reflex.Var>`` markers in toast text and can hang on them.
+_OAUTH_ERROR_MESSAGES: Final[dict[str, str]] = {
+    "access_denied": "Die Anmeldung wurde abgebrochen oder abgelehnt.",
+    "consent_required": "Die Anmeldung erfordert Ihre Zustimmung beim Anbieter.",
+    "login_required": "Bitte melden Sie sich beim Anbieter an.",
+    "interaction_required": "Bitte schließen Sie die Anmeldung beim Anbieter ab.",
+    "server_error": (
+        "Beim Anbieter ist ein Fehler aufgetreten. "
+        "Bitte versuchen Sie es später erneut."
+    ),
+    "temporarily_unavailable": (
+        "Der Anmeldedienst ist vorübergehend nicht verfügbar. "
+        "Bitte versuchen Sie es später erneut."
+    ),
+}
+_OAUTH_ERROR_FALLBACK: Final = (
+    "Anmeldung fehlgeschlagen. Bitte versuchen Sie es erneut."
+)
+
+
+def _oauth_error_message(code: str) -> str:
+    """Fixed user-facing text for an OAuth ``error`` code; never echoes it."""
+    return _OAUTH_ERROR_MESSAGES.get(code, _OAUTH_ERROR_FALLBACK)
+
+
 class UserSession(rx.State):
     """Enhanced session state with client-side storage integration."""
 
@@ -577,8 +604,8 @@ class LoginState(UserSession):
 
             error = params.get("error")
             if error:
-                self.error_message = error
-                yield rx.toast.error(error, position="top-right")
+                self.error_message = _oauth_error_message(error)
+                yield rx.toast.error(self.error_message, position="top-right")
                 return
 
             code, state = params.get("code"), params.get("state")
