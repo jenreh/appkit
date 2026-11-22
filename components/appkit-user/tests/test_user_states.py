@@ -7,12 +7,16 @@ modal management, pagination, and auth-decorated flows.
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from appkit_commons.roles import Role
 from appkit_commons.testing import TEST_PASSWORD
+from appkit_user.authentication.backend.database import user_repo
 from appkit_user.authentication.backend.models import User
 from appkit_user.user_management.states.user_states import UserState
 
@@ -253,6 +257,28 @@ class TestCreateUser:
             results = [c async for c in state.create_user(form_data)]
         assert state.is_loading is False
         assert len(results) > 0
+
+    @pytest.mark.asyncio
+    async def test_empty_password_stores_no_usable_password(
+        self, async_session: AsyncSession
+    ) -> None:
+        """Leaving "Initiales Passwort" empty creates the user without a hash."""
+        state = _make_state()
+        state.add_modal_open = True
+        form_data = {"name": "Carol", "email": "carol@x.com", "password": ""}
+
+        @asynccontextmanager
+        async def _real_session() -> AsyncGenerator[AsyncSession, None]:
+            yield async_session
+
+        with patch(f"{_PATCH}.get_asyncdb_session", _real_session):
+            _ = [c async for c in state.create_user(form_data)]
+
+        created = await user_repo.find_by_email(async_session, "carol@x.com")
+        assert state.add_modal_open is False  # creation still succeeds
+        assert created is not None
+        assert created.needs_password_reset is True
+        assert created._password is None
 
 
 class TestUpdateUser:

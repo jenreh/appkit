@@ -360,7 +360,6 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         new_user = UserEntity(
             email=user.email,
             name=get_name_from_email(user.email, user.name),
-            password=user.password,  # Password will be hashed in UserEntity
             avatar_url=user.avatar_url,
             is_verified=user.is_verified,
             is_admin=user.is_admin,
@@ -369,6 +368,10 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
             roles=user.roles or [DefaultUserRoles.USER],
             last_login=get_current_utc_time(),
         )
+        # An empty password means "no password" (no hash stored, like OAuth
+        # users), never a hash of "" that a blank login form would match.
+        if user.password:
+            new_user.password = user.password  # Password will be hashed in UserEntity
 
         session.add(new_user)
         await session.flush()

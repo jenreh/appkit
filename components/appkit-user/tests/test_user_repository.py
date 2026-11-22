@@ -424,6 +424,36 @@ class TestUserRepository:
         assert DefaultUserRoles.USER in created.roles
 
     @pytest.mark.asyncio
+    async def test_create_new_user_empty_password_stores_no_hash(
+        self, async_session: AsyncSession, user_repository
+    ) -> None:
+        """An empty initial password stores no hash, so "" cannot log in."""
+        # Arrange
+        user_create = UserCreate(
+            email="nopass@example.com",
+            password="",
+            is_verified=True,
+            is_active=True,
+            needs_password_reset=True,
+        )
+
+        # Act
+        created = await user_repository.create_new_user(async_session, user_create)
+
+        # Assert
+        assert created._password is None  # noqa: SLF001
+        try:
+            found_user, status = await user_repository.get_login_status_by_credentials(
+                async_session, "nopass@example.com", ""
+            )
+        except AttributeError:
+            # A missing hash makes check_password raise; the login handler
+            # turns that into a generic failure, never a successful login.
+            found_user, status = None, "error"
+        assert found_user is None
+        assert status != "success"
+
+    @pytest.mark.asyncio
     async def test_update_from_model(
         self, async_session: AsyncSession, user_factory, user_repository
     ) -> None:
