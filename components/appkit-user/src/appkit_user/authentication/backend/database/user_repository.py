@@ -16,6 +16,9 @@ from appkit_user.authentication.backend.database.entities import (
     OAuthAccountEntity,
     UserEntity,
 )
+from appkit_user.authentication.backend.database.user_session_repository import (
+    session_repo,
+)
 from appkit_user.authentication.backend.models import UserCreate
 
 
@@ -406,6 +409,22 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         if not user_entity:
             return None
 
+        # A new password, deactivation or lost rights must not leave existing
+        # (possibly stolen) sessions alive; granting more rights keeps them.
+        # The default "user" role is only a placeholder for "no roles" and
+        # grants nothing, so replacing it is not a lost right.
+        removed_roles = (
+            set(user_entity.roles or [])
+            - set(user.roles or [DefaultUserRoles.USER])
+            - {DefaultUserRoles.USER}
+        )
+        revoke_sessions = (
+            bool(user.password)
+            or (user_entity.is_active and not user.is_active)
+            or (user_entity.is_admin and not user.is_admin)
+            or bool(removed_roles)
+        )
+
         user_entity.name = get_name_from_email(user.email, user.name)
         user_entity.email = user.email
         user_entity.avatar_url = user.avatar_url
@@ -421,6 +440,10 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
             user_entity.password = user.password
 
         await session.flush()
+        if revoke_sessions:
+            # Same transaction as the change; like _persist_new_password this
+            # forces re-login everywhere, the acting admin's own session included.
+            await session_repo.delete_all_by_user_id(session, user_entity.id)
         await session.refresh(user_entity)
         return user_entity
 
