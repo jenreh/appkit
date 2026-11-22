@@ -1,12 +1,19 @@
 """Tests for UserEntity model."""
 
 from datetime import datetime
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from appkit_commons.security import check_password_hash, generate_password_hash
 from appkit_commons.testing import TEST_PASSWORD
 from appkit_user.authentication.backend.database import UserEntity
+from appkit_user.authentication.backend.database.entities import (
+    _dummy_password_hash,
+)
+
+_ENTITIES = "appkit_user.authentication.backend.database.entities"
 
 
 class TestUserEntity:
@@ -216,3 +223,40 @@ class TestUserEntity:
         assert user._password != old_hash  # noqa: SLF001
         assert user.check_password(f"{TEST_PASSWORD}-new") is True
         assert user.check_password(TEST_PASSWORD) is False
+
+
+class TestCheckPasswordWithoutHash:
+    """OAuth-only accounts have no stored hash and must fail like a wrong password."""
+
+    @pytest.mark.parametrize("stored", [None, ""])
+    def test_missing_hash_returns_false_after_a_hash_check(
+        self, stored: str | None
+    ) -> None:
+        user = UserEntity(email="oauth-only@example.com")
+        user._password = stored
+
+        with patch(
+            f"{_ENTITIES}.check_password_hash", wraps=check_password_hash
+        ) as check:
+            result = user.check_password(TEST_PASSWORD)
+
+        assert result is False
+        check.assert_called_once_with(_dummy_password_hash(), TEST_PASSWORD)
+
+    def test_dummy_hash_uses_the_default_hash_parameters(self) -> None:
+        method = _dummy_password_hash().split("$", 1)[0]
+
+        assert method == generate_password_hash(TEST_PASSWORD).split("$", 1)[0]
+        assert _dummy_password_hash() == _dummy_password_hash()
+
+    def test_real_hash_still_verifies(self) -> None:
+        user = UserEntity(email="local@example.com")
+        user.password = TEST_PASSWORD
+
+        with patch(
+            f"{_ENTITIES}.check_password_hash", wraps=check_password_hash
+        ) as check:
+            assert user.check_password(TEST_PASSWORD) is True
+            assert user.check_password(f"{TEST_PASSWORD}-wrong") is False
+
+        assert all(c.args[0] == user._password for c in check.call_args_list)

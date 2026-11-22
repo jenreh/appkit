@@ -1,4 +1,6 @@
+import functools
 import logging
+import secrets
 from datetime import UTC, datetime
 from typing import Optional
 
@@ -25,6 +27,15 @@ from appkit_commons.database.entities import ArrayType, Base, Entity, get_cipher
 from appkit_commons.security import check_password_hash, generate_password_hash
 
 logger = logging.getLogger(__name__)
+
+
+@functools.cache
+def _dummy_password_hash() -> str:
+    """Hash of a random secret, built with the default hashing parameters.
+
+    Built on first use, so it always follows the current hashing defaults.
+    """
+    return generate_password_hash(secrets.token_urlsafe(32))
 
 
 class UserEntity(Entity, Base):
@@ -74,6 +85,11 @@ class UserEntity(Entity, Base):
         self._password = generate_password_hash(password)
 
     def check_password(self, password: str) -> bool:
+        if not self._password:
+            # OAuth-only accounts have no hash. Do the same scrypt work against a
+            # dummy hash so they fail like, and as slowly as, a wrong password.
+            check_password_hash(_dummy_password_hash(), password)
+            return False
         return check_password_hash(self._password, password)
 
     def to_dict(self) -> dict:

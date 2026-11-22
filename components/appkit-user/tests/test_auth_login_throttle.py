@@ -124,6 +124,27 @@ class TestLoginThrottle:
 
         assert await throttle.retry_after("c@x.de", "9.9.9.9") > 0
 
+    @pytest.mark.asyncio
+    async def test_oauth_only_account_counts_as_invalid_credentials(
+        self, async_session, user_factory, login_throttle: LoginThrottle
+    ) -> None:
+        user = await user_factory(email=_FORM["username"])
+        assert user._password is None
+        state = _StubLoginState()
+
+        with (
+            patch(f"{_PATCH}.get_asyncdb_session") as mock_session,
+            patch(f"{_PATCH}.session_repo") as mock_s_repo,
+        ):
+            mock_session.return_value.__aenter__ = AsyncMock(return_value=async_session)
+            mock_session.return_value.__aexit__ = AsyncMock(return_value=False)
+            mock_s_repo.delete_by_user_and_session_id = AsyncMock()
+            for _ in range(5):
+                await _run(state)
+
+        assert state.error_message == "Ungültiger Benutzername oder Passwort."
+        assert await login_throttle.retry_after(_FORM["username"]) > 0
+
 
 class TestForcedPasswordChange:
     @pytest.mark.asyncio
