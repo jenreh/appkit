@@ -112,6 +112,10 @@ def safe_redirect_path(path: str) -> str:
     trusted. A value starting with ``//`` or ``/\\`` is a protocol-relative URL
     that navigates off-site, which would make the login flow an open redirect.
 
+    A literal ``<`` or ``>`` is refused too: ``rx.redirect`` decodes Reflex's
+    ``<reflex.Var>`` markers in the string, and a crafted marker hangs that
+    decoder. Browsers always percent-encode both characters in a real URL.
+
     Args:
         path: Candidate redirect target.
 
@@ -119,6 +123,8 @@ def safe_redirect_path(path: str) -> str:
         The path when it is a safe same-origin target, else "".
     """
     if not path.startswith("/") or path.startswith(("//", "/\\")):
+        return ""
+    if "<" in path or ">" in path:
         return ""
     return path
 

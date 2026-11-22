@@ -463,3 +463,29 @@ class TestSafeRedirectPath:
     )
     def test_off_site_targets_are_rejected(self, path: str) -> None:
         assert safe_redirect_path(path) == ""
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/docs/a%20b",
+            "/search?q=%3Creflex.Var%3Ex%3C%2Freflex.Var%3E",
+            "/a/b?c=d&e=f#section",
+            "/knai/profile?tab=1",
+            "/users/%C3%A4~_-.x",
+        ],
+    )
+    def test_encoded_and_query_paths_pass_through(self, path: str) -> None:
+        assert safe_redirect_path(path) == path
+
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "/<reflex.Var>x</reflex.Var>",
+            "/<reflex.Var>-</reflex.Var>",
+            "/a?b=<reflex.Var>0</reflex.Var>",
+            "/a<b",
+            "/a>b",
+        ],
+    )
+    def test_reflex_var_markup_is_rejected(self, path: str) -> None:
+        assert safe_redirect_path(path) == ""
