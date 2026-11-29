@@ -21,6 +21,7 @@ appkit-user provides comprehensive user authentication, authorization, and manag
 - **Login Throttling** - Lockout after repeated failed password logins, per email and per client address
 - **Forced Password Reset** - Users flagged `needs_password_reset` get a one-time reset link instead of a session
 - **Security Features** - CSRF protection, secure redirects, and session validation
+- **Installation Setup** - Commands and Alembic helpers for the encryption key, the database tables and the first administrator
 
 ---
 
@@ -52,14 +53,84 @@ uv add appkit-user
 
 ### Dependencies
 
-- `greenlet>=3.2.4` (async utilities)
+- `greenlet` (async utilities)
 - `appkit-commons` (shared utilities)
 - `appkit-mantine` (Mantine UI components)
 - `requests_oauthlib>=2.0.0` (OAuth2 client)
+- `fastapi`, `jinja2`, `urllib3` (REST routes, email templates, HTTP)
+- `python-dotenv` (reads `.env` for the setup commands)
 
 ---
 
 ## 🏁 Quick Start
+
+### Setup Commands
+
+`appkit-user` ships the three setup steps of a new installation. Run them in the
+project folder, next to `.env` and `configuration/`.
+
+```bash
+# Write mn-db-encryption-key to .env (local secret provider only).
+# An existing key is never replaced. Back the key up.
+uv run appkit-user init-db-key            # or --env-file <path>
+
+# Create the missing database tables. Safe to repeat.
+uv run appkit-user init-db
+
+# Create the first administrator.
+uv run appkit-user bootstrap-admin
+```
+
+`init-db` and `bootstrap-admin` read the database settings from `configuration/`
+(honouring `PROFILES`) and exit with status 1 outside a project folder.
+
+`init-db` creates the `auth_*` tables that do not exist yet. It never alters or
+drops a table, so schema changes of a newer version still need a migration in your
+app. If your Alembic migrations already create these tables, skip `init-db`:
+running it first makes those migrations fail.
+
+`bootstrap-admin` reads the secrets `mn-admin-email` and `mn-admin-password` from
+the configured secret provider. It does nothing while an active administrator
+exists, so a container start script can run it every time. A missing secret only logs a
+warning. An invalid one exits with status 1. The password needs at least 12
+characters with upper case, lower case, a digit and a special character, and must
+be changed at first login.
+
+### Alembic Migration
+
+To manage the tables with Alembic instead of `init-db`, add one revision:
+
+```python
+from alembic import op
+from appkit_user.authentication.backend.database import (
+    create_user_tables,
+    drop_user_tables,
+)
+
+
+def upgrade() -> None:
+    create_user_tables(op.get_bind())
+
+
+def downgrade() -> None:
+    drop_user_tables(op.get_bind())  # deletes all users and their data
+```
+
+It works online and with `alembic upgrade --sql`. `upgrade` skips existing tables
+(offline mode cannot check and writes all of them). `downgrade` drops all
+`auth_*` tables, including ones that existed before this revision.
+
+The tables follow the installed appkit-user version, not the date of your
+revision. A fresh database therefore already gets the columns of newer versions,
+so a later migration that adds one must first check that it is missing.
+
+### Creating the Tables at Startup
+
+```python
+from appkit_user.authentication.backend.database import init_user_database
+
+await init_user_database()  # after the service registry is configured
+```
 
 ### Basic OAuth Configuration
 
@@ -403,6 +474,29 @@ tenant_users = get_users_by_tenant(current_tenant)
 - `PasswordResetConfig` - Password reset token expiry, request limit, email templates
 - `LoginRateLimitConfig` - Failed-login throttle (`enabled`, `max_attempts`, `max_attempts_per_client`, `window_minutes`, `lockout_minutes`)
 
+### Database Setup
+
+From `appkit_user.authentication.backend.database`:
+
+- `create_user_tables(connection)` - Create the missing tables and return their names; pass `op.get_bind()` in Alembic
+- `drop_user_tables(connection)` - Drop all `auth_*` tables **and their data**; fails while tables of your app reference them
+- `init_user_database()` - Async variant of `create_user_tables` for the configured database
+
+From `appkit_user.authentication.backend.services.admin_bootstrap`:
+
+- `bootstrap_admin()` - Create the first administrator unless an active one exists
+
+| Table | Content |
+| --- | --- |
+| `auth_users` | Accounts, roles and flags |
+| `auth_sessions` | Login sessions |
+| `auth_oauth_accounts` | Linked provider accounts with encrypted tokens |
+| `auth_oauth_states` | OAuth CSRF state and PKCE verifier |
+| `auth_password_reset_tokens` | One-time reset links |
+| `auth_password_history` | Earlier password hashes |
+| `auth_password_reset_requests` | Reset rate limiting |
+| `auth_login_throttle` | Failed-login counters |
+
 ### State Management
 
 - `UserSession` - Current user session state
@@ -417,7 +511,7 @@ tenant_users = get_users_by_tenant(current_tenant)
 
 - **OAuth2 PKCE Support** - Proof Key for Code Exchange for enhanced security
 - **Secure Redirects** - Configurable redirect URLs prevent open redirect attacks
-- **Login Throttle** - Failed password logins are counted per email (default 5) and per client address (default 20) within 15 minutes; a locked key is refused for 15 minutes before the password is checked. Configure via `authentication.login_rate_limit`. Counters live in the `auth_login_throttle` table (hashed keys, fixed window), so the limit holds across workers and restarts; add the table with the Alembic migration of your app. Behind a proxy set `reflex.trusted_proxy_hops` so client addresses are real.
+- **Login Throttle** - Failed password logins are counted per email (default 5) and per client address (default 20) within 15 minutes; a locked key is refused for 15 minutes before the password is checked. Configure via `authentication.login_rate_limit`. Counters live in the `auth_login_throttle` table (hashed keys, fixed window), so the limit holds across workers and restarts; create the table with `appkit-user init-db` or an Alembic migration of your app. Behind a proxy set `reflex.trusted_proxy_hops` so client addresses are real.
 - **Session Security** - Automatic session cleanup and validation
 - **CSRF Protection** - Built-in CSRF tokens for forms
 - **Role Validation** - Server-side role checking in addition to client-side decorators

@@ -45,7 +45,7 @@ class UserEntity(Entity, Base):
 
     email: Mapped[str | None] = mapped_column(String(200), nullable=False, unique=True)
     name: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    avatar_url: Mapped[str | None] = mapped_column(String(1500), nullable=True)
     _password: Mapped[str] = mapped_column(String(200), nullable=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -281,6 +281,11 @@ class PasswordResetRequestEntity(Entity, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(200), nullable=False)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
+
+    __table_args__ = (
+        Index("idx_password_reset_requests_email_created", "email", "created"),
+        Index("idx_password_reset_requests_created", "created"),
+    )
 
 
 class LoginThrottleEntity(Base):
