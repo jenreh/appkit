@@ -77,10 +77,8 @@ async def bootstrap_admin() -> bool:
             password = get_secret(PASSWORD_SECRET)
         except SecretNotFoundError:
             logger.warning(
-                "No active administrator exists. Set %s and %s and run this "
-                "command again",
-                EMAIL_SECRET,
-                PASSWORD_SECRET,
+                "No active administrator exists. Required administrator bootstrap "
+                "secrets are not configured; set them and run this command again"
             )
             return False
 
