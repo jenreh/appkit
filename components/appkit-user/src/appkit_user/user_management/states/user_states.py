@@ -6,6 +6,7 @@ import reflex as rx
 
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_commons.roles import Role
+from appkit_user.authentication.access import admin_state
 from appkit_user.authentication.backend.database import user_repo
 from appkit_user.authentication.backend.models import User, UserCreate
 from appkit_user.authentication.decorators import requires_admin
@@ -13,6 +14,7 @@ from appkit_user.authentication.decorators import requires_admin
 logger = logging.getLogger(__name__)
 
 
+@admin_state
 class UserState(rx.State):
     users: list[User] = []
     selected_user: User | None = None
@@ -273,6 +275,7 @@ class UserState(rx.State):
                 User.model_validate(user_entity) if user_entity else None
             )
 
+    @requires_admin
     async def user_has_role(self, role_name: str) -> bool:
         """Check if the selected user has a specific role."""
         if not self.selected_user:

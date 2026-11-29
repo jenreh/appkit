@@ -87,6 +87,8 @@ app:
       - /password-reset
       - /password-reset/confirm
       - /oauth/*/callback
+    session_filter_state: true   # gate WS events by handler, not route (see §4)
+    public_states: []            # dotted class paths of states public pages use
     oauth_providers:
       - provider: github
         client_id: secret:my-github-client-id
@@ -289,6 +291,9 @@ reports_page = authenticated_page(
 - `SessionFilter` gates the route before any `on_load` handler runs; an
   unauthenticated visitor never reaches the page handlers. A route listed in
   `public_routes` is not gated, so do not list a protected page there.
+- With `session_filter_state: true` (the default), a public route only lets
+  the page load. The page's own handlers need `@public_event` or
+  `@public_state`, or their state in `public_states` (see §4).
 - `admin_only` only switches the rendered content. `on_load` still runs for
   non-admins, so guard admin handlers with `@auth.requires_admin` (see §4).
 - A page decorator written by the app, such as a splash page without a login,
@@ -344,7 +349,43 @@ class MyState(rx.State):
 
 UI gates hide markup; they are not authorization. Every state handler or REST
 route that reads or writes protected data checks on the server
-(`@is_authenticated`, `@requires_admin`, `RequiredSession`).
+(`@is_authenticated`, `@requires_admin`, `RequiredSession`). Both decorators
+check the session in the database on every call and only guard `async`
+handlers; on a synchronous one they raise `TypeError` at import.
+
+### Event access markers (`appkit_user.authentication.access`)
+
+`SessionFilter` decides by the handler an event targets. The page path comes
+from the client and can be faked, so it never opens a handler.
+
+```python
+from appkit_user.authentication.access import admin_state, public_event, public_state
+
+
+@admin_state  # only admins run any handler of it or its substates
+class ReportAdminState(rx.State):
+    @rx.event
+    @auth.requires_admin  # still guard every async handler
+    async def delete_report(self, report_id: int) -> AsyncGenerator: ...
+
+
+class LandingState(rx.State):
+    @rx.event
+    @public_event  # runs without a session, e.g. on a public landing page
+    def set_newsletter_email(self, value: str) -> None: ...
+
+
+@public_state  # every handler public; only for states that read no data
+class FaqState(rx.State): ...
+```
+
+- Put markers below `@rx.event`.
+- A state that cannot import appkit-user goes into `public_states` instead
+  (`- my_app.pages.landing.*`). appkit_mantine states are public built in.
+- A non-public event on a public route is dropped without a redirect and
+  logged as a warning. That warning names the handler to mark.
+- `session_filter_state: false` restores the old route check; then only the
+  decorators protect events sent with a faked path.
 
 ---
 
@@ -433,6 +474,8 @@ In-process tests switch the prefix with
 | Counting login failures in your own state or DB table | `get_login_throttle()` / `login_rate_limit` config |
 | Trusting `X-Forwarded-For` / `client_ip` behind a proxy without config | Set `trusted_proxy_hops` to the trusted proxy count |
 | `admin_only=True` as the only admin check on a page | Also `@requires_admin` on every admin event handler |
+| Admin state without a class marker | `@admin_state` on the class, so sync setters are covered too |
+| Route in `public_routes` for a page with its own handlers | Also mark those handlers public |
 | Layout code (navbar, header) inside a reusable package | `template=` callable or a `PageLayout` passed in by the app |
 | Setting `is_verified=True` during login | Only admins approve (`user_repo.approve`) |
 | Approval on but no `create_welcome_page` call | Register it, or set `require_admin_approval: false` |

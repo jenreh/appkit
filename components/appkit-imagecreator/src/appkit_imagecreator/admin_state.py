@@ -19,10 +19,13 @@ from appkit_imagecreator.backend.models import (
     ImageGeneratorModel,
 )
 from appkit_imagecreator.state import ImageGalleryState
+from appkit_user.authentication.access import admin_state
+from appkit_user.authentication.decorators import requires_admin
 
 logger = logging.getLogger(__name__)
 
 
+@admin_state
 class ImageGeneratorAdminState(rx.State):
     """State for managing image generator models in the admin UI."""
 
@@ -80,6 +83,7 @@ class ImageGeneratorAdminState(rx.State):
         """Close the edit generator modal."""
         self.edit_modal_open = False
 
+    @requires_admin
     async def load_generators(self) -> None:
         """Load all generator models from DB."""
         self.loading = True
@@ -99,6 +103,7 @@ class ImageGeneratorAdminState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def load_generators_with_toast(
         self,
     ) -> AsyncGenerator[Any, Any]:
@@ -111,6 +116,7 @@ class ImageGeneratorAdminState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def get_generator(self, generator_id: int) -> None:
         """Fetch a single generator for the edit dialog."""
         try:
@@ -134,6 +140,7 @@ class ImageGeneratorAdminState(rx.State):
                 e,
             )
 
+    @requires_admin
     async def add_generator(
         self, form_data: dict[str, Any]
     ) -> AsyncGenerator[Any, Any]:
@@ -175,6 +182,7 @@ class ImageGeneratorAdminState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def modify_generator(
         self, form_data: dict[str, Any]
     ) -> AsyncGenerator[Any, Any]:
@@ -231,6 +239,7 @@ class ImageGeneratorAdminState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def delete_generator(self, generator_id: int) -> AsyncGenerator[Any, Any]:
         """Delete a generator model."""
         try:
@@ -268,6 +277,7 @@ class ImageGeneratorAdminState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def toggle_generator_active(
         self, generator_id: int, active: bool
     ) -> AsyncGenerator[Any, Any]:
@@ -318,6 +328,7 @@ class ImageGeneratorAdminState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def update_generator_role(
         self, generator_id: int, new_role: str | None
     ) -> AsyncGenerator[Any, Any]:

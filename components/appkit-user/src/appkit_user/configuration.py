@@ -179,6 +179,15 @@ class AuthenticationConfiguration(BaseSettings):
         "/password-reset/confirm",
         "/oauth/*/callback",
     ]
+    # Gate WebSocket events by the handler they target instead of the page
+    # path the client declares (which a crafted client can fake). Only
+    # handlers marked public, and public_states, then run without a session.
+    # False restores the route check: every event on a public route passes.
+    session_filter_state: bool = True
+    # Dotted class paths (fnmatch globs) of states whose handlers may run
+    # without a session, e.g. "my_app.pages.landing.*". Only read when
+    # session_filter_state is on.
+    public_states: list[str] = []
 
     oauth_providers: list[AnyOAuthSetting] = []
 

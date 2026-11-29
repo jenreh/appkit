@@ -11,6 +11,7 @@ from collections.abc import AsyncGenerator
 import reflex as rx
 
 from appkit_commons.database.session import get_asyncdb_session
+from appkit_user.authentication.access import public_state
 from appkit_user.authentication.backend.database import (
     password_reset_token_repo,
     user_repo,
@@ -47,6 +48,7 @@ __all__ = [
 ]
 
 
+@public_state
 class PasswordResetRequestState(rx.State):
     """State for handling password reset requests (email entry)."""
 
@@ -91,6 +93,7 @@ class PasswordResetRequestState(rx.State):
             self.is_loading = False
 
 
+@public_state
 class PasswordResetConfirmState(rx.State):
     """State for confirming password reset with new password."""
 

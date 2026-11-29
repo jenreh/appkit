@@ -182,6 +182,40 @@ def super_admin_page():
     return rx.text("Super admin content")
 ```
 
+### Protecting Event Handlers
+
+The session filter decides by the handler an event targets, never by the page
+path the client sends, because a crafted client can fake that path:
+
+- A handler runs without a session only if it is marked `@public_event`, its
+  state is marked `@public_state`, or the state is listed in `public_states`.
+- Every handler of a state marked `@admin_state` needs an admin.
+- `@is_authenticated` and `@requires_admin` check the session in the database
+  on every call. Put them on every `async` handler that reads or writes
+  protected data.
+
+```python
+from appkit_user.authentication import decorators as auth
+from appkit_user.authentication.access import admin_state
+
+
+@admin_state
+class ReportAdminState(rx.State):
+    @rx.event
+    @auth.requires_admin
+    async def delete_report(self, report_id: int) -> None: ...
+```
+
+**Upgrading:** a route in `public_routes` now only lets its page load. If a
+public page has its own handlers, mark them public or list their states:
+
+```yaml
+authentication:
+  public_states:
+    - my_app.pages.landing.*
+  # session_filter_state: false  # old route check, not recommended
+```
+
 ### Login Integration
 
 Add login functionality to your app:

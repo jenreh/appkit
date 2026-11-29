@@ -1,8 +1,10 @@
 """Pytest fixtures for appkit-assistant tests."""
 
 import json
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
 import pytest_asyncio
@@ -39,6 +41,19 @@ from appkit_assistant.backend.schemas import (
 )
 
 pytest_plugins = ["appkit_commons.testing"]
+
+
+@pytest.fixture(autouse=True)
+def caller_is_admin() -> Iterator[AsyncMock]:
+    """Let guarded handlers run; their guard is tested in appkit-user.
+
+    ``test_admin_guards.py`` asserts that every handler carries it.
+    """
+    with patch(
+        "appkit_user.authentication.decorators._denial",
+        AsyncMock(return_value=(False, None)),
+    ) as denial:
+        yield denial
 
 
 @pytest.fixture

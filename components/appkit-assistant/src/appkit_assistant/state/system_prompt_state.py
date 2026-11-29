@@ -8,6 +8,8 @@ from reflex.state import State
 from appkit_assistant.backend.database.repositories import system_prompt_repo
 from appkit_assistant.backend.system_prompt_cache import invalidate_prompt_cache
 from appkit_commons.database.session import get_asyncdb_session
+from appkit_user.authentication.access import admin_state
+from appkit_user.authentication.decorators import requires_admin
 from appkit_user.authentication.states import UserSession
 
 logger = logging.getLogger(__name__)
@@ -15,6 +17,7 @@ logger = logging.getLogger(__name__)
 MAX_PROMPT_LENGTH: Final[int] = 10000
 
 
+@admin_state
 class SystemPromptState(State):
     """State für System Prompt Editing und Versionierung."""
 
@@ -28,6 +31,7 @@ class SystemPromptState(State):
     char_count: int = 0
     textarea_key: int = 0
 
+    @requires_admin
     async def load_versions(self) -> None:
         """Alle System Prompt Versionen laden."""
         self.is_loading = True
@@ -83,6 +87,7 @@ class SystemPromptState(State):
         finally:
             self.is_loading = False
 
+    @requires_admin
     async def save_current(self) -> AsyncGenerator[Any, Any]:
         if self.current_prompt == self.last_saved_prompt:
             yield rx.toast.info("Es wurden keine Änderungen erkannt.")
@@ -129,6 +134,7 @@ class SystemPromptState(State):
         finally:
             self.is_loading = False
 
+    @requires_admin
     async def delete_version(self) -> AsyncGenerator[Any, Any]:
         if not self.selected_version_id:
             self.error_message = "Keine Version ausgewählt."

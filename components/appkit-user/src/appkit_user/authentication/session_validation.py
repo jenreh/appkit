@@ -134,6 +134,16 @@ def session_cookie_name() -> str:
     return _auth_config().effective_session_cookie_name
 
 
+def is_state_gating_enabled() -> bool:
+    """Whether the session filter gates events by their target handler."""
+    return _auth_config().session_filter_state
+
+
+def public_state_patterns() -> list[str]:
+    """Configured class path patterns of states public to anonymous callers."""
+    return _auth_config().public_states
+
+
 def is_session_filter_enabled() -> bool:
     """Whether the session filter is active."""
     return _auth_config().session_filter_enabled

@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_commons.public_path import strip_public_prefix
 from appkit_commons.registry import service_registry
+from appkit_user.authentication.access import public_event
 from appkit_user.authentication.backend.database import (
     OAuthStateEntity,
     OAuthUserResult,
@@ -426,6 +427,7 @@ class UserSession(rx.State):
             logger.debug("Failed to prolong session (already logged): %s", e)
 
     @rx.event
+    @public_event
     async def clear_session_storage_token(self) -> EventSpec:
         """Clear the 'token' from browser session storage."""
         return rx.call_script("sessionStorage.removeItem('token')")
@@ -489,6 +491,7 @@ class LoginState(UserSession):
         return redirect_target
 
     @rx.event
+    @public_event
     async def login_with_password(
         self, form_data: dict
     ) -> AsyncGenerator[EventSpec, None]:
@@ -547,6 +550,7 @@ class LoginState(UserSession):
             self.is_loading = False
 
     @rx.event
+    @public_event
     async def login_with_provider(self, provider_name: str) -> EventSpec | None:
         """Start OAuth login flow."""
         try:
@@ -602,6 +606,7 @@ class LoginState(UserSession):
         await oauth_state_repo.create(db, oauth_state)
 
     @rx.event
+    @public_event
     async def handle_oauth_callback(
         self, provider: str
     ) -> AsyncGenerator[EventSpec, None]:
