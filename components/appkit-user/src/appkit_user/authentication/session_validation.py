@@ -112,6 +112,10 @@ def safe_redirect_path(path: str) -> str:
     trusted. A value starting with ``//`` or ``/\\`` is a protocol-relative URL
     that navigates off-site, which would make the login flow an open redirect.
 
+    A literal ``<`` or ``>`` is refused too: ``rx.redirect`` decodes Reflex's
+    ``<reflex.Var>`` markers in the string, and a crafted marker hangs that
+    decoder. Browsers always percent-encode both characters in a real URL.
+
     Args:
         path: Candidate redirect target.
 
@@ -120,12 +124,24 @@ def safe_redirect_path(path: str) -> str:
     """
     if not path.startswith("/") or path.startswith(("//", "/\\")):
         return ""
+    if "<" in path or ">" in path:
+        return ""
     return path
 
 
 def session_cookie_name() -> str:
     """Name of the cookie mirroring the auth token."""
     return _auth_config().effective_session_cookie_name
+
+
+def is_state_gating_enabled() -> bool:
+    """Whether the session filter gates events by their target handler."""
+    return _auth_config().session_filter_state
+
+
+def public_state_patterns() -> list[str]:
+    """Configured class path patterns of states public to anonymous callers."""
+    return _auth_config().public_states
 
 
 def is_session_filter_enabled() -> bool:

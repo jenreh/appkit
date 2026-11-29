@@ -10,11 +10,15 @@ password-history record).
 
 from __future__ import annotations
 
+import asyncio
+import logging
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from appkit_commons.testing import set_public_path_prefix
+from appkit_user.authentication.backend.services import password_reset_service
 from appkit_user.authentication.backend.services.password_reset_service import (
     ConfirmResetOutcome,
     PasswordResetService,
@@ -24,6 +28,11 @@ from appkit_user.authentication.backend.services.password_reset_service import (
 from appkit_user.configuration import AuthenticationConfiguration
 
 _PATCH = "appkit_user.authentication.backend.services.password_reset_service"
+
+
+async def _drain_reset_emails() -> None:
+    """Wait for the background reset-email sends scheduled by request_reset."""
+    await asyncio.gather(*list(password_reset_service._BACKGROUND_TASKS))
 
 
 def _db_context(session: AsyncMock | None = None):
@@ -103,8 +112,9 @@ class TestRequestReset:
             mock_user_repo.find_by_email = AsyncMock(return_value=None)
             outcome = await svc.request_reset("user@example.com")
         assert outcome == RequestResetOutcome.ACCEPTED
-        # No token issued for a non-existent user.
+        # No token issued and no email scheduled for a non-existent user.
         mock_token_repo.create_token.assert_not_called()
+        assert not password_reset_service._BACKGROUND_TASKS
         mock_req_repo.log_request.assert_awaited_once()
         db.commit.assert_awaited_once()
 
@@ -140,8 +150,10 @@ class TestRequestReset:
                 return_value=(token_entity, "RAW-TOKEN-123")
             )
             outcome = await svc.request_reset("user@example.com")
+            await _drain_reset_emails()
 
         assert outcome == RequestResetOutcome.ACCEPTED
+        email_svc.send_password_reset_email.assert_awaited_once()
         # The raw token (not its hash) is used in the emailed link.
         _, kwargs = email_svc.send_password_reset_email.call_args
         assert "RAW-TOKEN-123" in kwargs["reset_link"]
@@ -176,7 +188,108 @@ class TestRequestReset:
         assert kwargs["reset_link"] == "https://x/knai/password-reset/confirm?token=T"
 
     @pytest.mark.asyncio
-    async def test_success_when_email_send_fails(self) -> None:
+    async def test_request_returns_before_email_is_sent(self) -> None:
+        """The provider is called off the request path (no timing oracle)."""
+        svc = PasswordResetService()
+        db = AsyncMock()
+        db.commit = AsyncMock()
+
+        user_entity = MagicMock()
+        user_entity.id = 42
+        user_entity.name = "TestUser"
+        user_entity.email = "user@example.com"
+
+        release = asyncio.Event()
+        sent: list[dict[str, Any]] = []
+
+        async def _slow_send(**kwargs: Any) -> bool:
+            await release.wait()
+            sent.append(kwargs)
+            return True
+
+        email_svc = MagicMock()
+        email_svc.send_password_reset_email = _slow_send
+
+        with (
+            patch(f"{_PATCH}.service_registry") as mock_reg,
+            patch(f"{_PATCH}.get_asyncdb_session", return_value=_db_context(db)),
+            patch(f"{_PATCH}.password_reset_request_repo") as mock_req_repo,
+            patch(f"{_PATCH}.user_repo") as mock_user_repo,
+            patch(f"{_PATCH}.password_reset_token_repo") as mock_token_repo,
+            patch(f"{_PATCH}.get_email_service", return_value=email_svc),
+        ):
+            mock_reg.return_value.get.return_value = _mock_config()
+            mock_req_repo.count_recent_requests = AsyncMock(return_value=0)
+            mock_req_repo.log_request = AsyncMock()
+            mock_user_repo.find_by_email = AsyncMock(return_value=user_entity)
+            mock_token_repo.create_token = AsyncMock(
+                return_value=(MagicMock(), "RAW-TOKEN-123")
+            )
+            outcome = await asyncio.wait_for(
+                svc.request_reset("user@example.com"), timeout=1
+            )
+
+            # Returned while the send is still pending; the token and the
+            # rate-limit log are already committed.
+            assert outcome == RequestResetOutcome.ACCEPTED
+            assert sent == []
+            mock_token_repo.create_token.assert_awaited_once()
+            mock_req_repo.log_request.assert_awaited_once()
+            db.commit.assert_awaited_once()
+
+            release.set()
+            await _drain_reset_emails()
+
+        assert len(sent) == 1
+        assert sent[0]["to_email"] == "user@example.com"
+        assert "RAW-TOKEN-123" in sent[0]["reset_link"]
+        assert not password_reset_service._BACKGROUND_TASKS
+
+    @pytest.mark.asyncio
+    async def test_email_send_error_is_logged_not_raised(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        svc = PasswordResetService()
+        db = AsyncMock()
+        db.commit = AsyncMock()
+
+        user_entity = MagicMock()
+        user_entity.id = 7
+        user_entity.name = "X"
+        user_entity.email = "user@example.com"
+
+        email_svc = MagicMock()
+        email_svc.send_password_reset_email = AsyncMock(
+            side_effect=RuntimeError("provider down")
+        )
+
+        with (
+            patch(f"{_PATCH}.service_registry") as mock_reg,
+            patch(f"{_PATCH}.get_asyncdb_session", return_value=_db_context(db)),
+            patch(f"{_PATCH}.password_reset_request_repo") as mock_req_repo,
+            patch(f"{_PATCH}.user_repo") as mock_user_repo,
+            patch(f"{_PATCH}.password_reset_token_repo") as mock_token_repo,
+            patch(f"{_PATCH}.get_email_service", return_value=email_svc),
+            caplog.at_level(logging.ERROR, logger=_PATCH),
+        ):
+            mock_reg.return_value.get.return_value = _mock_config()
+            mock_req_repo.count_recent_requests = AsyncMock(return_value=0)
+            mock_req_repo.log_request = AsyncMock()
+            mock_user_repo.find_by_email = AsyncMock(return_value=user_entity)
+            mock_token_repo.create_token = AsyncMock(return_value=(MagicMock(), "tok"))
+            outcome = await svc.request_reset("user@example.com")
+            await _drain_reset_emails()
+
+        assert outcome == RequestResetOutcome.ACCEPTED
+        email_svc.send_password_reset_email.assert_awaited_once()
+        assert "Error sending password reset email to user_id=7" in caplog.text
+        assert "user@example.com" not in caplog.text
+        db.commit.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_success_when_email_send_fails(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
         svc = PasswordResetService()
         db = AsyncMock()
         db.commit = AsyncMock()
@@ -197,6 +310,7 @@ class TestRequestReset:
             patch(f"{_PATCH}.user_repo") as mock_user_repo,
             patch(f"{_PATCH}.password_reset_token_repo") as mock_token_repo,
             patch(f"{_PATCH}.get_email_service", return_value=email_svc),
+            caplog.at_level(logging.ERROR, logger=_PATCH),
         ):
             mock_reg.return_value.get.return_value = _mock_config()
             mock_req_repo.count_recent_requests = AsyncMock(return_value=0)
@@ -204,7 +318,9 @@ class TestRequestReset:
             mock_user_repo.find_by_email = AsyncMock(return_value=user_entity)
             mock_token_repo.create_token = AsyncMock(return_value=(MagicMock(), "tok"))
             outcome = await svc.request_reset("user@example.com")
+            await _drain_reset_emails()
         assert outcome == RequestResetOutcome.ACCEPTED
+        assert "Failed to send password reset email to user_id=7" in caplog.text
 
     @pytest.mark.asyncio
     async def test_no_email_service_still_accepted(self) -> None:
@@ -231,6 +347,7 @@ class TestRequestReset:
             mock_user_repo.find_by_email = AsyncMock(return_value=user_entity)
             mock_token_repo.create_token = AsyncMock(return_value=(MagicMock(), "tok"))
             outcome = await svc.request_reset("user@example.com")
+            await _drain_reset_emails()
         assert outcome == RequestResetOutcome.ACCEPTED
 
     @pytest.mark.asyncio

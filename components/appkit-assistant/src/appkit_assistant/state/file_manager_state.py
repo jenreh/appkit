@@ -19,7 +19,9 @@ from appkit_commons.ai.openai_client_service import (
     OpenAIClientService,
 )
 from appkit_commons.database.session import get_asyncdb_session
+from appkit_user.authentication.access import admin_state
 from appkit_user.authentication.backend.database import user_repo
+from appkit_user.authentication.decorators import requires_admin
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +133,7 @@ class CleanupStats(BaseModel):
     error: str | None = None
 
 
+@admin_state
 class FileManagerState(rx.State):
     """State class for managing uploaded files in vector stores.
 
@@ -208,6 +211,7 @@ class FileManagerState(rx.State):
     # Model loading
     # ------------------------------------------------------------------
 
+    @requires_admin
     async def load_file_models(self) -> AsyncGenerator[Any, Any]:
         """Load AI models that support file attachments."""
         try:
@@ -226,6 +230,7 @@ class FileManagerState(rx.State):
             logger.error("Failed to load file models: %s", e)
 
     @rx.event
+    @requires_admin
     async def set_selected_file_model(self, model_id: str) -> AsyncGenerator[Any, Any]:
         """Select a model (subscription) and reload active tab."""
         self.selected_file_model_id = model_id
@@ -238,6 +243,7 @@ class FileManagerState(rx.State):
         else:
             yield FileManagerState.load_vector_stores
 
+    @requires_admin
     async def on_tab_change(self, tab_value: str) -> AsyncGenerator[Any, Any]:
         """Handle tab change events."""
         self.active_tab = tab_value
@@ -246,6 +252,7 @@ class FileManagerState(rx.State):
         else:
             yield FileManagerState.load_vector_stores
 
+    @requires_admin
     async def load_vector_stores(self) -> AsyncGenerator[Any, Any]:
         """Load vector stores for the currently selected model."""
         if not self.selected_file_model_id:
@@ -292,6 +299,7 @@ class FileManagerState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def delete_vector_store(self, store_id: str) -> AsyncGenerator[Any, Any]:
         """Delete a vector store and all its associated files.
 
@@ -382,6 +390,7 @@ class FileManagerState(rx.State):
         finally:
             self.deleting_vector_store_id = None
 
+    @requires_admin
     async def select_vector_store(
         self, store_id: str, store_name: str = ""
     ) -> AsyncGenerator[Any, Any]:
@@ -504,6 +513,7 @@ class FileManagerState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def load_files(self) -> AsyncGenerator[Any, Any]:
         """Load files for the selected vector store."""
         if not self.selected_vector_store_id:
@@ -565,6 +575,7 @@ class FileManagerState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def load_openai_files(self) -> AsyncGenerator[Any, Any]:
         """Load files directly from OpenAI API for current subscription."""
         self.loading = True
@@ -615,6 +626,7 @@ class FileManagerState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def delete_file(self, file_id: int) -> AsyncGenerator[Any, Any]:
         """Delete a file from OpenAI and the database."""
         self.deleting_file_id = file_id
@@ -686,6 +698,7 @@ class FileManagerState(rx.State):
         finally:
             self.deleting_file_id = None
 
+    @requires_admin
     async def delete_openai_file(self, openai_id: str) -> AsyncGenerator[Any, Any]:
         """Delete a file directly from OpenAI API."""
         self.deleting_openai_file_id = openai_id
@@ -748,6 +761,7 @@ class FileManagerState(rx.State):
         self.cleanup_modal_open = is_open
 
     @rx.event(background=True)
+    @requires_admin
     async def start_cleanup(self) -> AsyncGenerator[Any, Any]:
         """Start the cleanup process and track progress.
 

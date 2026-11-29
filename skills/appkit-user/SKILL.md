@@ -5,14 +5,16 @@ description: >
   add_session_guard, require_session), AuthenticationConfiguration (OAuth providers,
   public_routes, session cookie), the authenticated_page decorator, login,
   password-reset and welcome page factories, admin approval of new OAuth users,
-  auth decorators and role gates, and shared-origin
+  auth decorators and role gates, database table setup (appkit-user init-db,
+  create_user_tables in Alembic), the first administrator, and shared-origin
   path prefix handling (session cookie name, app_storage_key for browser storage,
-  OAuth redirect URLs). Apply automatically when adding login, OAuth providers,
+  OAuth redirect URLs). Apply automatically when setting up a new app's auth
+  tables or Alembic migration, or when adding login, OAuth providers,
   protected pages or REST routes, rx.LocalStorage fields, or serving an app below a
   frontend_path.
 metadata:
   author: jens-rehpoehler
-  version: "1.2"
+  version: "1.3"
   license: MIT
 ---
 
@@ -85,6 +87,8 @@ app:
       - /password-reset
       - /password-reset/confirm
       - /oauth/*/callback
+    session_filter_state: true   # gate WS events by handler, not route (see §4)
+    public_states: []            # dotted class paths of states public pages use
     oauth_providers:
       - provider: github
         client_id: secret:my-github-client-id
@@ -117,7 +121,7 @@ every repeated cookie header; parse it with `unquote` like the session cookie.
 A locked email or client is refused with a toast and no password check runs.
 Only `invalid_credentials` counts as a failure; success clears the email's
 counter. Counters are rows in `auth_login_throttle` (SHA-256 keys, fixed window;
-the consuming app needs the Alembic migration that creates the table), so
+create the table with `init-db` or an Alembic migration), so
 workers and restarts share them. The client key uses `router.session.client_ip`,
 so set `reflex.trusted_proxy_hops` behind a proxy or all users share the
 proxy's bucket. `SessionCleanupService` prunes stale rows.
@@ -127,48 +131,177 @@ created. The login issues an `ADMIN_FORCED` reset token
 (`password_reset_token_repo.create_token`) and redirects to
 `/password-reset/confirm?token=...`.
 
+### Database tables, first administrator and encryption key
+
+Never write table definitions, seed scripts or key generators in the app. Run in
+the project folder, next to `.env` and `configuration/`:
+
+```bash
+uv run appkit-user init-db-key       # mn-db-encryption-key -> .env, keeps existing
+uv run appkit-user init-db           # creates missing auth_* tables; safe to repeat
+uv run appkit-user bootstrap-admin   # after the tables exist; safe to repeat
+```
+
+**App with Alembic:** add one revision instead of running `init-db`. Importing the
+helpers needs no registered configuration or encryption key.
+
+```python
+from alembic import op
+from appkit_user.authentication.backend.database import (
+    create_user_tables,
+    drop_user_tables,
+)
+
+
+def upgrade() -> None:
+    create_user_tables(op.get_bind())
+
+
+def downgrade() -> None:
+    drop_user_tables(op.get_bind())  # deletes all users and their data
+```
+
+**App without Alembic:** `await init_user_database()` (same import path) after the
+service registry is configured.
+
+Rules:
+
+- Existing tables are skipped, never altered. Upgrades still need a migration.
+- The tables follow the installed appkit-user version, not the revision date. A
+  later migration that adds an appkit-user column must check that it is missing.
+- `alembic upgrade --sql` works; it writes all tables because it cannot check.
+- `drop_user_tables` also drops tables that existed before the revision, and fails
+  while app tables still reference `auth_users`.
+- Use one method per database. If the app's migrations already create `auth_*`
+  tables, running `init-db` first makes them fail.
+
+`bootstrap-admin` reads `mn-admin-email` and `mn-admin-password` and creates an
+admin only while no active one exists. The password needs 12 characters with upper
+case, lower case, a digit and a special character, and is changed at first login.
+In code:
+`appkit_user.authentication.backend.services.admin_bootstrap.bootstrap_admin()`.
+
 ---
 
 ## 3. Pages
 
-`authenticated_page` is the page decorator of appkit-user. It wraps the page in
-`mn.theme_wrapper`, adds the session monitor (timeout detection) and the
-`admin_only` gate, and appends `LoadingState` reset to `on_load`
-(`mn.with_loading_reset`). The layout comes from the app as a `template` callable;
-without one the page renders in a bare `mn.app_shell`.
+### `@authenticated_page`
+
+Use it for every page that needs a login. It registers the route, wraps the page
+in `mn.theme_wrapper`, adds the session monitor (timeout detection) and the
+`admin_only` gate, and appends the `LoadingState` reset to `on_load`
+(`mn.with_loading_reset`). Do not stack it on `@rx.page`.
+
+**Always pass `template`.** The app owns its layouts, usually in
+`app/components/templates.py` (or a shared package of the project). A template
+receives the rendered page content and returns it inside the app shell:
 
 ```python
+# app/components/templates.py
 import appkit_mantine as mn
-from appkit_user.authentication.templates import authenticated_page
+import reflex as rx
+
+from app.components.navbar import app_navbar
 
 
-def my_template(content: rx.Component) -> rx.Component:
+def app_template(content: rx.Component) -> rx.Component:
+    """Layout of the signed-in pages: navbar left, content right."""
     return mn.app_shell(
         mn.app_shell.navbar(app_navbar()),
         mn.app_shell.main(content),
-        navbar={"width": 250, "breakpoint": "sm"},
+        navbar={"width": 220, "breakpoint": "sm"},
     )
+```
+
+A page passes it, together with its data loading:
+
+```python
+# app/pages/users.py
+import appkit_mantine as mn
+import reflex as rx
+from appkit_user.authentication.components.components import requires_admin
+from appkit_user.authentication.templates import authenticated_page
+from appkit_user.user_management.components.user import (
+    add_user_button,
+    add_user_modal,
+    edit_user_modal,
+    search_user_input,
+    user_table_view,
+)
+from appkit_user.user_management.states.user_states import UserState
+
+from app.components.templates import app_template
+from app.roles import ALL_ROLES
 
 
 @authenticated_page(
-    route="/settings",
-    title="Settings",
-    template=my_template,
+    route="/admin/users",
+    title="User administration",
+    template=app_template,
     admin_only=True,
-    on_load=SettingsState.on_load,
+    on_load=[UserState.set_available_roles(ALL_ROLES), UserState.load_users],
 )
-def settings_page() -> rx.Component:
-    return mn.stack(...)
+def users_page() -> rx.Component:
+    return requires_admin(
+        add_user_modal(),
+        edit_user_modal(),
+        mn.stack(
+            mn.title("User administration", order=2),
+            mn.group(add_user_button(), search_user_input()),
+            user_table_view(additional_components=[]),
+            p="xl",
+        ),
+    )
 ```
 
+Content from a reusable package stays free of layout and routes. The app
+registers it and supplies the template:
+
+```python
+# app/pages/reports.py
+from appkit_user.authentication.templates import authenticated_page
+from my_feature.pages import reports_content
+from my_feature.states import ReportsState
+
+from app.components.templates import app_template
+
+reports_page = authenticated_page(
+    route="/reports",
+    title="Reports",
+    template=app_template,
+    on_load=ReportsState.load,
+)(reports_content)
+```
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `route` | `None` | App relative URL, without `frontend_path`. Always pass it |
+| `title` | `None` | Browser tab title |
+| `description` | `None` | Meta description |
+| `template` | bare `mn.app_shell` | `(content) -> rx.Component` layout. Always pass it |
+| `admin_only` | `False` | Non-admins see `default_fallback()` inside the template |
+| `meta` | `None` | Extra meta tags, added to `default_meta` (viewport) |
+| `script_tags` | `None` | Script components for the page |
+| `on_load` | `None` | One handler or a list, run in order |
+
+- Pass `route` explicitly: without it the URL comes from the decorator's inner
+  function name, not from your page function.
+- A page is registered only when its module is imported. Import it in `app.py`
+  (`from app.pages.users import users_page  # noqa: F401`).
 - `SessionFilter` gates the route before any `on_load` handler runs; an
-  unauthenticated visitor never reaches the page handlers.
-- `admin_only` only switches the rendered content to `default_fallback()`. Guard
-  admin events with `@requires_admin` (see §4).
-- Layouts such as a splash page or a page with a navbar live in the app
-  (`app/components/templates.py`). They reuse `default_meta`
-  (`appkit_user.authentication.templates`), `session_monitor()` and
-  `default_fallback()` (`appkit_user.authentication.components`).
+  unauthenticated visitor never reaches the page handlers. A route listed in
+  `public_routes` is not gated, so do not list a protected page there.
+- With `session_filter_state: true` (the default), a public route only lets
+  the page load. The page's own handlers need `@public_event` or
+  `@public_state`, or their state in `public_states` (see §4).
+- `admin_only` only switches the rendered content. `on_load` still runs for
+  non-admins, so guard admin handlers with `@auth.requires_admin` (see §4).
+- A page decorator written by the app, such as a splash page without a login,
+  reuses `default_meta` (`appkit_user.authentication.templates`), `session_monitor()`
+  and `default_fallback()` (`appkit_user.authentication.components`).
+
+### Welcome, login and password-reset pages
+
 - `create_welcome_page(layout, content=None, route=None, title="Willkommen")`
   registers the page that users awaiting approval are fenced to. `content` is
   the app's component (default `welcome_pending`); `logout_button()` signs out.
@@ -216,7 +349,43 @@ class MyState(rx.State):
 
 UI gates hide markup; they are not authorization. Every state handler or REST
 route that reads or writes protected data checks on the server
-(`@is_authenticated`, `@requires_admin`, `RequiredSession`).
+(`@is_authenticated`, `@requires_admin`, `RequiredSession`). Both decorators
+check the session in the database on every call and only guard `async`
+handlers; on a synchronous one they raise `TypeError` at import.
+
+### Event access markers (`appkit_user.authentication.access`)
+
+`SessionFilter` decides by the handler an event targets. The page path comes
+from the client and can be faked, so it never opens a handler.
+
+```python
+from appkit_user.authentication.access import admin_state, public_event, public_state
+
+
+@admin_state  # only admins run any handler of it or its substates
+class ReportAdminState(rx.State):
+    @rx.event
+    @auth.requires_admin  # still guard every async handler
+    async def delete_report(self, report_id: int) -> AsyncGenerator: ...
+
+
+class LandingState(rx.State):
+    @rx.event
+    @public_event  # runs without a session, e.g. on a public landing page
+    def set_newsletter_email(self, value: str) -> None: ...
+
+
+@public_state  # every handler public; only for states that read no data
+class FaqState(rx.State): ...
+```
+
+- Put markers below `@rx.event`.
+- A state that cannot import appkit-user goes into `public_states` instead
+  (`- my_app.pages.landing.*`). appkit_mantine states are public built in.
+- A non-public event on a public route is dropped without a redirect and
+  logged as a warning. That warning names the handler to mark.
+- `session_filter_state: false` restores the old route check; then only the
+  decorators protect events sent with a faked path.
 
 ---
 
@@ -305,7 +474,13 @@ In-process tests switch the prefix with
 | Counting login failures in your own state or DB table | `get_login_throttle()` / `login_rate_limit` config |
 | Trusting `X-Forwarded-For` / `client_ip` behind a proxy without config | Set `trusted_proxy_hops` to the trusted proxy count |
 | `admin_only=True` as the only admin check on a page | Also `@requires_admin` on every admin event handler |
+| Admin state without a class marker | `@admin_state` on the class, so sync setters are covered too |
+| Route in `public_routes` for a page with its own handlers | Also mark those handlers public |
 | Layout code (navbar, header) inside a reusable package | `template=` callable or a `PageLayout` passed in by the app |
 | Setting `is_verified=True` during login | Only admins approve (`user_repo.approve`) |
 | Approval on but no `create_welcome_page` call | Register it, or set `require_admin_approval: false` |
 | `User(...)` in tests for an approved user without `is_verified=True` | Pass `is_verified=True`; the model default is pending |
+| `auth_*` table definitions written in an app migration | `create_user_tables(op.get_bind())` |
+| Admin account or password hash seeded in a migration | `appkit-user bootstrap-admin` |
+| `@rx.page` for a page that needs a login | `@authenticated_page(route=..., template=...)` |
+| `@authenticated_page` without `template` | Pass the app's layout, e.g. `template=app_template` |

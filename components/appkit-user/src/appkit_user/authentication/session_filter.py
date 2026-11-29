@@ -11,23 +11,31 @@ denial is *not* atomic — an ``ssr: false`` SPA still mounts the target route f
 roughly one frame before the client processes the redirect — so an empty shell
 may flash. Safety comes from NOT SENDING THE DATA, not from the redirect.
 
-THREAT MODEL — read before relying on this for authorization. The route the
-filter checks is ``state.router.url.path``, which Reflex builds from the
-``asPath`` field of the client's own ``router_data`` (``RouterData`` at
-reflex/istate/data.py; only ``pathname`` is normalized server-side, into
-``route_id``). A crafted socket client can therefore declare ``asPath:
-"/login"`` and have any event treated as public.
+ACCESS MODEL. The filter decides by the handler an event targets, never by
+the page path the client declares: Reflex builds ``state.router.url.path`` from
+the ``asPath`` of the client's own ``router_data``, so a crafted socket client
+can claim any route. An event passes without a session only when its handler
+is marked public (see :mod:`appkit_user.authentication.access`). Every other
+event needs a valid session, and an event on an ``admin_state`` needs an
+admin, whatever path the client claims.
 
-That is not a regression — before this filter existed, directly emitted events
-were not gated at all — and it does not expose page data, because
-``on_load_internal`` resolves its handlers from the *same* client value, so a
-spoofed public path loads the public page's handlers. But it does mean this
-filter stops an unauthenticated *browser*, not a determined attacker crafting
-socket frames. Per-handler authorization remains the enforcing layer: keep using
-:func:`appkit_user.authentication.decorators.is_authenticated` and
-:func:`~appkit_user.authentication.decorators.requires_admin` on protected event
-handlers. Closing the gap properly means gating on the event's target state
-class instead of on any client-declared path.
+``AuthenticationConfiguration.session_filter_state`` switches this off. The
+filter then lets every event on a public route pass, as older releases did,
+and the per-handler decorators are the only gate for directly sent events.
+
+Two kinds of events still look at the path:
+
+* Page-load bookkeeping (``on_load_internal`` and its ``set_is_hydrated``) is
+  allowed on a public route. It only queues the page's ``on_load`` handlers,
+  and each of those passes this filter on its own.
+* An event refused on a public route is dropped quietly instead of
+  redirecting, so a public page never bounces its own visitor.
+
+The user cached here is trusted for at most the session monitor interval. The
+decorators :func:`~appkit_user.authentication.decorators.is_authenticated` and
+:func:`~appkit_user.authentication.decorators.requires_admin` re-check the
+session on every call and stay the enforcing layer, because this filter can be
+switched off by configuration.
 
 Known limitation: a short-circuit emits no delta, so the ``redirect_to`` the
 denial records on :class:`LoginState` lives only server-side. That is enough for
@@ -51,14 +59,17 @@ from reflex.middleware import Middleware
 from reflex.state import (
     BaseState,
     FrontendEventExceptionState,
+    OnLoadInternalState,
     State,
     StateUpdate,
     UpdateVarsInternalState,
 )
 from reflex_base.constants import CompileVars
 from reflex_base.event import Event
+from reflex_base.registry import RegisteredEventHandler, RegistrationContext
 
 from appkit_commons.public_path import strip_public_prefix
+from appkit_user.authentication.access import is_admin_state, is_public_handler
 from appkit_user.authentication.session_validation import (
     LOGIN_ROUTE,
     SessionStatus,
@@ -67,6 +78,8 @@ from appkit_user.authentication.session_validation import (
     is_public_route,
     is_route_allowed_for_pending,
     is_session_filter_enabled,
+    is_state_gating_enabled,
+    public_state_patterns,
     safe_redirect_path,
     welcome_route,
 )
@@ -121,6 +134,29 @@ def _bootstrap_events() -> frozenset[str]:
 
 BOOTSTRAP_EVENTS: Final = _bootstrap_events()
 
+# Allowed on a public route only. They queue the page's on_load handlers, which
+# pass this filter one by one, and clear the loading flag afterwards.
+PAGE_LOAD_EVENTS: Final = frozenset(
+    _event_names(OnLoadInternalState, "on_load_internal", "set_is_hydrated")
+)
+
+_NOT_AUTHORIZED_MSG: Final = "Sie haben keine Berechtigung für diese Aktion."
+# One toast for all events a page fires, not one per denied event.
+_NOT_AUTHORIZED_TOAST_ID: Final = "appkit-not-authorized"
+
+
+def _target(event: Event) -> RegisteredEventHandler | None:
+    """The registered handler an event runs, or None if unknown.
+
+    Read from the same registry the event processor dispatches from, so the
+    filter judges exactly the handler that would run. Unknown events are
+    treated as protected.
+    """
+    try:
+        return RegistrationContext.get().event_handlers.get(event.name)
+    except LookupError:
+        return None
+
 
 def _login_redirect(
     router_data: dict[str, Any], *, drop_credentials: bool = False
@@ -151,6 +187,22 @@ def _login_redirect(
         specs.append(rx.remove_cookie(SESSION_COOKIE_NAME))
     specs.append(rx.redirect(LOGIN_ROUTE))
     specs.append(State.set_is_hydrated(True))
+    return StateUpdate(events=Event.from_event_type(specs, router_data=router_data))
+
+
+def _quiet_refusal(router_data: dict[str, Any]) -> StateUpdate:
+    """Drop an event on a public page without navigating away from it."""
+    specs = [State.set_is_hydrated(True)]
+    return StateUpdate(events=Event.from_event_type(specs, router_data=router_data))
+
+
+def _not_authorized(router_data: dict[str, Any]) -> StateUpdate:
+    """Refuse an admin-only event of a signed-in non-admin."""
+    specs = [
+        rx.toast.error(
+            _NOT_AUTHORIZED_MSG, id=_NOT_AUTHORIZED_TOAST_ID, position="top-right"
+        )
+    ]
     return StateUpdate(events=Event.from_event_type(specs, router_data=router_data))
 
 
@@ -202,19 +254,14 @@ class SessionFilter(Middleware):
 
     async def _evaluate(self, state: BaseState, event: Event) -> StateUpdate | None:
         """Apply the filter rules to one event."""
-        if not is_session_filter_enabled():
+        if not is_session_filter_enabled() or event.name in BOOTSTRAP_EVENTS:
             return None
 
-        if event.name in BOOTSTRAP_EVENTS:
-            return None
-
-        # Gated by ROUTE, not by state class: that is what lets the login
-        # page's own events (login_with_password, handle_oauth_callback) run
-        # while the visitor is still unauthenticated. NOTE this path comes from
-        # the client's own `asPath` and is therefore spoofable — see the THREAT
-        # MODEL section of the module docstring.
+        # Client-declared; see the ACCESS MODEL section of the module docstring.
         path = strip_public_prefix(state.router.url.path)
-        if is_public_route(path):
+        on_public_route = is_public_route(path)
+        target = _target(event)
+        if self._is_exempt(event, target, on_public_route=on_public_route):
             return None
 
         user_session = await state.get_state(UserSession)
@@ -225,17 +272,70 @@ class SessionFilter(Middleware):
         # preprocess holds the exclusive per-session state lock, so a DB round
         # trip per event would serialize the session's whole event stream. A
         # cached expiry that has not been reached yet is authoritative.
-        if token and user_session._has_unexpired_cache():  # noqa: SLF001 - backend var helper, underscore is required by Reflex
-            return self._fence_pending(user_session, path, event)
-
-        result = await self._validator.validate(
-            session_id=token, user_id=user_session.user_id
-        )
-        if result.is_valid:
+        if not (token and user_session._has_unexpired_cache()):  # noqa: SLF001 - backend var helper, underscore is required by Reflex
+            result = await self._validator.validate(
+                session_id=token, user_id=user_session.user_id
+            )
+            if not result.is_valid:
+                if on_public_route:
+                    return self._drop_on_public_route(event, path)
+                return await self._deny(state, user_session, path, result.status, event)
             user_session._cache_session(result)  # noqa: SLF001 - see above
-            return self._fence_pending(user_session, path, event)
 
-        return await self._deny(state, user_session, path, result.status, event)
+        return self._fence_pending(user_session, path, event) or self._fence_admin(
+            user_session, target, event
+        )
+
+    @staticmethod
+    def _is_exempt(
+        event: Event,
+        target: RegisteredEventHandler | None,
+        *,
+        on_public_route: bool,
+    ) -> bool:
+        """Whether an event may run without a session."""
+        if not is_state_gating_enabled():
+            # Legacy route check: anything on a public route passes.
+            return on_public_route
+        if on_public_route and event.name in PAGE_LOAD_EVENTS:
+            return True
+        if target is None:
+            return False
+        patterns = public_state_patterns()
+        return all(
+            is_public_handler(state_cls, target.handler.fn, patterns)
+            for state_cls in target.states
+        )
+
+    @staticmethod
+    def _drop_on_public_route(event: Event, path: str) -> StateUpdate:
+        """Refuse a non-public event on a public page without a redirect."""
+        logger.warning(
+            "Session filter dropped event=%s on public path=%s: no session and "
+            "the handler is not public",
+            event.name,
+            path,
+        )
+        return _quiet_refusal(event.router_data)
+
+    @staticmethod
+    def _fence_admin(
+        user_session: UserSession,
+        target: RegisteredEventHandler | None,
+        event: Event,
+    ) -> StateUpdate | None:
+        """Refuse an event on an admin-only state unless the user is an admin."""
+        if target is None or not any(map(is_admin_state, target.states)):
+            return None
+        user = user_session.user
+        if user is not None and user.is_admin and not is_pending_approval(user):
+            return None
+        logger.warning(
+            "Session filter denied admin event=%s for user_id=%s",
+            event.name,
+            user_session.user_id,
+        )
+        return _not_authorized(event.router_data)
 
     @staticmethod
     def _fence_pending(

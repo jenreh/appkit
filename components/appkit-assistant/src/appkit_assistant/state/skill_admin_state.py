@@ -13,10 +13,13 @@ from appkit_assistant.backend.services.skill_service import (
     get_skill_service,
 )
 from appkit_commons.database.session import get_asyncdb_session
+from appkit_user.authentication.access import admin_state
+from appkit_user.authentication.decorators import requires_admin
 
 logger = logging.getLogger(__name__)
 
 
+@admin_state
 class SkillAdminState(rx.State):
     """State for the admin skill management page."""
 
@@ -63,11 +66,13 @@ class SkillAdminState(rx.State):
         """Whether any skills exist."""
         return len(self.skills) > 0
 
+    @requires_admin
     async def open_create_modal(self) -> AsyncGenerator[Any, Any]:
         """Open the create skill modal."""
         yield rx.clear_selected_files("skill_zip_upload")
         self.create_modal_open = True
 
+    @requires_admin
     async def close_create_modal(self) -> AsyncGenerator[Any, Any]:
         """Close the create skill modal."""
         yield rx.clear_selected_files("skill_zip_upload")
@@ -106,6 +111,7 @@ class SkillAdminState(rx.State):
             None,
         )
 
+    @requires_admin
     async def load_skill_models(self) -> None:
         """Load all OpenAI models that support skills."""
         async with get_asyncdb_session() as session:
@@ -120,12 +126,14 @@ class SkillAdminState(rx.State):
             self.selected_model_id = self.skill_models[0].model_id
 
     @rx.event
+    @requires_admin
     async def set_selected_model(self, model_id: str) -> AsyncGenerator[Any, Any]:
         """Change the selected model and reload skills for that model."""
         self.selected_model_id = model_id
         yield
         await self.load_skills()
 
+    @requires_admin
     async def load_skills(self) -> None:
         """Load skills from the database filtered by the selected model's API key."""
         self.loading = True
@@ -146,6 +154,7 @@ class SkillAdminState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def load_skills_with_toast(self) -> AsyncGenerator[Any, Any]:
         """Load skills and show error toast on failure."""
         self.loading = True
@@ -158,6 +167,7 @@ class SkillAdminState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def sync_skills(self) -> AsyncGenerator[Any, Any]:
         """Sync all skills from the OpenAI API for the selected model."""
         model = self._get_selected_model()
@@ -203,6 +213,7 @@ class SkillAdminState(rx.State):
 
         return True, None
 
+    @requires_admin
     async def handle_upload(
         self, files: list[rx.UploadFile]
     ) -> AsyncGenerator[Any, Any]:
@@ -264,6 +275,7 @@ class SkillAdminState(rx.State):
         finally:
             self.uploading = False
 
+    @requires_admin
     async def update_skill_role(
         self, skill_id: int, role: str
     ) -> AsyncGenerator[Any, Any]:
@@ -294,6 +306,7 @@ class SkillAdminState(rx.State):
         finally:
             self.updating_role_skill_id = None
 
+    @requires_admin
     async def delete_skill(self, skill_id: int) -> AsyncGenerator[Any, Any]:
         """Delete a skill from OpenAI and the database."""
         try:
@@ -318,6 +331,7 @@ class SkillAdminState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def toggle_skill_active(
         self, skill_id: int, active: bool
     ) -> AsyncGenerator[Any, Any]:

@@ -1,4 +1,6 @@
 import asyncio
+import functools
+import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -9,9 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from appkit_commons.database.base_repository import BaseRepository
+from appkit_commons.security import check_password_hash, generate_password_hash
 from appkit_user.authentication.backend.database.entities import (
     OAuthAccountEntity,
     UserEntity,
+)
+from appkit_user.authentication.backend.database.user_session_repository import (
+    session_repo,
 )
 from appkit_user.authentication.backend.models import UserCreate
 
@@ -46,6 +52,17 @@ def get_name_from_email(
     if email and "@" in email:
         return email.split("@")[0]
     return fallback_name
+
+
+@functools.cache
+def _dummy_password_hash() -> str:
+    """Hash of a random password, made with the same method as stored hashes."""
+    return generate_password_hash(secrets.token_urlsafe(32))
+
+
+def _check_dummy_password(password: str) -> bool:
+    """Spend the same hashing work as a real password check."""
+    return check_password_hash(_dummy_password_hash(), password)
 
 
 class DefaultUserRoles(StrEnum):
@@ -102,8 +119,9 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         approve itself by signing in again.
 
         Raises:
-            ValueError: If the provider email is unconfirmed or the account
-                is deactivated.
+            ValueError: If the provider email is unconfirmed, belongs to an
+                existing account the provider does not vouch for
+                (``email_linkable``), or the account is deactivated.
         """
         stmt = (
             select(OAuthAccountEntity)
@@ -130,6 +148,15 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
 
         if email_from_provider and email_verified:
             target_user = await self.find_by_email(session, email_from_provider)
+            if target_user and not user_info.get("email_linkable"):
+                # The provider lets this address sign up but does not vouch
+                # that the signer owns it (Entra mail/UPN is set by whoever
+                # runs their tenant), so it must not take over the account.
+                raise ValueError(
+                    "An account with this email address already exists, but "
+                    "the identity provider did not confirm that you own the "
+                    "address. Please sign in with your existing login method."
+                )
         elif email_from_provider:
             # An unverified provider address is attacker-controlled text, not an
             # identity claim: anyone can put a victim's address on their own
@@ -194,7 +221,11 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         )
         # Only adopt an address the provider says it confirmed — otherwise a
         # compromised provider account could rewrite the local identity.
-        if user_info.get("email") and user_info.get("email_verified"):
+        if (
+            user_info.get("email")
+            and user_info.get("email_verified")
+            and user_info.get("email_linkable")
+        ):
             user.email = user_info.get("email")
         user.avatar_url = user_info.get("avatar_url", user.avatar_url)
         user.last_login = get_current_utc_time()
@@ -293,7 +324,13 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         # scrypt is deliberately CPU-heavy (~100ms); running it inline would
         # stall the event loop for every other connected user on each login
         # attempt, so verify on a worker thread.
-        if not user or not await asyncio.to_thread(user.check_password, password):
+        if not user:
+            # Hash against a dummy so an unknown email costs as much as a
+            # known one and response time does not reveal which accounts exist.
+            await asyncio.to_thread(_check_dummy_password, password)
+            return None, "invalid_credentials"
+
+        if not await asyncio.to_thread(user.check_password, password):
             return None, "invalid_credentials"
 
         # User exists and password is correct, now check status
@@ -346,7 +383,6 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         new_user = UserEntity(
             email=user.email,
             name=get_name_from_email(user.email, user.name),
-            password=user.password,  # Password will be hashed in UserEntity
             avatar_url=user.avatar_url,
             is_verified=user.is_verified,
             is_admin=user.is_admin,
@@ -355,6 +391,10 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
             roles=user.roles or [DefaultUserRoles.USER],
             last_login=get_current_utc_time(),
         )
+        # An empty password means "no password" (no hash stored, like OAuth
+        # users), never a hash of "" that a blank login form would match.
+        if user.password:
+            new_user.password = user.password  # Password will be hashed in UserEntity
 
         session.add(new_user)
         await session.flush()
@@ -368,6 +408,22 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
         user_entity = await self.find_by_id(session, user.user_id)
         if not user_entity:
             return None
+
+        # A new password, deactivation or lost rights must not leave existing
+        # (possibly stolen) sessions alive; granting more rights keeps them.
+        # The default "user" role is only a placeholder for "no roles" and
+        # grants nothing, so replacing it is not a lost right.
+        removed_roles = (
+            set(user_entity.roles or [])
+            - set(user.roles or [DefaultUserRoles.USER])
+            - {DefaultUserRoles.USER}
+        )
+        revoke_sessions = (
+            bool(user.password)
+            or (user_entity.is_active and not user.is_active)
+            or (user_entity.is_admin and not user.is_admin)
+            or bool(removed_roles)
+        )
 
         user_entity.name = get_name_from_email(user.email, user.name)
         user_entity.email = user.email
@@ -384,6 +440,10 @@ class UserRepository(BaseRepository[UserEntity, AsyncSession]):
             user_entity.password = user.password
 
         await session.flush()
+        if revoke_sessions:
+            # Same transaction as the change; like _persist_new_password this
+            # forces re-login everywhere, the acting admin's own session included.
+            await session_repo.delete_all_by_user_id(session, user_entity.id)
         await session.refresh(user_entity)
         return user_entity
 

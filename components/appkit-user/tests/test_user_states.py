@@ -7,16 +7,25 @@ modal management, pagination, and auth-decorated flows.
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator, Iterator
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from appkit_commons.roles import Role
 from appkit_commons.testing import TEST_PASSWORD
+from appkit_user.authentication.backend.database import user_repo
 from appkit_user.authentication.backend.models import User
+from appkit_user.authentication.session_validation import (
+    SessionStatus,
+    SessionValidationResult,
+)
 from appkit_user.user_management.states.user_states import UserState
 
 _PATCH = "appkit_user.user_management.states.user_states"
+_DECORATORS = "appkit_user.authentication.decorators"
 
 _CV = UserState.__dict__
 
@@ -64,20 +73,17 @@ class _StubUserState:
         self._is_admin = is_admin
 
     async def get_state(self, cls: type) -> MagicMock:
+        """LoginState as the decorators read it; the token names the caller."""
         mock = MagicMock()
-        current_user = (
-            User(
-                user_id=1,
-                name="Admin",
-                email="admin@x.com",
-                is_admin=self._is_admin,
-                is_verified=True,
-            )
-            if self._authenticated
-            else None
-        )
-        mock.authenticated_user = AsyncMock(return_value=current_user)()
-        mock.redir = AsyncMock(return_value=None)
+        if not self._authenticated:
+            mock.session_cookie = ""
+        else:
+            mock.session_cookie = "admin" if self._is_admin else "user"
+        mock.auth_token = ""
+        mock.user_id = 1
+        mock.login_route = "/login"
+        mock.router.url.path = "/admin/users"
+        mock.terminate_session = AsyncMock()
         return mock
 
     set_search_filter = _unwrap("set_search_filter")
@@ -109,6 +115,34 @@ def _db_context():
     cm.__aenter__ = AsyncMock(return_value=session)
     cm.__aexit__ = AsyncMock(return_value=False)
     return cm
+
+
+def _caller(user: User | None, status: SessionStatus) -> SessionValidationResult:
+    return SessionValidationResult(status, user=user)
+
+
+# What the database says about the session behind each stub token.
+_SESSIONS = {
+    "admin": _caller(
+        User(user_id=1, name="Admin", is_admin=True, is_verified=True),
+        SessionStatus.VALID,
+    ),
+    "user": _caller(
+        User(user_id=1, name="User", is_admin=False, is_verified=True),
+        SessionStatus.VALID,
+    ),
+    "": _caller(None, SessionStatus.ABSENT),
+}
+
+
+@pytest.fixture(autouse=True)
+def caller_session() -> Iterator[AsyncMock]:
+    """Patch the session check of ``@requires_admin``."""
+    with patch(f"{_DECORATORS}._VALIDATOR") as validator:
+        validator.validate = AsyncMock(
+            side_effect=lambda token, _user_id: _SESSIONS[token]
+        )
+        yield validator.validate
 
 
 class TestFilteredUsers:
@@ -253,6 +287,28 @@ class TestCreateUser:
             results = [c async for c in state.create_user(form_data)]
         assert state.is_loading is False
         assert len(results) > 0
+
+    @pytest.mark.asyncio
+    async def test_empty_password_stores_no_usable_password(
+        self, async_session: AsyncSession
+    ) -> None:
+        """Leaving "Initiales Passwort" empty creates the user without a hash."""
+        state = _make_state()
+        state.add_modal_open = True
+        form_data = {"name": "Carol", "email": "carol@x.com", "password": ""}
+
+        @asynccontextmanager
+        async def _real_session() -> AsyncGenerator[AsyncSession, None]:
+            yield async_session
+
+        with patch(f"{_PATCH}.get_asyncdb_session", _real_session):
+            _ = [c async for c in state.create_user(form_data)]
+
+        created = await user_repo.find_by_email(async_session, "carol@x.com")
+        assert state.add_modal_open is False  # creation still succeeds
+        assert created is not None
+        assert created.needs_password_reset is True
+        assert created._password is None
 
 
 class TestUpdateUser:
@@ -557,6 +613,23 @@ class TestApproveUser:
     @pytest.mark.asyncio
     async def test_denied_for_non_admin(self) -> None:
         state = _make_state(is_admin=False)
+        with (
+            patch(f"{_PATCH}.get_asyncdb_session", return_value=_db_context()),
+            patch(f"{_PATCH}.user_repo") as mock_repo,
+        ):
+            mock_repo.approve = AsyncMock()
+            _ = [c async for c in state.approve_user(3)]
+
+        mock_repo.approve.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_denied_when_the_admin_session_was_revoked(
+        self, caller_session: AsyncMock
+    ) -> None:
+        # The cached authenticated_user still says admin; the database does not.
+        state = _make_state()
+        caller_session.side_effect = None
+        caller_session.return_value = _caller(None, SessionStatus.ABSENT)
         with (
             patch(f"{_PATCH}.get_asyncdb_session", return_value=_db_context()),
             patch(f"{_PATCH}.user_repo") as mock_repo,

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from appkit_commons.testing import TEST_PASSWORD
-from appkit_user.authentication.backend.database import OAuthAccountEntity
+from appkit_user.authentication.backend.database import OAuthAccountEntity, UserEntity
 from appkit_user.authentication.backend.database.user_repository import (
     DefaultUserRoles,
     get_current_utc_time,
@@ -254,6 +254,52 @@ class TestUserRepository:
         assert status == "invalid_credentials"
 
     @pytest.mark.asyncio
+    async def test_get_login_status_by_credentials_unknown_email_hashes_dummy(
+        self, async_session: AsyncSession, user_repository
+    ) -> None:
+        """An unknown email still runs a password hash check (no timing oracle)."""
+        from unittest.mock import patch
+
+        from appkit_user.authentication.backend.database.user_repository import (
+            _dummy_password_hash,
+            check_password_hash,
+        )
+
+        # Arrange
+        with patch(
+            "appkit_user.authentication.backend.database.user_repository"
+            ".check_password_hash",
+            wraps=check_password_hash,
+        ) as check_mock:
+            # Act
+            found_user, status = await user_repository.get_login_status_by_credentials(
+                async_session, "nobody@example.com", TEST_PASSWORD
+            )
+
+        # Assert
+        assert found_user is None
+        assert status == "invalid_credentials"
+        check_mock.assert_called_once_with(_dummy_password_hash(), TEST_PASSWORD)
+
+    @pytest.mark.asyncio
+    async def test_dummy_password_hash_matches_stored_hash_method(
+        self, user_with_password_factory
+    ) -> None:
+        """The dummy hash uses the same algorithm and parameters as real hashes."""
+        from appkit_user.authentication.backend.database.user_repository import (
+            _dummy_password_hash,
+        )
+
+        # Arrange
+        user = await user_with_password_factory(email="method@example.com")
+
+        # Act
+        dummy_method = _dummy_password_hash().split("$")[0]
+
+        # Assert
+        assert dummy_method == user._password.split("$")[0]
+
+    @pytest.mark.asyncio
     async def test_get_login_status_by_credentials_inactive(
         self, async_session: AsyncSession, user_with_password_factory, user_repository
     ) -> None:
@@ -422,6 +468,36 @@ class TestUserRepository:
 
         # Assert
         assert DefaultUserRoles.USER in created.roles
+
+    @pytest.mark.asyncio
+    async def test_create_new_user_empty_password_stores_no_hash(
+        self, async_session: AsyncSession, user_repository
+    ) -> None:
+        """An empty initial password stores no hash, so "" cannot log in."""
+        # Arrange
+        user_create = UserCreate(
+            email="nopass@example.com",
+            password="",
+            is_verified=True,
+            is_active=True,
+            needs_password_reset=True,
+        )
+
+        # Act
+        created = await user_repository.create_new_user(async_session, user_create)
+
+        # Assert
+        assert created._password is None  # noqa: SLF001
+        try:
+            found_user, status = await user_repository.get_login_status_by_credentials(
+                async_session, "nopass@example.com", ""
+            )
+        except AttributeError:
+            # A missing hash makes check_password raise; the login handler
+            # turns that into a generic failure, never a successful login.
+            found_user, status = None, "error"
+        assert found_user is None
+        assert status != "success"
 
     @pytest.mark.asyncio
     async def test_update_from_model(
@@ -713,6 +789,124 @@ class TestUserRepository:
         )
 
         # Assert
+        assert updated.email == "original@example.com"
+
+    @staticmethod
+    def _azure_common_info(email: str) -> dict:
+        """Azure user info as normalized on 'common' without ``xms_edov``."""
+        return {
+            "id": "attacker-azure-oid",
+            "email": email,
+            "email_verified": True,
+            "email_linkable": False,
+            "name": "Attacker",
+            "avatar_url": "",
+            "username": "",
+        }
+
+    @pytest.mark.asyncio
+    async def test_resolve_oauth_user_unlinkable_email_does_not_link_existing_user(
+        self,
+        async_session: AsyncSession,
+        user_factory,
+        user_repository,
+        mock_azure_token_response,
+    ) -> None:
+        """nOAuth: an Entra mail the provider does not vouch for takes nothing over.
+
+        Any tenant admin can give their own user a victim's ``mail``; the login
+        is refused rather than linked, and no second account is created.
+        """
+        existing_user = await user_factory(email="admin@victim.com")
+
+        with pytest.raises(ValueError, match="already exists"):
+            await user_repository.resolve_oauth_user(
+                async_session,
+                self._azure_common_info("admin@victim.com"),
+                "azure",
+                mock_azure_token_response,
+                require_approval=True,
+            )
+
+        links = await async_session.execute(
+            select(OAuthAccountEntity).where(OAuthAccountEntity.provider == "azure")
+        )
+        assert links.scalars().first() is None
+        users = await async_session.execute(
+            select(UserEntity).where(UserEntity.email == "admin@victim.com")
+        )
+        assert [user.id for user in users.scalars().all()] == [existing_user.id]
+
+    @pytest.mark.asyncio
+    async def test_resolve_oauth_user_missing_linkable_flag_does_not_link(
+        self,
+        async_session: AsyncSession,
+        user_factory,
+        user_repository,
+        mock_github_user_response,
+        mock_github_token_response,
+    ) -> None:
+        """User info without ``email_linkable`` fails closed for linking."""
+        await user_factory(email=mock_github_user_response["email"])
+        info = {
+            k: v for k, v in mock_github_user_response.items() if k != "email_linkable"
+        }
+
+        with pytest.raises(ValueError, match="already exists"):
+            await user_repository.resolve_oauth_user(
+                async_session, info, "github", mock_github_token_response
+            )
+
+    @pytest.mark.asyncio
+    async def test_resolve_oauth_user_new_azure_user_on_common_gets_pending_account(
+        self,
+        async_session: AsyncSession,
+        user_repository,
+        mock_azure_token_response,
+    ) -> None:
+        """An unlinkable address matching no account still signs up for approval."""
+        result = await user_repository.resolve_oauth_user(
+            async_session,
+            self._azure_common_info("new.user@example.com"),
+            "azure",
+            mock_azure_token_response,
+            require_approval=True,
+        )
+
+        assert result.created is True
+        assert result.user.email == "new.user@example.com"
+        assert result.user.is_verified is False
+        assert result.user.roles == []
+        links = await async_session.execute(
+            select(OAuthAccountEntity).where(
+                OAuthAccountEntity.user_id == result.user.id
+            )
+        )
+        assert links.scalars().one().provider == "azure"
+
+    @pytest.mark.asyncio
+    async def test_update_existing_oauth_user_ignores_unlinkable_email(
+        self,
+        async_session: AsyncSession,
+        user_factory,
+        oauth_account_factory,
+        user_repository,
+        mock_azure_token_response,
+    ) -> None:
+        """A linked account keeps its address when the new one is unlinkable."""
+        user = await user_factory(email="original@example.com")
+        await oauth_account_factory(
+            user=user, provider="azure", account_id="attacker-azure-oid"
+        )
+
+        updated = await user_repository.get_or_create_oauth_user(
+            async_session,
+            self._azure_common_info("victim@corp.com"),
+            "azure",
+            mock_azure_token_response,
+        )
+
+        assert updated.id == user.id
         assert updated.email == "original@example.com"
 
     @pytest.mark.asyncio

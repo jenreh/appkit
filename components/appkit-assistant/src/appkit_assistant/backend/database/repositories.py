@@ -4,6 +4,7 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
@@ -371,9 +372,12 @@ class UserPromptRepository(BaseRepository[UserPrompt, AsyncSession]):
         result = await session.execute(stmt)
         prompts = []
         for prompt, creator_name in result:
-            prompt_dict = prompt.model_dump()
+            # A SQLAlchemy entity, not a Pydantic model: copy its columns.
+            prompt_dict = {
+                column.key: getattr(prompt, column.key)
+                for column in sa_inspect(prompt).mapper.column_attrs
+            }
             prompt_dict["creator_name"] = creator_name or "Unbekannt"
-            # Ensure mcp_server_ids and skill_ids are included as lists
             prompt_dict["mcp_server_ids"] = list(prompt.mcp_server_ids)
             prompt_dict["skill_ids"] = list(prompt.skill_ids)
             prompts.append(prompt_dict)

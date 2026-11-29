@@ -15,10 +15,19 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import pytest
-from reflex.state import State, StateUpdate, UpdateVarsInternalState
+from reflex.state import (
+    OnLoadInternalState,
+    State,
+    StateUpdate,
+    UpdateVarsInternalState,
+)
 
 from appkit_commons.testing import set_public_path_prefix
+from appkit_mantine.states import LoadingState
 from appkit_user.authentication.backend.models import User
+from appkit_user.authentication.password_reset_states import (
+    PasswordResetRequestState,
+)
 from appkit_user.authentication.session_filter import (
     SessionFilter,
     install_session_filter,
@@ -34,6 +43,8 @@ from appkit_user.authentication.states import (
     UserSession,
     _session_monitor_interval,
 )
+from appkit_user.user_management.states.profile_states import ProfileState
+from appkit_user.user_management.states.user_states import UserState
 
 _VALIDATION_PATCH = "appkit_user.authentication.session_validation"
 
@@ -58,6 +69,19 @@ DENIAL_EVENT_NAMES = [
 # On SessionStatus.ERROR the database is what failed, so the credential was
 # never shown to be bad and must survive the denial.
 ERROR_DENIAL_EVENT_NAMES = ["_redirect", SET_IS_HYDRATED]
+
+# Real handlers, so the filter resolves them the way it does at runtime.
+ON_LOAD = f"{OnLoadInternalState.get_full_name()}.on_load_internal"
+PUBLIC_EVENT = f"{LoginState.get_full_name()}.login_with_password"
+INHERITED_PUBLIC_EVENT = f"{UserSession.get_full_name()}.clear_session_storage_token"
+PUBLIC_STATE_EVENT = (
+    f"{PasswordResetRequestState.get_full_name()}.request_password_reset"
+)
+MANTINE_EVENT = f"{LoadingState.get_full_name()}.set_is_loading"
+PROTECTED_EVENT = f"{LoginState.get_full_name()}.check_auth"
+ADMIN_EVENT = f"{UserState.get_full_name()}.delete_user"
+ADMIN_UI_EVENT = f"{UserState.get_full_name()}.set_search_filter"
+PROFILE_EVENT = f"{ProfileState.get_full_name()}.set_new_password"
 
 PROTECTED_PATH = "/dashboard"
 
@@ -170,6 +194,31 @@ def _assert_denied(
 
 
 @pytest.fixture
+def state_gating_off() -> Iterator[None]:
+    """Fall back to the route check of older releases."""
+    config = _auth_config()
+    config.session_filter_state = False
+    try:
+        yield
+    finally:
+        config.session_filter_state = True
+
+
+def _cached_session(user: User) -> _StubUserSession:
+    """A session validated moments ago, so the filter trusts its cache."""
+    session = _StubUserSession(
+        session_cookie="tok-123",
+        user_id=user.user_id,
+        expires_at=datetime.now(UTC) + timedelta(minutes=5),
+    )
+    session.user = user
+    return session
+
+
+_ADMIN = User(user_id=1, is_admin=True, is_verified=True)
+
+
+@pytest.fixture
 def filter_disabled() -> Iterator[None]:
     """Flip the real kill switch on the registered configuration."""
     config = _auth_config()
@@ -224,23 +273,34 @@ class TestBootstrapEvents:
 
 
 class TestPublicRoutes:
-    @pytest.mark.asyncio
-    async def test_login_without_session_passes(self) -> None:
-        validator = _validator()
-        state = _StubRootState(path="/login")
-
-        assert await _run(validator, state, _event()) is None
-        validator.validate.assert_not_awaited()
+    """A public route lets page loads run, never arbitrary events."""
 
     @pytest.mark.parametrize(
-        "path", ["/oauth/github/callback", "/oauth/azure/callback"]
+        "path", ["/login", "/oauth/github/callback", "/oauth/azure/callback"]
     )
     @pytest.mark.asyncio
-    async def test_oauth_callbacks_pass_through_the_glob(self, path: str) -> None:
+    async def test_page_load_on_public_route_passes(self, path: str) -> None:
         validator = _validator()
 
-        assert await _run(validator, _StubRootState(path=path), _event()) is None
+        result = await _run(validator, _StubRootState(path=path), _event(ON_LOAD))
+
+        assert result is None
         validator.validate.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_page_load_on_protected_route_needs_a_session(self) -> None:
+        _assert_denied(await _run(_validator(), _StubRootState(), _event(ON_LOAD)))
+
+    @pytest.mark.asyncio
+    async def test_other_event_on_public_route_is_dropped_quietly(self) -> None:
+        session = _StubUserSession(session_cookie="tok-123", user_id=7)
+        state = _StubRootState(path="/login", user_session=session)
+
+        update = await _run(_validator(), state, _event(ADMIN_EVENT))
+
+        # No redirect: a public page must not bounce its own visitor.
+        _assert_denied(update, [SET_IS_HYDRATED])
+        session.terminate_session.assert_not_awaited()
 
 
 # ============================================================================
@@ -560,7 +620,7 @@ class TestUnderPathPrefix:
     async def test_prefixed_login_page_passes(self) -> None:
         state = _StubRootState(path="/knai/login")
 
-        assert await _run(_validator(), state, _event()) is None
+        assert await _run(_validator(), state, _event(ON_LOAD)) is None
 
     @pytest.mark.asyncio
     async def test_remembered_path_has_no_prefix(self) -> None:
@@ -637,7 +697,7 @@ class TestPendingApproval:
     async def test_pending_user_may_use_public_routes(self) -> None:
         state = _StubRootState(path="/login", user_session=_pending_cached_session())
 
-        assert await _run(_validator(), state, _event()) is None
+        assert await _run(_validator(), state, _event(PUBLIC_EVENT)) is None
 
     @pytest.mark.asyncio
     async def test_approved_user_is_not_fenced(self) -> None:
@@ -647,4 +707,125 @@ class TestPendingApproval:
         assert (
             await _run(_validator(), _StubRootState(user_session=session), _event())
             is None
+        )
+
+
+# ============================================================================
+# Gating by the target handler
+# ============================================================================
+
+
+class TestStateGating:
+    """The handler decides, not the path the client claims."""
+
+    @pytest.mark.parametrize(
+        "event_name",
+        [PUBLIC_EVENT, INHERITED_PUBLIC_EVENT, PUBLIC_STATE_EVENT, MANTINE_EVENT],
+    )
+    @pytest.mark.asyncio
+    async def test_public_handler_passes_without_a_session(
+        self, event_name: str
+    ) -> None:
+        validator = _validator()
+
+        result = await _run(validator, _StubRootState(), _event(event_name))
+
+        assert result is None
+        validator.validate.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_spoofed_public_path_does_not_open_admin_events(self) -> None:
+        # The attack of finding F22: a crafted client claims to be on /login.
+        validator = _validator()
+        state = _StubRootState(path="/login")
+
+        update = await _run(validator, state, _event(ADMIN_EVENT))
+
+        _assert_denied(update, [SET_IS_HYDRATED])
+        validator.validate.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_protected_event_without_session_is_denied(self) -> None:
+        _assert_denied(
+            await _run(_validator(), _StubRootState(), _event(PROTECTED_EVENT))
+        )
+
+    @pytest.mark.asyncio
+    async def test_configured_public_state_passes(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(
+            _auth_config(),
+            "public_states",
+            ["appkit_user.user_management.states.profile_states.*"],
+        )
+
+        assert await _run(_validator(), _StubRootState(), _event(PROFILE_EVENT)) is None
+
+    @pytest.mark.asyncio
+    async def test_unconfigured_state_needs_a_session(self) -> None:
+        _assert_denied(
+            await _run(_validator(), _StubRootState(), _event(PROFILE_EVENT))
+        )
+
+
+class TestAdminStates:
+    @pytest.mark.parametrize("event_name", [ADMIN_EVENT, ADMIN_UI_EVENT])
+    @pytest.mark.asyncio
+    async def test_admin_passes(self, event_name: str) -> None:
+        state = _StubRootState(user_session=_cached_session(_ADMIN))
+
+        assert await _run(_validator(), state, _event(event_name)) is None
+
+    @pytest.mark.parametrize("event_name", [ADMIN_EVENT, ADMIN_UI_EVENT])
+    @pytest.mark.asyncio
+    async def test_signed_in_non_admin_is_refused(self, event_name: str) -> None:
+        session = _cached_session(_user())
+        state = _StubRootState(user_session=session)
+
+        update = await _run(_validator(), state, _event(event_name))
+
+        _assert_denied(update, ["_call_function"])
+        session.terminate_session.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_pending_admin_on_the_welcome_page_is_refused(self) -> None:
+        pending_admin = User(user_id=1, is_admin=True, is_verified=False)
+        state = _StubRootState(
+            path="/welcome", user_session=_cached_session(pending_admin)
+        )
+
+        _assert_denied(
+            await _run(_validator(), state, _event(ADMIN_EVENT)), ["_call_function"]
+        )
+
+    @pytest.mark.asyncio
+    async def test_other_events_are_not_admin_only(self) -> None:
+        state = _StubRootState(user_session=_cached_session(_user()))
+
+        assert await _run(_validator(), state, _event(PROTECTED_EVENT)) is None
+
+
+@pytest.mark.usefixtures("state_gating_off")
+class TestRouteGateFallback:
+    """``session_filter_state: false`` restores the route check."""
+
+    @pytest.mark.asyncio
+    async def test_any_event_on_a_public_route_passes(self) -> None:
+        validator = _validator()
+        state = _StubRootState(path="/login")
+
+        assert await _run(validator, state, _event(ADMIN_EVENT)) is None
+        validator.validate.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_public_handler_on_protected_route_needs_a_session(self) -> None:
+        _assert_denied(await _run(_validator(), _StubRootState(), _event(PUBLIC_EVENT)))
+
+    @pytest.mark.asyncio
+    async def test_admin_states_are_still_admin_only(self) -> None:
+        state = _StubRootState(user_session=_cached_session(_user()))
+
+        _assert_denied(
+            await _run(_validator(), state, _event(ADMIN_EVENT)), ["_call_function"]
         )

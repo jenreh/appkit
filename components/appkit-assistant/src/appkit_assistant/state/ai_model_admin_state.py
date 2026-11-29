@@ -11,10 +11,13 @@ from appkit_assistant.backend.database.models import AssistantAIModel
 from appkit_assistant.backend.database.repositories import ai_model_repo
 from appkit_assistant.backend.schemas import AssistantAIModelConfigModel
 from appkit_commons.database.session import get_asyncdb_session
+from appkit_user.authentication.access import admin_state
+from appkit_user.authentication.decorators import requires_admin
 
 logger = logging.getLogger(__name__)
 
 
+@admin_state
 class AIModelAdminState(rx.State):
     """State for managing AI models in the admin UI."""
 
@@ -82,6 +85,7 @@ class AIModelAdminState(rx.State):
         """Close the edit model modal."""
         self.edit_modal_open = False
 
+    @requires_admin
     async def load_models(self) -> None:
         """Load all AI models from DB."""
         self.loading = True
@@ -98,6 +102,7 @@ class AIModelAdminState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def load_models_with_toast(self) -> AsyncGenerator[Any, Any]:
         """Load models, show error toast on failure."""
         self.loading = True
@@ -110,6 +115,7 @@ class AIModelAdminState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def get_model(self, model_id: int) -> None:
         """Fetch a single model for the edit dialog."""
         try:
@@ -121,6 +127,7 @@ class AIModelAdminState(rx.State):
         except Exception as e:
             logger.error("Failed to get AI model %d: %s", model_id, e)
 
+    @requires_admin
     async def add_model(self, form_data: dict[str, Any]) -> AsyncGenerator[Any, Any]:
         """Create a new AI model."""
         self.loading = True
@@ -174,6 +181,7 @@ class AIModelAdminState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def modify_model(self, form_data: dict[str, Any]) -> AsyncGenerator[Any, Any]:
         """Update an existing AI model."""
         if not self.current_model:
@@ -272,6 +280,7 @@ class AIModelAdminState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def delete_model(self, model_id: int) -> AsyncGenerator[Any, Any]:
         """Delete an AI model."""
         try:
@@ -305,6 +314,7 @@ class AIModelAdminState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def toggle_model_active(
         self, model_id: int, active: bool
     ) -> AsyncGenerator[Any, Any]:
@@ -346,6 +356,7 @@ class AIModelAdminState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def update_model_role(
         self, model_id: int, new_role: str | None
     ) -> AsyncGenerator[Any, Any]:

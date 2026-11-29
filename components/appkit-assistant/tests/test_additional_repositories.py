@@ -3,6 +3,8 @@
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from appkit_user.authentication.backend.database import UserEntity
+
 
 class TestAIModelRepository:
     """Test suite for AIModelRepository."""
@@ -168,6 +170,34 @@ class TestAIModelRepository:
 
 class TestUserPromptRepository:
     """Test suite for UserPromptRepository."""
+
+    @pytest.mark.asyncio
+    async def test_find_latest_shared_prompts_of_other_users(
+        self, async_session: AsyncSession, user_prompt_factory, user_prompt_repo
+    ) -> None:
+        """Shared prompts of others come back as dicts with the creator's name."""
+        creator = UserEntity(email="creator@example.com", name="Creator")
+        async_session.add(creator)
+        await async_session.flush()
+        shared = await user_prompt_factory(
+            user_id=creator.id,
+            handle="shared",
+            is_shared=True,
+            mcp_server_ids=[3],
+            skill_ids=[5],
+        )
+        await user_prompt_factory(user_id=creator.id, handle="private")
+        await user_prompt_factory(user_id=999, handle="own", is_shared=True)
+
+        results = await user_prompt_repo.find_latest_shared_prompts(async_session, 999)
+
+        assert [r["handle"] for r in results] == ["shared"]
+        assert results[0]["id"] == shared.id
+        assert results[0]["prompt_text"] == shared.prompt_text
+        assert results[0]["user_id"] == creator.id
+        assert results[0]["creator_name"] == "Creator"
+        assert results[0]["mcp_server_ids"] == [3]
+        assert results[0]["skill_ids"] == [5]
 
     @pytest.mark.asyncio
     async def test_find_latest_prompts_by_user(

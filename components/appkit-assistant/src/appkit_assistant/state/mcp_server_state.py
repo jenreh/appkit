@@ -14,10 +14,13 @@ from appkit_assistant.backend.database.repositories import (
 )
 from appkit_assistant.backend.schemas import MCPServerConfigModel
 from appkit_commons.database.session import get_asyncdb_session
+from appkit_user.authentication.access import admin_state
+from appkit_user.authentication.decorators import requires_admin
 
 logger = logging.getLogger(__name__)
 
 
+@admin_state
 class MCPServerState(rx.State):
     """State class for managing MCP servers."""
 
@@ -48,6 +51,7 @@ class MCPServerState(rx.State):
         search = self.search_filter.lower()
         return [server for server in self.servers if search in server.name.lower()]
 
+    @requires_admin
     async def open_add_modal(self) -> AsyncGenerator[Any, Any]:
         """Open the add server modal."""
         self.opening_add_modal = True
@@ -59,6 +63,7 @@ class MCPServerState(rx.State):
         """Close the add server modal."""
         self.add_modal_open = False
 
+    @requires_admin
     async def open_edit_modal(self, server_id: int) -> AsyncGenerator[Any, Any]:
         """Open the edit server modal.
 
@@ -92,6 +97,7 @@ class MCPServerState(rx.State):
         self.available_roles = available_roles
         self.role_labels = role_labels
 
+    @requires_admin
     async def load_servers(self) -> None:
         """Load all MCP servers from the database.
 
@@ -109,6 +115,7 @@ class MCPServerState(rx.State):
         finally:
             self.loading = False
 
+    @requires_admin
     async def load_servers_with_toast(self) -> AsyncGenerator[Any, Any]:
         """Load servers and show an error toast on failure."""
         self.loading = True
@@ -121,6 +128,7 @@ class MCPServerState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def get_server(self, server_id: int) -> None:
         """Get a specific MCP server by ID."""
         try:
@@ -137,10 +145,12 @@ class MCPServerState(rx.State):
             logger.error("Failed to get MCP server %d: %s", server_id, e)
 
     @rx.event
+    @requires_admin
     async def set_current_server(self, server: MCPServerConfigModel) -> None:
         """Set the current server."""
         self.current_server = server
 
+    @requires_admin
     async def add_server(self, form_data: dict[str, Any]) -> AsyncGenerator[Any, Any]:
         """Add a new MCP server."""
         self.loading = True
@@ -207,6 +217,7 @@ class MCPServerState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def modify_server(
         self, form_data: dict[str, Any]
     ) -> AsyncGenerator[Any, Any]:
@@ -275,6 +286,7 @@ class MCPServerState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def delete_server(self, server_id: int) -> AsyncGenerator[Any, Any]:
         """Delete an MCP server."""
         self.loading = True
@@ -319,6 +331,7 @@ class MCPServerState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def toggle_server_active(
         self, server_id: int, active: bool
     ) -> AsyncGenerator[Any, Any]:
@@ -380,6 +393,7 @@ class MCPServerState(rx.State):
                 position="top-right",
             )
 
+    @requires_admin
     async def update_server_role(
         self, server_id: int, new_role: str | None
     ) -> AsyncGenerator[Any, Any]:

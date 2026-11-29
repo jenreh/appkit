@@ -13,7 +13,7 @@ import logging
 import re
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,6 +42,10 @@ EMAIL_REGEX = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
 
 # Number of previous passwords checked for reuse.
 _PASSWORD_HISTORY_DEPTH = 6
+
+# Strong references to in-flight reset-email sends: the event loop only keeps
+# weak ones, so an unreferenced task may be garbage collected mid-flight.
+_BACKGROUND_TASKS: Final[set[asyncio.Task[None]]] = set()
 
 
 class RequestResetOutcome(Enum):
@@ -90,11 +94,13 @@ class PasswordResetService:
     """Business logic for password-reset request and confirmation flows."""
 
     async def request_reset(self, email: str) -> RequestResetOutcome:
-        """Validate, rate-limit, create a token and send the reset email.
+        """Validate, rate-limit, create a token and schedule the reset email.
 
         Never raises for expected failures; on any unexpected error it logs and
         returns :attr:`RequestResetOutcome.ACCEPTED` so the caller can still
-        show the generic success message (no information leak).
+        show the generic success message (no information leak). The email is
+        sent in the background so the response time does not reveal whether
+        the address is registered.
 
         Args:
             email: The (already normalized) email address to reset.
@@ -148,15 +154,15 @@ class PasswordResetService:
                     expiry_minutes=config.password_reset.token_expiry_minutes,
                 )
 
-                await self._send_reset_email(
-                    config, email, raw_token, user_name, user_id
-                )
-
                 # Log request for rate limiting
                 await password_reset_request_repo.log_request(db, email)
 
                 # Commit all changes: token creation and request logging
                 await db.commit()
+
+            # Awaiting the provider here would make a registered address
+            # measurably slower than an unknown one, so send off the request path.
+            self._schedule_reset_email(config, email, raw_token, user_name, user_id)
 
             return RequestResetOutcome.ACCEPTED
 
@@ -164,6 +170,37 @@ class PasswordResetService:
             logger.exception("Error during password reset request")
             # Still report accepted for security (no information leak)
             return RequestResetOutcome.ACCEPTED
+
+    def _schedule_reset_email(
+        self,
+        config: AuthenticationConfiguration,
+        email: str,
+        raw_token: str,
+        user_name: str,
+        user_id: int,
+    ) -> None:
+        """Send the reset email in a background task, off the request path."""
+        task = asyncio.create_task(
+            self._send_reset_email_logged(config, email, raw_token, user_name, user_id)
+        )
+        _BACKGROUND_TASKS.add(task)
+        task.add_done_callback(_BACKGROUND_TASKS.discard)
+
+    async def _send_reset_email_logged(
+        self,
+        config: AuthenticationConfiguration,
+        email: str,
+        raw_token: str,
+        user_name: str,
+        user_id: int,
+    ) -> None:
+        """Run :meth:`_send_reset_email`, logging instead of raising."""
+        try:
+            await self._send_reset_email(config, email, raw_token, user_name, user_id)
+        except Exception:
+            logger.exception(
+                "Error sending password reset email to user_id=%d", user_id
+            )
 
     async def _send_reset_email(
         self,

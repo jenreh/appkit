@@ -328,3 +328,39 @@ class TestProlongSession:
 
         assert state._session_expires_at is None
         session.commit.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("deleted", [False, True])
+    async def test_inactive_or_deleted_user_session_is_not_prolonged(
+        self, deleted: bool
+    ) -> None:
+        state = _StubUserSession()
+        state.user_id = 1
+        state.auth_token = "token"
+        state._session_expires_at = None
+
+        mock_user_session = MagicMock()
+        mock_user_session.is_expired.return_value = False
+        original_expiry = mock_user_session.expires_at
+        if deleted:
+            mock_user_session.user = None
+        else:
+            mock_user_session.user = _user_entity()
+            mock_user_session.user.is_active = False
+
+        with (
+            patch(f"{_PATCH}.get_asyncdb_session") as mock_session_ctx,
+            patch(f"{_PATCH}.session_repo") as mock_repo,
+        ):
+            session = AsyncMock()
+            mock_session_ctx.return_value.__aenter__ = AsyncMock(return_value=session)
+            mock_session_ctx.return_value.__aexit__ = AsyncMock(return_value=False)
+            mock_repo.find_by_user_and_session_id = AsyncMock(
+                return_value=mock_user_session
+            )
+
+            await state.prolong_session()
+
+        assert mock_user_session.expires_at is original_expiry
+        assert state._session_expires_at is None
+        session.commit.assert_not_awaited()

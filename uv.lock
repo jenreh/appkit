@@ -302,9 +302,11 @@ source = { editable = "components/appkit-user" }
 dependencies = [
     { name = "appkit-commons" },
     { name = "appkit-mantine" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "greenlet" },
     { name = "jinja2" },
+    { name = "python-dotenv" },
     { name = "requests-oauthlib" },
     { name = "urllib3" },
 ]
@@ -322,9 +324,11 @@ requires-dist = [
     { name = "appkit-commons", editable = "components/appkit-commons" },
     { name = "appkit-mantine", editable = "components/appkit-mantine" },
     { name = "azure-communication-email", marker = "extra == 'azure'", specifier = ">=1.1.0" },
+    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "greenlet", specifier = ">=3.5.6" },
     { name = "jinja2", specifier = ">=3.1.6" },
+    { name = "python-dotenv", specifier = ">=1.2.2" },
     { name = "requests-oauthlib", specifier = ">=2.0.0" },
     { name = "resend", marker = "extra == 'resend'", specifier = ">=2.53.2" },
     { name = "urllib3", specifier = ">=2.8.0" },

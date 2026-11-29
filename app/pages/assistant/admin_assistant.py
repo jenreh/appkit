@@ -23,9 +23,13 @@ from appkit_assistant.state.mcp_server_state import MCPServerState
 from appkit_assistant.state.skill_admin_state import SkillAdminState
 from appkit_assistant.state.system_prompt_state import SystemPromptState
 from appkit_ui.components.header import header
+from appkit_user.authentication.access import admin_state
 from appkit_user.authentication.components.components import (
     requires_admin,
     requires_role,
+)
+from appkit_user.authentication.decorators import (
+    requires_admin as requires_admin_event,
 )
 
 from app.components.navbar import app_navbar
@@ -70,6 +74,7 @@ MCP_ROLES = [
 ]
 
 
+@admin_state
 class AdminAssistantState(rx.State):
     """State for managing admin assistant page tabs."""
 
@@ -79,6 +84,7 @@ class AdminAssistantState(rx.State):
     system_prompt_loaded: bool = False
     file_manager_loaded: bool = False
 
+    @requires_admin_event
     async def on_tab_change(self, value: str) -> AsyncGenerator[Any, Any]:
         """Handle tab changes and load data when needed."""
         # MCP Servers

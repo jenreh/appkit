@@ -161,6 +161,40 @@ class TestAuthenticatedUserCV:
 
         assert result is None
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("is_active", "is_verified", "expected"),
+        [(False, True, False), (False, False, False), (True, False, True)],
+    )
+    async def test_only_active_users_are_authenticated(
+        self, is_active: bool, is_verified: bool, expected: bool
+    ) -> None:
+        """A deactivated user's live session yields no user; pending users do."""
+        state = _StubUserSession()
+        state.auth_token = "token"
+        state.user_id = 1
+
+        entity = _user_entity(1, "alice", is_verified=is_verified)
+        entity.is_active = is_active
+        mock_user_session = MagicMock()
+        mock_user_session.is_expired.return_value = False
+        mock_user_session.user = entity
+
+        with (
+            patch(f"{_PATCH}.get_asyncdb_session") as mock_ctx,
+            patch(f"{_PATCH}.session_repo") as mock_repo,
+        ):
+            session = AsyncMock()
+            mock_ctx.return_value.__aenter__ = AsyncMock(return_value=session)
+            mock_ctx.return_value.__aexit__ = AsyncMock(return_value=False)
+            mock_repo.find_by_user_and_session_id = AsyncMock(
+                return_value=mock_user_session
+            )
+
+            result = await _US_CV["authenticated_user"].fget(state)
+
+        assert (result is not None) is expected
+
 
 class TestIsAuthenticatedCV:
     @pytest.mark.asyncio

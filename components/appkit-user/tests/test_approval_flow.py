@@ -9,12 +9,15 @@ and the configuration defaults.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from _auth_state_stubs import _PATCH, _StubLoginState, _user, _user_entity
+from reflex.istate.proxy import StateProxy
 from reflex_base.event import EventSpec
 
 from appkit_user.authentication import decorators
@@ -27,9 +30,11 @@ from appkit_user.authentication.session_validation import (
     is_pending_approval,
     is_route_allowed_for_pending,
 )
+from appkit_user.authentication.states import UserSession
 from appkit_user.configuration import AuthenticationConfiguration
 
 _NOTIFY = "appkit_user.authentication.backend.services.approval_notification"
+_DECORATORS = "appkit_user.authentication.decorators"
 
 
 def _redirect_path(spec: Any) -> str | None:
@@ -245,33 +250,28 @@ class TestLeaveWelcomeIfApproved:
 
 
 class _LoginStateStub:
-    """Awaitable vars are built on access, so none is left un-awaited."""
+    """The LoginState attributes the decorators read and write."""
 
-    def __init__(self, user: User | None) -> None:
-        self.user = user
-        self.redir = AsyncMock(return_value=None)
-
-    @property
-    def is_authenticated(self) -> Any:
-        return _authenticated(self.user is not None)
-
-    @property
-    def authenticated_user(self) -> Any:
-        async def _user_var() -> User | None:
-            return self.user
-
-        return _user_var()
+    def __init__(self, token: str, user_id: int) -> None:
+        self.session_cookie = token
+        self.auth_token = ""
+        self.user_id = user_id
+        self.login_route = "/login"
+        self.redirect_to = ""
+        self.router = SimpleNamespace(url=SimpleNamespace(path="/reports"))
+        self._cache_session = MagicMock()
 
 
 class _DecoratedState:
-    """Minimal state the decorators can resolve ``LoginState`` from."""
+    """Minimal state the decorators can resolve their states from."""
 
-    def __init__(self, user: User | None) -> None:
-        self.login_state = _LoginStateStub(user)
+    def __init__(self, token: str = "tok", user_id: int = 3) -> None:  # noqa: S107
+        self.login_state = _LoginStateStub(token, user_id)
+        self.user_session = SimpleNamespace(terminate_session=AsyncMock())
         self.ran = False
 
-    async def get_state(self, cls: type) -> _LoginStateStub:
-        return self.login_state
+    async def get_state(self, cls: type) -> Any:
+        return self.user_session if cls is UserSession else self.login_state
 
     @decorators.is_authenticated
     async def handler(self) -> str:
@@ -288,57 +288,193 @@ class _DecoratedState:
         self.ran = True
         return "done"
 
+    @decorators.requires_admin
+    async def gen_admin_handler(self) -> Any:
+        self.ran = True
+        yield "done"
+
+
+def _valid(user: User) -> SessionValidationResult:
+    return SessionValidationResult(SessionStatus.VALID, user=user)
+
+
+_ADMIN = User(user_id=3, is_admin=True, is_verified=True)
+
 
 class TestDecorators:
+    """Every guarded call is checked against the database, never the cache."""
+
+    @pytest.fixture(autouse=True)
+    def validator(self) -> Iterator[MagicMock]:
+        """The session validator; an approved admin's session by default."""
+        with patch(f"{_DECORATORS}._VALIDATOR") as mock_validator:
+            mock_validator.validate = AsyncMock(return_value=_valid(_ADMIN))
+            yield mock_validator
+
     @pytest.mark.asyncio
-    async def test_pending_user_is_sent_to_welcome(self) -> None:
-        state = _DecoratedState(_user(is_verified=False))
+    async def test_session_is_validated_on_every_call(
+        self, validator: MagicMock
+    ) -> None:
+        state = _DecoratedState(token="tok", user_id=3)
+
+        await state.handler()
+        await state.admin_handler()
+
+        assert validator.validate.await_count == 2
+        validator.validate.assert_awaited_with("tok", 3)
+
+    @pytest.mark.asyncio
+    async def test_cookie_is_preferred_over_local_storage(
+        self, validator: MagicMock
+    ) -> None:
+        state = _DecoratedState(token="cookie")
+        state.login_state.auth_token = "local"
+
+        await state.handler()
+
+        assert validator.validate.await_args.args[0] == "cookie"
+
+    @pytest.mark.asyncio
+    async def test_valid_session_refreshes_the_cached_user(
+        self, validator: MagicMock
+    ) -> None:
+        state = _DecoratedState()
+
+        assert await state.handler() == "done"
+        state.login_state._cache_session.assert_called_once_with(
+            validator.validate.return_value
+        )
+
+    @pytest.mark.asyncio
+    async def test_approved_user_runs_the_handler(self, validator: MagicMock) -> None:
+        validator.validate.return_value = _valid(_user(is_verified=True))
+        state = _DecoratedState()
+
+        assert await state.handler() == "done"
+        assert [e async for e in state.gen_handler()] == ["done"]
+
+    @pytest.mark.asyncio
+    async def test_pending_user_is_sent_to_welcome(self, validator: MagicMock) -> None:
+        validator.validate.return_value = _valid(_user(is_verified=False))
+        state = _DecoratedState()
 
         result = await state.handler()
+        events = [e async for e in state.gen_handler()]
 
         assert state.ran is False
         assert _redirect_path(result) == "/welcome"
+        assert _redirect_path(events[0]) == "/welcome"
 
     @pytest.mark.asyncio
-    async def test_pending_user_generator_handler_is_blocked(self) -> None:
-        state = _DecoratedState(_user(is_verified=False))
+    @pytest.mark.parametrize("status", [SessionStatus.ABSENT, SessionStatus.EXPIRED])
+    async def test_dead_session_is_dropped_and_sent_to_login(
+        self, validator: MagicMock, status: SessionStatus
+    ) -> None:
+        # Revoked, expired, or owned by a deactivated user: the cached
+        # authenticated_user would still say "signed in".
+        validator.validate.return_value = SessionValidationResult(status)
+        state = _DecoratedState()
+
+        result = await state.admin_handler()
+
+        assert state.ran is False
+        assert _redirect_path(result) == "/login"
+        state.user_session.terminate_session.assert_awaited_once()
+        assert state.login_state.redirect_to == "/reports"
+
+    @pytest.mark.asyncio
+    async def test_anonymous_caller_is_sent_to_login(
+        self, validator: MagicMock
+    ) -> None:
+        validator.validate.return_value = SessionValidationResult(SessionStatus.ABSENT)
+        state = _DecoratedState(token="", user_id=0)
 
         events = [e async for e in state.gen_handler()]
 
         assert state.ran is False
-        assert _redirect_path(events[0]) == "/welcome"
+        assert _redirect_path(events[0]) == "/login"
+        state.user_session.terminate_session.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_anonymous_is_blocked_even_without_redirect(self) -> None:
-        state = _DecoratedState(None)
+    async def test_database_error_refuses_but_keeps_the_session(
+        self, validator: MagicMock
+    ) -> None:
+        validator.validate.return_value = SessionValidationResult(SessionStatus.ERROR)
+        state = _DecoratedState()
 
-        result = await state.handler()
+        result = await state.admin_handler()
 
         assert state.ran is False
-        assert result is None
+        assert result is not None
+        assert _redirect_path(result) is None
+        state.user_session.terminate_session.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_approved_user_runs_the_handler(self) -> None:
-        state = _DecoratedState(_user(is_verified=True))
+    async def test_approved_admin_runs_admin_actions(self) -> None:
+        state = _DecoratedState()
 
-        assert await state.handler() == "done"
-        assert state.ran is True
+        assert await state.admin_handler() == "done"
+        assert [e async for e in state.gen_admin_handler()] == ["done"]
 
     @pytest.mark.asyncio
-    async def test_pending_admin_is_denied_admin_action(self) -> None:
-        pending_admin = User(user_id=3, is_admin=True, is_verified=False)
-        state = _DecoratedState(pending_admin)
+    async def test_demoted_admin_is_refused(self, validator: MagicMock) -> None:
+        # The database no longer says admin, whatever the cached user says.
+        validator.validate.return_value = _valid(
+            User(user_id=3, is_admin=False, is_verified=True)
+        )
+        state = _DecoratedState()
+
+        result = await state.admin_handler()
+        events = [e async for e in state.gen_admin_handler()]
+
+        assert state.ran is False
+        assert result is not None
+        assert _redirect_path(result) is None
+        assert len(events) == 1
+
+    @pytest.mark.asyncio
+    async def test_pending_admin_is_denied_admin_action(
+        self, validator: MagicMock
+    ) -> None:
+        validator.validate.return_value = _valid(
+            User(user_id=3, is_admin=True, is_verified=False)
+        )
+        state = _DecoratedState()
 
         await state.admin_handler()
 
         assert state.ran is False
 
-    @pytest.mark.asyncio
-    async def test_approved_admin_runs_admin_action(self) -> None:
-        admin = User(user_id=3, is_admin=True, is_verified=True)
-        state = _DecoratedState(admin)
+    @pytest.mark.parametrize(
+        "guard", [decorators.is_authenticated, decorators.requires_admin]
+    )
+    def test_synchronous_handler_is_refused_at_import(
+        self, guard: Callable[..., Any]
+    ) -> None:
+        def handler(self: Any) -> None:
+            return None
 
-        assert await state.admin_handler() == "done"
+        with pytest.raises(TypeError, match="synchronous handler"):
+            guard(handler)
+
+    def test_guarded_handlers_are_marked(self) -> None:
+        marker = decorators.GUARD_ATTRIBUTE
+
+        assert getattr(_DecoratedState.handler, marker) == "is_authenticated"
+        assert getattr(_DecoratedState.gen_admin_handler, marker) == "requires_admin"
+
+    @pytest.mark.asyncio
+    async def test_background_task_checks_under_the_state_lock(self) -> None:
+        proxy = MagicMock(spec=StateProxy)
+        proxy._is_mutable.return_value = False
+        with patch(
+            f"{_DECORATORS}._denial", AsyncMock(return_value=(False, None))
+        ) as denial:
+            assert await decorators._check(proxy, "start", admin=True) == (False, None)
+
+        proxy.__aenter__.assert_awaited_once()
+        proxy.__aexit__.assert_awaited_once()
+        denial.assert_awaited_once_with(proxy, "start", admin=True)
 
 
 # ============================================================================

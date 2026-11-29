@@ -1,4 +1,6 @@
+import functools
 import logging
+import secrets
 from datetime import UTC, datetime
 from typing import Optional
 
@@ -27,6 +29,15 @@ from appkit_commons.security import check_password_hash, generate_password_hash
 logger = logging.getLogger(__name__)
 
 
+@functools.cache
+def _dummy_password_hash() -> str:
+    """Hash of a random secret, built with the default hashing parameters.
+
+    Built on first use, so it always follows the current hashing defaults.
+    """
+    return generate_password_hash(secrets.token_urlsafe(32))
+
+
 class UserEntity(Entity, Base):
     """User model with relationships to roles and OAuth accounts."""
 
@@ -34,7 +45,7 @@ class UserEntity(Entity, Base):
 
     email: Mapped[str | None] = mapped_column(String(200), nullable=False, unique=True)
     name: Mapped[str | None] = mapped_column(String(200), nullable=True)
-    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    avatar_url: Mapped[str | None] = mapped_column(String(1500), nullable=True)
     _password: Mapped[str] = mapped_column(String(200), nullable=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -74,6 +85,11 @@ class UserEntity(Entity, Base):
         self._password = generate_password_hash(password)
 
     def check_password(self, password: str) -> bool:
+        if not self._password:
+            # OAuth-only accounts have no hash. Do the same scrypt work against a
+            # dummy hash so they fail like, and as slowly as, a wrong password.
+            check_password_hash(_dummy_password_hash(), password)
+            return False
         return check_password_hash(self._password, password)
 
     def to_dict(self) -> dict:
@@ -265,6 +281,11 @@ class PasswordResetRequestEntity(Entity, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(200), nullable=False)
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
+
+    __table_args__ = (
+        Index("idx_password_reset_requests_email_created", "email", "created"),
+        Index("idx_password_reset_requests_created", "created"),
+    )
 
 
 class LoginThrottleEntity(Base):

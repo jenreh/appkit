@@ -28,11 +28,16 @@ dependencies = [
     "requests_oauthlib>=2.0.0",
     "urllib3>=2.8.0",
     "jinja2>=3.1.6",
+    "python-dotenv>=1.2.2",
+    "cryptography>=50.0.2",
 ]
 
 [project.optional-dependencies]
 azure = ["azure-communication-email>=1.1.0"]
 resend = ["resend>=2.53.2"]
+
+[project.scripts]
+appkit-user = "appkit_user.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/jenreh/appkit"

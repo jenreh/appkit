@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_commons.public_path import strip_public_prefix
 from appkit_commons.registry import service_registry
+from appkit_user.authentication.access import public_event
 from appkit_user.authentication.backend.database import (
     OAuthStateEntity,
     OAuthUserResult,
@@ -130,6 +131,33 @@ def _substates_below(state: BaseState) -> Iterator[BaseState]:
     for substate in state.substates.values():
         yield substate
         yield from _substates_below(substate)
+
+
+# Fixed texts for the provider's ``?error=`` code (RFC 6749 4.1.2.1, OIDC Core
+# 3.1.2.6). The raw value is request-controlled and must never reach the UI:
+# Reflex decodes ``<reflex.Var>`` markers in toast text and can hang on them.
+_OAUTH_ERROR_MESSAGES: Final[dict[str, str]] = {
+    "access_denied": "Die Anmeldung wurde abgebrochen oder abgelehnt.",
+    "consent_required": "Die Anmeldung erfordert Ihre Zustimmung beim Anbieter.",
+    "login_required": "Bitte melden Sie sich beim Anbieter an.",
+    "interaction_required": "Bitte schließen Sie die Anmeldung beim Anbieter ab.",
+    "server_error": (
+        "Beim Anbieter ist ein Fehler aufgetreten. "
+        "Bitte versuchen Sie es später erneut."
+    ),
+    "temporarily_unavailable": (
+        "Der Anmeldedienst ist vorübergehend nicht verfügbar. "
+        "Bitte versuchen Sie es später erneut."
+    ),
+}
+_OAUTH_ERROR_FALLBACK: Final = (
+    "Anmeldung fehlgeschlagen. Bitte versuchen Sie es erneut."
+)
+
+
+def _oauth_error_message(code: str) -> str:
+    """Fixed user-facing text for an OAuth ``error`` code; never echoes it."""
+    return _OAUTH_ERROR_MESSAGES.get(code, _OAUTH_ERROR_FALLBACK)
 
 
 class UserSession(rx.State):
@@ -282,7 +310,9 @@ class UserSession(rx.State):
             if user_session is None or user_session.is_expired():
                 return None
 
-            if user_session.user:
+            # Deactivated users are refused like SessionValidator._classify does;
+            # pending (unverified) users are still returned.
+            if user_session.user and user_session.user.is_active:
                 return User.model_validate(user_session.user)
             return None
 
@@ -373,7 +403,13 @@ class UserSession(rx.State):
             user_session = await session_repo.find_by_user_and_session_id(
                 session, self.user_id, self.auth_token
             )
-            if user_session and not user_session.is_expired():
+            if (
+                user_session
+                and not user_session.is_expired()
+                # Never keep a deactivated or deleted user's session alive.
+                and user_session.user is not None
+                and user_session.user.is_active
+            ):
                 new_expires_at = datetime.now(UTC) + _session_timeout()
                 # Store naive UTC to fix DB timezone mismatch on TIMESTAMP columns
                 user_session.expires_at = new_expires_at.replace(tzinfo=None)
@@ -391,6 +427,7 @@ class UserSession(rx.State):
             logger.debug("Failed to prolong session (already logged): %s", e)
 
     @rx.event
+    @public_event
     async def clear_session_storage_token(self) -> EventSpec:
         """Clear the 'token' from browser session storage."""
         return rx.call_script("sessionStorage.removeItem('token')")
@@ -454,6 +491,7 @@ class LoginState(UserSession):
         return redirect_target
 
     @rx.event
+    @public_event
     async def login_with_password(
         self, form_data: dict
     ) -> AsyncGenerator[EventSpec, None]:
@@ -512,6 +550,7 @@ class LoginState(UserSession):
             self.is_loading = False
 
     @rx.event
+    @public_event
     async def login_with_provider(self, provider_name: str) -> EventSpec | None:
         """Start OAuth login flow."""
         try:
@@ -567,6 +606,7 @@ class LoginState(UserSession):
         await oauth_state_repo.create(db, oauth_state)
 
     @rx.event
+    @public_event
     async def handle_oauth_callback(
         self, provider: str
     ) -> AsyncGenerator[EventSpec, None]:
@@ -577,8 +617,8 @@ class LoginState(UserSession):
 
             error = params.get("error")
             if error:
-                self.error_message = error
-                yield rx.toast.error(error, position="top-right")
+                self.error_message = _oauth_error_message(error)
+                yield rx.toast.error(self.error_message, position="top-right")
                 return
 
             code, state = params.get("code"), params.get("state")
