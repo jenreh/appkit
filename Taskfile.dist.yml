@@ -171,8 +171,6 @@ tasks:
       - echo "📦 Building and publishing appkit-mantine..."
       - uv build --package appkit-mantine
       - echo "📦 Building and publishing appkit-ui..."
-      - uv build --package appkit-ui
-      - echo "📦 Building and publishing appkit-user..."
       - uv build --package appkit-user
       - uv publish
       - echo "✅ All modules published successfully"
