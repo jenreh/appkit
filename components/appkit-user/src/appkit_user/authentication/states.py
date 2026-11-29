@@ -309,7 +309,9 @@ class UserSession(rx.State):
             if user_session is None or user_session.is_expired():
                 return None
 
-            if user_session.user:
+            # Deactivated users are refused like SessionValidator._classify does;
+            # pending (unverified) users are still returned.
+            if user_session.user and user_session.user.is_active:
                 return User.model_validate(user_session.user)
             return None
 
@@ -400,7 +402,13 @@ class UserSession(rx.State):
             user_session = await session_repo.find_by_user_and_session_id(
                 session, self.user_id, self.auth_token
             )
-            if user_session and not user_session.is_expired():
+            if (
+                user_session
+                and not user_session.is_expired()
+                # Never keep a deactivated or deleted user's session alive.
+                and user_session.user is not None
+                and user_session.user.is_active
+            ):
                 new_expires_at = datetime.now(UTC) + _session_timeout()
                 # Store naive UTC to fix DB timezone mismatch on TIMESTAMP columns
                 user_session.expires_at = new_expires_at.replace(tzinfo=None)

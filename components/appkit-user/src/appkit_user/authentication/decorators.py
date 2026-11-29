@@ -8,6 +8,8 @@ from typing import Any, TypeVar
 import reflex as rx
 from reflex.event import EventSpec
 
+from appkit_commons.database.session import get_asyncdb_session
+from appkit_user.authentication.backend.database import user_repo
 from appkit_user.authentication.session_validation import (
     is_pending_approval,
     welcome_route,
@@ -19,6 +21,23 @@ logger = logging.getLogger(__name__)
 F = TypeVar("F", bound=Callable[..., Any])
 
 _NOT_AUTHORIZED_MSG = "Sie haben keine Berechtigung für diese Aktion."
+
+
+async def _is_still_active(user_id: int) -> bool:
+    """Whether the user row still exists and is active, read fresh from the DB.
+
+    ``authenticated_user`` is a cached var and the session filter that would
+    re-read the user is skipped on public routes, so a user deactivated or
+    deleted after login would otherwise keep passing these guards until the
+    cache lapses. Fails closed when the database cannot be read.
+    """
+    try:
+        async with get_asyncdb_session() as db:
+            entity = await user_repo.find_by_id(db, user_id)
+            return entity is not None and entity.is_active
+    except Exception as e:
+        logger.warning("Active check failed for user_id=%s: %s", user_id, e)
+        return False
 
 
 async def _denial(state: Any) -> tuple[bool, EventSpec | None]:
@@ -39,6 +58,10 @@ async def _denial(state: Any) -> tuple[bool, EventSpec | None]:
     if is_pending_approval(login_state.user):
         logger.debug("User awaits approval, redirecting to welcome page.")
         return True, rx.redirect(welcome_route())
+    user = await login_state.authenticated_user
+    if user is None or not await _is_still_active(user.user_id):
+        logger.debug("User inactive or deleted, redirecting to login.")
+        return True, await login_state.redir()
     return False, None
 
 
@@ -108,6 +131,10 @@ def requires_admin[F: Callable[..., Any]](func: F) -> F:
             )
             yield rx.toast.error(_NOT_AUTHORIZED_MSG, position="top-right")
             return
+        if not await _is_still_active(user.user_id):
+            logger.debug("User inactive or deleted, redirecting to login.")
+            yield await login_state.redir()
+            return
         async for item in func(self, *args, **kwargs):
             yield item
 
@@ -125,6 +152,9 @@ def requires_admin[F: Callable[..., Any]](func: F) -> F:
                 func.__name__,
             )
             return rx.toast.error(_NOT_AUTHORIZED_MSG, position="top-right")
+        if not await _is_still_active(user.user_id):
+            logger.debug("User inactive or deleted, redirecting to login.")
+            return await login_state.redir()
         return await func(self, *args, **kwargs)
 
     logger.debug("Check admin authorization for: '%s'", func.__name__)

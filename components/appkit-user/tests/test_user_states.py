@@ -7,7 +7,7 @@ modal management, pagination, and auth-decorated flows.
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -21,6 +21,7 @@ from appkit_user.authentication.backend.models import User
 from appkit_user.user_management.states.user_states import UserState
 
 _PATCH = "appkit_user.user_management.states.user_states"
+_DECORATORS = "appkit_user.authentication.decorators"
 
 _CV = UserState.__dict__
 
@@ -113,6 +114,17 @@ def _db_context():
     cm.__aenter__ = AsyncMock(return_value=session)
     cm.__aexit__ = AsyncMock(return_value=False)
     return cm
+
+
+@pytest.fixture(autouse=True)
+def caller_row() -> Iterator[MagicMock]:
+    """Patch the fresh user lookup of ``@requires_admin``; the caller is active."""
+    with (
+        patch(f"{_DECORATORS}.get_asyncdb_session", return_value=_db_context()),
+        patch(f"{_DECORATORS}.user_repo") as mock_repo,
+    ):
+        mock_repo.find_by_id = AsyncMock(return_value=_user_entity())
+        yield mock_repo
 
 
 class TestFilteredUsers:
@@ -591,3 +603,20 @@ class TestApproveUser:
             _ = [c async for c in state.approve_user(3)]
 
         mock_repo.approve.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_denied_for_admin_deactivated_after_login(
+        self, caller_row: MagicMock
+    ) -> None:
+        # The cached authenticated_user still says active admin; the row does not.
+        state = _make_state()
+        caller_row.find_by_id.return_value.is_active = False
+        with (
+            patch(f"{_PATCH}.get_asyncdb_session", return_value=_db_context()),
+            patch(f"{_PATCH}.user_repo") as mock_repo,
+        ):
+            mock_repo.approve = AsyncMock()
+            _ = [c async for c in state.approve_user(3)]
+
+        mock_repo.approve.assert_not_called()
+        assert caller_row.find_by_id.await_args.args[1] == 1

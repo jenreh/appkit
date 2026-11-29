@@ -9,6 +9,7 @@ and the configuration defaults.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -30,6 +31,7 @@ from appkit_user.authentication.session_validation import (
 from appkit_user.configuration import AuthenticationConfiguration
 
 _NOTIFY = "appkit_user.authentication.backend.services.approval_notification"
+_DECORATORS = "appkit_user.authentication.decorators"
 
 
 def _redirect_path(spec: Any) -> str | None:
@@ -288,8 +290,25 @@ class _DecoratedState:
         self.ran = True
         return "done"
 
+    @decorators.requires_admin
+    async def gen_admin_handler(self) -> Any:
+        self.ran = True
+        yield "done"
+
 
 class TestDecorators:
+    @pytest.fixture(autouse=True)
+    def user_row(self) -> Iterator[MagicMock]:
+        """Patch the decorators' fresh user lookup; the row is active by default."""
+        with (
+            patch(f"{_DECORATORS}.get_asyncdb_session") as mock_ctx,
+            patch(f"{_DECORATORS}.user_repo") as mock_repo,
+        ):
+            mock_ctx.return_value.__aenter__ = AsyncMock(return_value=AsyncMock())
+            mock_ctx.return_value.__aexit__ = AsyncMock(return_value=False)
+            mock_repo.find_by_id = AsyncMock(return_value=_user_entity())
+            yield mock_repo
+
     @pytest.mark.asyncio
     async def test_pending_user_is_sent_to_welcome(self) -> None:
         state = _DecoratedState(_user(is_verified=False))
@@ -339,6 +358,92 @@ class TestDecorators:
         state = _DecoratedState(admin)
 
         assert await state.admin_handler() == "done"
+
+    # The cached ``authenticated_user`` below still holds an active user; only
+    # the freshly read row tells that the account was deactivated or deleted.
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("deleted", [False, True])
+    async def test_user_deactivated_after_login_is_refused(
+        self, user_row: MagicMock, deleted: bool
+    ) -> None:
+        if deleted:
+            user_row.find_by_id.return_value = None
+        else:
+            user_row.find_by_id.return_value.is_active = False
+        state = _DecoratedState(_user(user_id=5, is_verified=True))
+        to_login = object()
+        state.login_state.redir.return_value = to_login
+
+        result = await state.handler()
+
+        assert state.ran is False
+        assert result is to_login
+        assert user_row.find_by_id.await_args.args[1] == 5
+
+    @pytest.mark.asyncio
+    async def test_deactivated_user_generator_handler_is_refused(
+        self, user_row: MagicMock
+    ) -> None:
+        user_row.find_by_id.return_value.is_active = False
+        state = _DecoratedState(_user(is_verified=True))
+        to_login = object()
+        state.login_state.redir.return_value = to_login
+
+        events = [e async for e in state.gen_handler()]
+
+        assert state.ran is False
+        assert events == [to_login]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("deleted", [False, True])
+    async def test_admin_deactivated_after_login_is_refused(
+        self, user_row: MagicMock, deleted: bool
+    ) -> None:
+        if deleted:
+            user_row.find_by_id.return_value = None
+        else:
+            user_row.find_by_id.return_value.is_active = False
+        state = _DecoratedState(User(user_id=3, is_admin=True, is_verified=True))
+        to_login = object()
+        state.login_state.redir.return_value = to_login
+
+        result = await state.admin_handler()
+
+        assert state.ran is False
+        assert result is to_login
+        assert user_row.find_by_id.await_args.args[1] == 3
+
+    @pytest.mark.asyncio
+    async def test_deactivated_admin_generator_handler_is_refused(
+        self, user_row: MagicMock
+    ) -> None:
+        user_row.find_by_id.return_value.is_active = False
+        state = _DecoratedState(User(user_id=3, is_admin=True, is_verified=True))
+        to_login = object()
+        state.login_state.redir.return_value = to_login
+
+        events = [e async for e in state.gen_admin_handler()]
+
+        assert state.ran is False
+        assert events == [to_login]
+
+    @pytest.mark.asyncio
+    async def test_active_admin_generator_handler_runs(self) -> None:
+        state = _DecoratedState(User(user_id=3, is_admin=True, is_verified=True))
+
+        assert [e async for e in state.gen_admin_handler()] == ["done"]
+
+    @pytest.mark.asyncio
+    async def test_unreadable_user_row_fails_closed(self, user_row: MagicMock) -> None:
+        user_row.find_by_id.side_effect = RuntimeError("db down")
+        admin = User(user_id=3, is_admin=True, is_verified=True)
+        state = _DecoratedState(admin)
+
+        await state.admin_handler()
+        await state.handler()
+
+        assert state.ran is False
 
 
 # ============================================================================

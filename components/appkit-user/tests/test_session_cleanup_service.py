@@ -7,6 +7,9 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from appkit_commons.scheduler import IntervalTrigger
+from appkit_user.authentication.backend.database.password_reset_repository import (
+    _hash_token,
+)
 from appkit_user.authentication.backend.database.user_session_repository import (
     session_repo,
 )
@@ -263,9 +266,13 @@ class TestSessionCleanupService:
         expired_time = datetime.now(UTC) - timedelta(hours=1)
         valid_time = datetime.now(UTC) + timedelta(hours=1)
 
-        await session_factory(session_id="expired_1", expires_at=expired_time)
-        await session_factory(session_id="expired_2", expires_at=expired_time)
-        await session_factory(session_id="valid", expires_at=valid_time)
+        await session_factory(
+            session_id=_hash_token("expired_1"), expires_at=expired_time
+        )
+        await session_factory(
+            session_id=_hash_token("expired_2"), expires_at=expired_time
+        )
+        await session_factory(session_id=_hash_token("valid"), expires_at=valid_time)
 
         # Mock get_asyncdb_session to return our test session
         with patch(f"{CLEANUP_SERVICE_PATH}.get_asyncdb_session") as mock_get_session:
