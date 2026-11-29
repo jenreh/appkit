@@ -76,9 +76,11 @@ async def bootstrap_admin() -> bool:
             email = get_secret(EMAIL_SECRET)
             password = get_secret(PASSWORD_SECRET)
         except SecretNotFoundError:
+            # Names written out, not passed from the *_SECRET constants: CodeQL
+            # reads any value named like a secret as sensitive data.
             logger.warning(
-                "No active administrator exists. Required administrator bootstrap "
-                "secrets are not configured; set them and run this command again"
+                "No active administrator exists. Set the mn-admin-email and "
+                "mn-admin-password secrets and run this command again"
             )
             return False
 

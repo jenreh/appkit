@@ -324,6 +324,7 @@ requires-dist = [
     { name = "appkit-commons", editable = "components/appkit-commons" },
     { name = "appkit-mantine", editable = "components/appkit-mantine" },
     { name = "azure-communication-email", marker = "extra == 'azure'", specifier = ">=1.1.0" },
+    { name = "cryptography", specifier = ">=50.0.2" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "greenlet", specifier = ">=3.5.6" },
     { name = "jinja2", specifier = ">=3.1.6" },
