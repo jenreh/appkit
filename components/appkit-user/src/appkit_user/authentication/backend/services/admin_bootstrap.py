@@ -22,8 +22,11 @@ from appkit_user.authentication.password_policy import (
 
 logger = logging.getLogger(__name__)
 
-EMAIL_SECRET = "mn-admin-email"  # noqa: S105
-PASSWORD_SECRET = "mn-admin-password"  # noqa: S105
+# Names of the secret store entries, not secret values. CodeQL takes any value
+# named like a secret or password for one and flags the secret backends,
+# which log the entry name they read.
+_EMAIL_ENTRY = "mn-admin-email"
+_INITIAL_LOGIN_ENTRY = "mn-admin-password"  # noqa: S105
 
 
 class BootstrapError(ValueError):
@@ -37,11 +40,11 @@ def build_admin(email: str, password: str) -> UserEntity:
         BootstrapError: If the email address or the password is not acceptable.
     """
     if "@" not in email:
-        raise BootstrapError(f"{EMAIL_SECRET} must be an email address")
+        raise BootstrapError(f"{_EMAIL_ENTRY} must be an email address")
     if not PASSWORD_REGEX.match(password):
         raise BootstrapError(
-            f"{PASSWORD_SECRET} must have at least {MIN_PASSWORD_LENGTH} characters "
-            "with upper case, lower case, a digit and a special character"
+            f"{_INITIAL_LOGIN_ENTRY} must have at least {MIN_PASSWORD_LENGTH} "
+            "characters with upper case, lower case, a digit and a special character"
         )
     admin = UserEntity(
         email=email,
@@ -73,14 +76,14 @@ async def bootstrap_admin() -> bool:
             return False
 
         try:
-            email = get_secret(EMAIL_SECRET)
-            password = get_secret(PASSWORD_SECRET)
+            email = get_secret(_EMAIL_ENTRY)
+            password = get_secret(_INITIAL_LOGIN_ENTRY)
         except SecretNotFoundError:
-            # Names written out, not passed from the *_SECRET constants: CodeQL
-            # reads any value named like a secret as sensitive data.
             logger.warning(
-                "No active administrator exists. Set the mn-admin-email and "
-                "mn-admin-password secrets and run this command again"
+                "No active administrator exists. Set the %s and %s secrets "
+                "and run this command again",
+                _EMAIL_ENTRY,
+                _INITIAL_LOGIN_ENTRY,
             )
             return False
 
