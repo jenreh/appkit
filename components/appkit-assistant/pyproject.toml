@@ -1,6 +1,6 @@
 [project]
 dependencies = [
-    "anthropic>=2.11.0",
+    "anthropic>=2.14.0",
     "appkit-commons",
     "appkit-mantine",
     "appkit-ui",

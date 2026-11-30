@@ -34,7 +34,7 @@ dependencies = [
 
 [project.optional-dependencies]
 azure = ["azure-communication-email>=1.1.0"]
-resend = ["resend>=2.53.2"]
+resend = ["resend>=2.56.2"]
 
 [project.scripts]
 appkit-user = "appkit_user.cli:main"
