@@ -1,0 +1,51 @@
+"""Service-registry wiring: shared agent registry and configured agents."""
+
+import logging
+
+from pydantic_ai import Agent
+
+from appkit_commons.registry import service_registry
+from appkit_copilotkit.backend.runtime.registry import AgentRegistration, AgentRegistry
+from appkit_copilotkit.configuration import (
+    CopilotKitAgentConfig,
+    CopilotKitConfig,
+    build_model,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def agent_registry() -> AgentRegistry:
+    """The app-wide ``AgentRegistry`` from the service registry (created once)."""
+    registry = service_registry()
+    if not registry.has(AgentRegistry):
+        registry.register(AgentRegistry())
+    return registry.get(AgentRegistry)
+
+
+def configured_agent(agent_id: str, config: CopilotKitAgentConfig) -> AgentRegistration:
+    """Build a plain chat agent from one ``agents`` entry of the config."""
+    model = build_model(config) if config.api_key is not None else config.model
+    agent: Agent[None, str] = Agent(
+        model,
+        instructions=config.instructions or None,
+        name=agent_id,
+        defer_model_check=True,
+    )
+    return AgentRegistration(
+        agent_id=agent_id,
+        agent=agent,
+        description=config.description,
+        display_name=config.display_name,
+    )
+
+
+def register_configured_agents(
+    registry: AgentRegistry, config: CopilotKitConfig
+) -> int:
+    """Register every configured agent; returns how many were added."""
+    for agent_id, agent_config in config.agents.items():
+        registry.register(configured_agent(agent_id, agent_config))
+    if config.agents:
+        logger.info("Registered %d configured CopilotKit agents", len(config.agents))
+    return len(config.agents)

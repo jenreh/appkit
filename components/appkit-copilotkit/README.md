@@ -1,0 +1,63 @@
+# appkit-copilotkit
+
+This package wraps the CopilotKit v2 React UI (`@copilotkit/react-core/v2`, pinned to 1.91.0) as Reflex components. It also has a Python runtime for the CopilotKit wire contract (`/info`, `/agent/{id}/run`, `/connect`, `/stop`), so no Node server is needed. The runtime runs pydantic-ai agents through the AG-UI adapter.
+
+## Backend
+
+Register agents and mount the router on the app's FastAPI instance:
+
+```python
+from pydantic_ai import Agent
+
+from appkit_copilotkit.backend.runtime import (
+    AgentRegistration,
+    agent_registry,
+    create_copilotkit_router,
+)
+
+registry = agent_registry()
+registry.register(
+    AgentRegistration(agent_id="default", agent=Agent("openai:gpt-5-mini"))
+)
+api_app.include_router(create_copilotkit_router(registry))
+```
+
+Every route needs a valid session. A thread can only be used by the user who started it.
+
+Agents can also come from configuration. Call `register_configured_agents(registry, copilotkit_config())` for these:
+
+```yaml
+app:
+  copilotkit:
+    prefix: /api/copilotkit
+    tool_timeout_s: 60
+    agents:
+      assistant:
+        model: openai:gpt-5-mini
+        api_key: secret:openai-api-key
+        instructions: You are a helpful assistant.
+```
+
+For shared state, give the registration `deps_factory=state_deps_factory(MyState)`. Tools that change the state return `with_state_snapshot(result, ctx.deps.state)`.
+
+## Frontend
+
+```python
+import appkit_copilotkit.components as ck
+from appkit_copilotkit import HitlSpec, ToolRenderSpec
+
+ck.copilotkit_provider(
+    ck.frontend_tools([SET_COLOR], on_tool_call=MyState.handle_tool_call),
+    ck.agent_context(description="Current note", value=MyState.note),
+    ck.agent_state_sync(state=MyState.agent_state, on_state_change=MyState.set_state),
+    ck.tool_renderers([ToolRenderSpec(name="get_time", title="Server time")]),
+    ck.human_in_the_loop([HitlSpec(name="confirm_delete", message_field="message")]),
+    ck.copilot_sidebar(),
+)
+```
+
+A frontend tool handler gets `(tool_call_id, name, args, deadline_ms)`. It returns `resolve_tool_call(...)` or `reject_tool_call(...)`. Check `tool_call_expired(deadline_ms)` first: an event that waited for a socket reconnect can arrive after the browser gave up on the call. Keep handlers idempotent.
+
+## Limits
+
+Run tracking is in memory and single process. Threads are not stored. See `spec/appkit-copilotkit.md` in the repository for the design and the wire contract.

@@ -1,0 +1,65 @@
+[project]
+name = "appkit-copilotkit"
+version = "1.20.1"
+description = "CopilotKit v2 React UI as Reflex components, with a Python AG-UI runtime"
+readme = "README.md"
+authors = [{ name = "Jens Rehpöhler" }]
+requires-python = ">=3.13"
+keywords = [
+    "reflex",
+    "copilotkit",
+    "ag-ui",
+    "pydantic-ai",
+    "components",
+]
+classifiers = [
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development :: User Interfaces",
+]
+dependencies = [
+    "ag-ui-protocol>=1.0.0",
+    "appkit-commons",
+    "appkit-mantine",
+    "appkit-user",
+    "fastapi>=0.162.0",
+    "pydantic-ai-slim[ag-ui]>=2.79.0",
+    "reflex>=0.11.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/jenreh/appkit"
+Documentation = "https://github.com/jenreh/appkit/tree/main/docs"
+Repository = "https://github.com/jenreh/appkit"
+Issues = "https://github.com/jenreh/appkit/issues"
+
+[tool.uv.sources]
+appkit-commons = { workspace = true }
+appkit-mantine = { workspace = true }
+appkit-user = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = [".cache", "__pycache__"]
+
+[tool.coverage.run]
+branch = true
+source = ["src/appkit_copilotkit"]
+omit = [
+    "*/tests/*",
+    "*/components/*.py",
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/appkit_copilotkit"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
