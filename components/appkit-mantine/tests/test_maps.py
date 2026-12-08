@@ -78,6 +78,15 @@ def test_map_viewport_control_props() -> None:
     assert "viewport" in props
 
 
+def test_map_bounds_props() -> None:
+    props = _prop_names(
+        mn.map(
+            bounds=[[9.0, 48.0], [12.0, 54.0]], bounds_padding=40, bounds_max_zoom=10
+        )
+    )
+    assert {"bounds", "boundsPadding", "boundsMaxZoom"} <= props
+
+
 def test_map_on_viewport_change_event_trigger() -> None:
     triggers = Map.get_event_triggers()
     assert "on_viewport_change" in triggers

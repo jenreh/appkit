@@ -4,8 +4,9 @@ Routes (below ``prefix``), as served by ``@copilotkit/runtime`` 1.91:
 
 - ``GET /info``: discovery document
 - ``POST /agent/{agent_id}/run``: AG-UI ``RunAgentInput`` in, AG-UI SSE out
-- ``POST /agent/{agent_id}/connect``: re-stream of the thread's active run
-  (empty stream when none is running)
+- ``POST /agent/{agent_id}/connect``: re-stream of the thread's active run;
+  with a ``conversation_store`` and no active run, the stored thread as one
+  ``MESSAGES_SNAPSHOT`` (empty stream when there is neither)
 - ``POST /agent/{agent_id}/stop/{thread_id}``: cancel the thread's active run
 """
 
@@ -17,8 +18,13 @@ from typing import Any
 from ag_ui.core import Context
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
+from pydantic_ai.conversation_store import ConversationStore
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
+from appkit_copilotkit.backend.runtime.history import (
+    history_scope,
+    load_history_stream,
+)
 from appkit_copilotkit.backend.runtime.info import build_runtime_info
 from appkit_copilotkit.backend.runtime.registry import AgentRegistry
 from appkit_copilotkit.backend.runtime.run_tracker import (
@@ -73,13 +79,19 @@ def _sse(stream: AsyncIterator[str]) -> StreamingResponse:
     return StreamingResponse(stream, media_type=SSE_CONTENT_TYPE, headers=SSE_HEADERS)
 
 
-async def _thread_id_from_body(request: Request) -> str | None:
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
+async def _ids_from_body(request: Request) -> tuple[str | None, str | None]:
+    """``threadId`` and ``runId`` of a request body; ``None`` when missing."""
     try:
         body = await request.json()
     except ValueError:
-        return None
-    thread_id = body.get("threadId") if isinstance(body, dict) else None
-    return thread_id if isinstance(thread_id, str) and thread_id else None
+        return None, None
+    if not isinstance(body, dict):
+        return None, None
+    return _text(body.get("threadId")), _text(body.get("runId"))
 
 
 async def _produce(
@@ -100,8 +112,14 @@ def create_copilotkit_router(
     prefix: str | None = None,
     tracker: RunTracker | None = None,
     keep_alive_s: float | None = None,
+    conversation_store: ConversationStore | None = None,
 ) -> APIRouter:
-    """Build the runtime router; unset arguments come from ``CopilotKitConfig``."""
+    """Build the runtime router; unset arguments come from ``CopilotKitConfig``.
+
+    With a ``conversation_store`` the server holds each thread's history
+    (scoped to the user): runs continue the stored thread and ``connect``
+    restores it, so a remounted or reloaded chat shows it again.
+    """
     config = copilotkit_config()
     agents = registry if registry is not None else agent_registry()
     runs = tracker or RunTracker()
@@ -118,7 +136,14 @@ def create_copilotkit_router(
         if registration is None:
             return _agent_not_found(agent_id)
 
-        adapter = await AGUIAdapter.from_request(request, agent=registration.agent)
+        adapter = await AGUIAdapter.from_request(
+            request,
+            agent=registration.agent,
+            conversation_store=conversation_store,
+            conversation_scope=(
+                history_scope(user.user_id) if conversation_store else None
+            ),
+        )
         thread_id = adapter.run_input.thread_id
         try:
             active = runs.start(thread_id, user.user_id)
@@ -154,7 +179,7 @@ def create_copilotkit_router(
     ) -> Response:
         if agents.get(agent_id) is None:
             return _agent_not_found(agent_id)
-        thread_id = await _thread_id_from_body(request)
+        thread_id, run_id = await _ids_from_body(request)
         if thread_id is None:
             return _sse(_empty_stream())
         try:
@@ -162,10 +187,16 @@ def create_copilotkit_router(
         except ThreadAccessDeniedError:
             return _thread_denied()
         active = runs.active(thread_id)
-        if active is None or not active.replayable:
-            return _sse(_empty_stream())
-        logger.debug("Connect re-streams active run: thread=%s", thread_id)
-        return _sse(active.stream(replay=True, keep_alive_s=keep_alive))
+        if active is not None and active.replayable:
+            logger.debug("Connect re-streams active run: thread=%s", thread_id)
+            return _sse(active.stream(replay=True, keep_alive_s=keep_alive))
+        if conversation_store is not None and active is None:
+            history = await load_history_stream(
+                conversation_store, thread_id, user.user_id, run_id
+            )
+            if history is not None:
+                return _sse(history)
+        return _sse(_empty_stream())
 
     @router.post("/agent/{agent_id}/stop/{thread_id}")
     async def stop(agent_id: str, thread_id: str, user: RequiredSession) -> Response:

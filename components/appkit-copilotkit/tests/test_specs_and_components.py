@@ -1,10 +1,19 @@
 """Specs, shared-state helpers and the rendered component props."""
 
+import pytest
 from pydantic import BaseModel
 from pydantic_ai.ui import StateDeps
 
-import appkit_copilotkit.components as ck
-from appkit_copilotkit import FrontendToolSpec, HitlOption, HitlSpec, ToolRenderSpec
+import appkit_copilotkit
+from appkit_copilotkit import (
+    CardRenderSpec,
+    FrontendToolSpec,
+    HitlOption,
+    HitlSpec,
+    ToolRenderSpec,
+    components,
+)
+from appkit_copilotkit import copilotkit as ck
 from appkit_copilotkit.backend.runtime import (
     state_deps_factory,
     state_snapshot,
@@ -58,7 +67,7 @@ class TestStateHelpers:
 
 class TestComponents:
     def test_provider_defaults(self) -> None:
-        props = _props(ck.copilotkit_provider())
+        props = _props(ck())
         assert 'runtimeUrl:"' in props
         assert "/api/copilotkit" in props
         assert 'agentId:"default"' in props
@@ -77,6 +86,15 @@ class TestComponents:
         )
         assert "specs:[]" in _props(ck.human_in_the_loop())
 
+    def test_card_renderers_load_the_cards_module(self) -> None:
+        component = ck.card_renderers([CardRenderSpec(name="c", title="Card")])
+        assert '["title"] : "Card"' in _props(component)
+        assert component.library.endswith("copilotkit_cards.jsx")
+        deps = component.lib_dependencies
+        for package in ("@mantine/charts@", "recharts@", "lucide-react@"):
+            assert any(d.startswith(package) for d in deps)
+        assert "renderers:[]" in _props(ck.card_renderers())
+
     def test_cards_mount_mantine_provider(self) -> None:
         component = ck.tool_renderers([])
         assert (44, "MantineProvider") in component._get_all_app_wrap_components()
@@ -88,3 +106,34 @@ class TestComponents:
         assert ck.default_tool_renderer().render()["name"] == "DefaultToolRenderer"
         assert 'agentId:"a"' in _props(ck.run_events(agent_id="a"))
         assert '["n"] : 1' in _props(ck.agent_state_sync(state={"n": 1}))
+
+
+class TestNamespace:
+    @pytest.mark.parametrize(
+        ("member", "component"),
+        [
+            ("provider", components.CopilotKitProvider),
+            ("chat", components.CopilotChat),
+            ("sidebar", components.CopilotSidebar),
+            ("popup", components.CopilotPopup),
+            ("frontend_tools", components.FrontendTools),
+            ("agent_context", components.AgentContext),
+            ("agent_state_sync", components.AgentStateSync),
+            ("run_events", components.RunEvents),
+            ("chat_suggestions", components.ChatSuggestions),
+            ("tool_renderers", components.ToolRenderers),
+            ("card_renderers", components.CardRenderers),
+            ("human_in_the_loop", components.HumanInTheLoop),
+            ("default_tool_renderer", components.DefaultToolRenderer),
+        ],
+    )
+    def test_members_create_their_component(self, member: str, component: type) -> None:
+        assert isinstance(getattr(ck, member)(), component)
+
+    def test_call_is_the_provider(self) -> None:
+        assert isinstance(ck(), components.CopilotKitProvider)
+        assert isinstance(ck, components.CopilotKitNamespace)
+
+    def test_package_has_no_other_lazy_attributes(self) -> None:
+        with pytest.raises(AttributeError, match="no attribute 'nope'"):
+            _ = appkit_copilotkit.nope

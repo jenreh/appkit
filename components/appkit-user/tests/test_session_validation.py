@@ -189,6 +189,23 @@ def test_public_route_empty_allowlist_denies_everything() -> None:
         assert is_public_route("/login") is False
 
 
+def test_protected_route_overrides_public_glob() -> None:
+    """``protected_routes`` carves a guarded page out of a public glob."""
+    config = _config(
+        public_routes=["/examples/*"],
+        protected_routes=["/examples/secret", "/examples/admin-*"],
+    )
+    with patch(f"{_PATCH}._auth_config", return_value=config):
+        assert is_public_route("/examples/buttons") is True
+        assert is_public_route("/examples/secret") is False
+        assert is_public_route("/examples/secret/?x=1") is False
+        assert is_public_route("/examples/admin-panel") is False
+
+
+def test_protected_routes_default_empty() -> None:
+    assert _config().protected_routes == []
+
+
 def test_public_route_is_case_sensitive(
     auth_config: AuthenticationConfiguration,
 ) -> None:

@@ -77,3 +77,16 @@ class HitlSpec(BaseModel):
     options: list[HitlOption] = Field(default_factory=_default_options, min_length=1)
     status_labels: dict[ToolCallStatus, str] = Field(default_factory=dict)
     follow_up: bool = True
+
+
+class CardRenderSpec(BaseModel):
+    """Chat card for calls of one tool that return a ``card_payload``.
+
+    The card draws the tool result when it is a card, else the tool
+    arguments. A string result (an error message) is shown as text.
+    """
+
+    name: str
+    title: str | None = None
+    """Title of the fallback text card; defaults to the tool name."""
+    status_labels: dict[ToolCallStatus, str] = Field(default_factory=dict)

@@ -17,6 +17,8 @@ from appkit_copilotkit.constants import AG_UI_CLIENT_VERSION, COPILOTKIT_VERSION
 from appkit_copilotkit.models import FrontendToolSpec
 _WRAPPER = rx.asset('copilotkit_wrapper.jsx', shared=True)
 _WRAPPER_IMPORT = _WRAPPER.importable_path
+_CARDS = rx.asset('copilotkit_cards.jsx', shared=True)
+_CARDS_IMPORT = _CARDS.importable_path
 
 def default_runtime_url(prefix: str | None=None) -> str:
     ...
@@ -270,9 +272,3 @@ Args:
 Returns:
     The component."""
         ...
-copilotkit_provider = CopilotKitProvider.create
-copilot_chat = CopilotChat.create
-copilot_sidebar = CopilotSidebar.create
-copilot_popup = CopilotPopup.create
-frontend_tools = FrontendTools.create
-agent_context = AgentContext.create

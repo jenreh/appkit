@@ -43,21 +43,24 @@ For shared state, give the registration `deps_factory=state_deps_factory(MyState
 ## Frontend
 
 ```python
-import appkit_copilotkit.components as ck
-from appkit_copilotkit import HitlSpec, ToolRenderSpec
+from appkit_copilotkit import HitlSpec, ToolRenderSpec, copilotkit as ck
 
-ck.copilotkit_provider(
+ck(
     ck.frontend_tools([SET_COLOR], on_tool_call=MyState.handle_tool_call),
     ck.agent_context(description="Current note", value=MyState.note),
     ck.agent_state_sync(state=MyState.agent_state, on_state_change=MyState.set_state),
     ck.tool_renderers([ToolRenderSpec(name="get_time", title="Server time")]),
     ck.human_in_the_loop([HitlSpec(name="confirm_delete", message_field="message")]),
-    ck.copilot_sidebar(),
+    ck.sidebar(),
 )
 ```
+
+To answer with a card, a backend tool builds it from `mn.*` components and returns `card_payload(mn.card(...), summary="...")`; the page adds `ck.card_renderers([CardRenderSpec(name="show_card")])`. The browser draws the same Mantine components (core, charts, lucide icons, plain HTML) inside the chat message. Cards are data: literal props only, no state vars or event handlers (`CardError`).
 
 A frontend tool handler gets `(tool_call_id, name, args, deadline_ms)`. It returns `resolve_tool_call(...)` or `reject_tool_call(...)`. Check `tool_call_expired(deadline_ms)` first: an event that waited for a socket reconnect can arrive after the browser gave up on the call. Keep handlers idempotent.
 
 ## Limits
 
-Run tracking is in memory and single process. Threads are not stored. See `spec/appkit-copilotkit.md` in the repository for the design and the wire contract.
+Pass a pydantic-ai `ConversationStore` as `create_copilotkit_router(..., conversation_store=...)` to keep each thread on the server, scoped per user. A chat that mounts again with the same `thread_id` gets its history back on `/connect`, cards included. `InMemoryConversationStore` is lost on restart.
+
+Run tracking is in memory and single process. See `spec/appkit-copilotkit.md` in the repository for the design and the wire contract.

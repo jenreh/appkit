@@ -12,9 +12,11 @@ import reflex
 from typing import Any, Literal
 import reflex as rx
 from pydantic import BaseModel
-from appkit_copilotkit.components.copilotkit import CopilotKitBase
-from appkit_copilotkit.models import HitlSpec, ToolRenderSpec
+from reflex_components_lucide.icon import LUCIDE_LIBRARY
+from appkit_copilotkit.components.copilotkit import _CARDS_IMPORT, CopilotKitBase
+from appkit_copilotkit.models import CardRenderSpec, HitlSpec, ToolRenderSpec
 from appkit_mantine.base import MANTINE_VERSION, MantineComponentBase
+from appkit_mantine.charts import MANTINE_CHARTS_LIBRARY, RECHARTS_LIBRARY
 
 class ChatSuggestions(CopilotKitBase):
 
@@ -219,9 +221,10 @@ class HumanInTheLoop(_MantineCards):
     def create(cls, *children, specs: Var[list[dict[str, Any]]] | list[dict[str, Any]] | None=None, style: Sequence[Mapping[str, Any]] | Mapping[str, Any] | Var[Mapping[str, Any]] | Breakpoints | None=None, key: Any | None=None, id: Any | None=None, ref: Var | None=None, class_name: Any | None=None, custom_attrs: dict[str, Any | Var] | None=None, on_blur: Optional[EventType[()]]=None, on_click: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_context_menu: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_double_click: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_focus: Optional[EventType[()]]=None, on_mount: Optional[EventType[()]]=None, on_mouse_down: Optional[EventType[()]]=None, on_mouse_enter: Optional[EventType[()]]=None, on_mouse_leave: Optional[EventType[()]]=None, on_mouse_move: Optional[EventType[()]]=None, on_mouse_out: Optional[EventType[()]]=None, on_mouse_over: Optional[EventType[()]]=None, on_mouse_up: Optional[EventType[()]]=None, on_scroll: Optional[EventType[()]]=None, on_scroll_end: Optional[EventType[()]]=None, on_tool_call_rendered: Optional[EventType[Any]]=None, on_unmount: Optional[EventType[()]]=None, **props) -> 'HumanInTheLoop':
         """"""
         ...
-chat_suggestions = ChatSuggestions.create
-default_tool_renderer = DefaultToolRenderer.create
-agent_state_sync = AgentStateSync.create
-run_events = RunEvents.create
-tool_renderers = ToolRenderers.create
-human_in_the_loop = HumanInTheLoop.create
+
+class CardRenderers(_MantineCards):
+
+    @classmethod
+    def create(cls, *children, renderers: Var[list[dict[str, Any]]] | list[dict[str, Any]] | None=None, style: Sequence[Mapping[str, Any]] | Mapping[str, Any] | Var[Mapping[str, Any]] | Breakpoints | None=None, key: Any | None=None, id: Any | None=None, ref: Var | None=None, class_name: Any | None=None, custom_attrs: dict[str, Any | Var] | None=None, on_blur: Optional[EventType[()]]=None, on_click: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_context_menu: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_double_click: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_focus: Optional[EventType[()]]=None, on_mount: Optional[EventType[()]]=None, on_mouse_down: Optional[EventType[()]]=None, on_mouse_enter: Optional[EventType[()]]=None, on_mouse_leave: Optional[EventType[()]]=None, on_mouse_move: Optional[EventType[()]]=None, on_mouse_out: Optional[EventType[()]]=None, on_mouse_over: Optional[EventType[()]]=None, on_mouse_up: Optional[EventType[()]]=None, on_scroll: Optional[EventType[()]]=None, on_scroll_end: Optional[EventType[()]]=None, on_tool_call_rendered: Optional[EventType[Any]]=None, on_unmount: Optional[EventType[()]]=None, **props) -> 'CardRenderers':
+        """"""
+        ...

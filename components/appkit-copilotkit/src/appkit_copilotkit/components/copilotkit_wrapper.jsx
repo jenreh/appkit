@@ -45,7 +45,7 @@ if (typeof window !== "undefined") {
 
 // CopilotKit serializes `parameters` via schema["~standard"].jsonSchema.input()
 // first (Standard JSON Schema V1), so a plain JSON Schema needs no zod.
-function standardSchemaFromJson(jsonSchema) {
+export function standardSchemaFromJson(jsonSchema) {
   const schema = jsonSchema ?? { type: "object", properties: {} };
   return {
     "~standard": {
@@ -57,7 +57,7 @@ function standardSchemaFromJson(jsonSchema) {
   };
 }
 
-function useLatest(value) {
+export function useLatest(value) {
   const ref = useRef(value);
   ref.current = value;
   return ref;
@@ -161,8 +161,14 @@ export function AgentStateSync({ agentId, state, onStateChange }) {
     return () => subscription.unsubscribe();
   }, [agent, onStateChangeRef]);
 
+  // useAgent can hand out a new agent object (e.g. once runtime info loads);
+  // the new one has not seen the page state yet, so push it again.
+  const syncedAgent = useRef(null);
+
   useEffect(() => {
-    if (!agent || stateJson == null || stateJson === lastJson.current) return;
+    if (!agent || stateJson == null) return;
+    if (agent === syncedAgent.current && stateJson === lastJson.current) return;
+    syncedAgent.current = agent;
     lastJson.current = stateJson;
     agent.setState(JSON.parse(stateJson));
   }, [agent, stateJson]);
@@ -212,7 +218,7 @@ function formatValue(value) {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
-function useRenderedEvent(onRendered, props) {
+export function useRenderedEvent(onRendered, props) {
   const { toolCallId, name, status, args, result } = props;
   const ref = useLatest(onRendered);
   useEffect(() => {
@@ -239,7 +245,7 @@ function FieldList({ args, fields }) {
   );
 }
 
-function CardShell({ title, status, statusLabels, children }) {
+export function CardShell({ title, status, statusLabels, children }) {
   const labels = { ...STATUS_LABELS, ...(statusLabels ?? {}) };
   return createElement(
     Card,

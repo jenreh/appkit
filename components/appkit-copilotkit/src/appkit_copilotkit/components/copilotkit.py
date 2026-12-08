@@ -24,6 +24,9 @@ _WRAPPER = rx.asset("copilotkit_wrapper.jsx", shared=True)
 # importable_path omits the ?v= content hash, which Vite would treat as an
 # optimized-dep URL and cache immutably.
 _WRAPPER_IMPORT = _WRAPPER.importable_path
+# Declared here so it lands next to the wrapper, which it imports relatively.
+_CARDS = rx.asset("copilotkit_cards.jsx", shared=True)
+_CARDS_IMPORT = _CARDS.importable_path
 
 
 def default_runtime_url(prefix: str | None = None) -> str:
@@ -138,11 +141,3 @@ class AgentContext(CopilotKitBase):
 
     description: Var[str]
     value: Var[Any]
-
-
-copilotkit_provider = CopilotKitProvider.create
-copilot_chat = CopilotChat.create
-copilot_sidebar = CopilotSidebar.create
-copilot_popup = CopilotPopup.create
-frontend_tools = FrontendTools.create
-agent_context = AgentContext.create

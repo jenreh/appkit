@@ -72,18 +72,21 @@ def is_public_route(path: str) -> bool:
     not matched is default-deny. Patterns are fnmatch globs, so ``*`` also
     matches ``/`` — ``/oauth/*/callback`` therefore matches any provider
     segment, and a pattern such as ``/docs/*`` matches nested paths too.
+    ``protected_routes`` wins over ``public_routes``.
 
     Args:
         path: Request path, with or without query string.
 
     Returns:
-        True if the path matches one of the configured public routes.
+        True if the path matches a public route and no protected route.
     """
     normalized = _normalize_path(path)
-    return any(
-        fnmatch.fnmatchcase(normalized, pattern)
-        for pattern in _auth_config().public_routes
-    )
+    config = _auth_config()
+
+    def matches(patterns: list[str]) -> bool:
+        return any(fnmatch.fnmatchcase(normalized, p) for p in patterns)
+
+    return matches(config.public_routes) and not matches(config.protected_routes)
 
 
 def welcome_route() -> str:

@@ -1,5 +1,9 @@
 """Python implementation of the CopilotKit runtime wire contract."""
 
+from appkit_copilotkit.backend.runtime.history import (
+    history_scope,
+    load_history_stream,
+)
 from appkit_copilotkit.backend.runtime.info import build_runtime_info
 from appkit_copilotkit.backend.runtime.registry import AgentRegistration, AgentRegistry
 from appkit_copilotkit.backend.runtime.router import create_copilotkit_router
@@ -31,6 +35,8 @@ __all__ = [
     "build_runtime_info",
     "configured_agent",
     "create_copilotkit_router",
+    "history_scope",
+    "load_history_stream",
     "register_configured_agents",
     "state_deps_factory",
     "state_snapshot",

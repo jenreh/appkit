@@ -1,8 +1,10 @@
-"""CopilotKit example page.
+"""CopilotKit example page: three tabs, one agent each.
 
-Shows every integration path: sidebar chat with suggestions, a backend tool
-card, a frontend tool bridged to Reflex state, a human-in-the-loop approval,
-agent context from a Reflex var and two-way shared state (todo list).
+The todo tab shows every integration path: sidebar chat with suggestions, a
+backend tool card, a frontend tool bridged to Reflex state, a human-in-the-loop
+approval, agent context from a Reflex var and two-way shared state (todos).
+The route planner tab draws a shared trip on a map; the dashboard tab renders
+a dashboard the agent sends as shared state.
 """
 
 import logging
@@ -11,7 +13,6 @@ from typing import Any
 import reflex as rx
 from reflex.event import EventSpec
 
-import appkit_copilotkit.components as ck
 import appkit_mantine as mn
 from appkit_copilotkit import (
     FrontendToolSpec,
@@ -21,10 +22,24 @@ from appkit_copilotkit import (
     resolve_tool_call,
     tool_call_expired,
 )
+from appkit_copilotkit import copilotkit as ck
 
 from app.components.navbar import app_navbar
-from app.components.templates import navbar_layout
+from app.components.templates import authenticated
 from app.copilotkit_demo import COLORS, CONFIRM_CLEAR_TOOL, DEMO_AGENT_ID
+from app.pages.examples.copilotkit_dashboard_examples import (
+    CopilotKitDashboardState,
+    dashboard_tab,
+)
+from app.pages.examples.copilotkit_route_examples import (
+    CopilotKitRouteState,
+    route_tab,
+)
+from app.pages.examples.copilotkit_threads import (
+    CopilotKitThreadState,
+    has_thread,
+    thread_id,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -142,6 +157,12 @@ class CopilotKitDemoState(rx.State):
             self._log(f"{call.get('name')}: {call.get('result')}")
 
     @rx.event
+    def reset_run_status(self) -> None:
+        """Drop a run status or error the state store kept from an earlier visit."""
+        self.run_status = "idle"
+        self.last_error = ""
+
+    @rx.event
     def handle_run_started(self, _info: dict[str, Any]) -> None:
         self.run_status = "running"
         self.last_error = ""
@@ -236,7 +257,7 @@ def _status_card() -> rx.Component:
 
 
 def _copilot() -> rx.Component:
-    return ck.copilotkit_provider(
+    return ck(
         ck.frontend_tools(
             [SET_ACCENT_COLOR],
             on_tool_call=CopilotKitDemoState.handle_tool_call,
@@ -265,41 +286,91 @@ def _copilot() -> rx.Component:
             on_tool_call_rendered=CopilotKitDemoState.handle_tool_rendered,
         ),
         ck.default_tool_renderer(),
-        ck.copilot_sidebar(
-            agent_id=DEMO_AGENT_ID,
-            is_modal_default_open=True,
-            labels={"modalHeaderTitle": "AppKit Copilot"},
+        rx.cond(
+            has_thread(),
+            ck.sidebar(
+                agent_id=DEMO_AGENT_ID,
+                thread_id=thread_id(DEMO_AGENT_ID),
+                is_modal_default_open=True,
+                labels={"modalHeaderTitle": "AppKit Copilot"},
+            ),
         ),
         agent_id=DEMO_AGENT_ID,
         on_error=CopilotKitDemoState.handle_error,
     )
 
 
-@navbar_layout(
+def todo_tab() -> rx.Component:
+    """Status card, todo list and chat of the todo tab."""
+    return mn.stack(
+        mn.text(
+            "Chat in the sidebar. Try: 'set the color to violet', "
+            "'what time is it', 'add buy milk', 'done 1', 'clear the list', "
+            "'slow' (then stop), or any text (echoes the agent context).",
+            c="dimmed",
+        ),
+        mn.simple_grid(
+            _status_card(),
+            _todo_card(),
+            cols={"base": 1, "md": 2},
+        ),
+        _copilot(),
+        gap="md",
+    )
+
+
+def _tab(label: str, value: str, icon: str) -> rx.Component:
+    return mn.tabs.tab(label, value=value, left_section=rx.icon(icon, size=16))
+
+
+@authenticated(
     route="/examples/copilotkit",
     title="CopilotKit",
     navbar=app_navbar(),
     with_header=False,
+    on_load=[
+        CopilotKitThreadState.ensure_session_key,
+        CopilotKitDemoState.reset_run_status,
+        CopilotKitRouteState.reset_run_status,
+        CopilotKitDashboardState.reset_run_status,
+    ],
 )
 def copilotkit_examples() -> rx.Component:
+    # Panels unmount when hidden: only one copilot provider (and sidebar) is
+    # mounted at a time, and the map gets its real size when shown.
     return mn.container(
         mn.stack(
-            mn.title("CopilotKit", order=2),
+            mn.group(
+                mn.title("CopilotKit", order=2),
+                mn.button(
+                    "New conversation",
+                    left_section=rx.icon("message-square-plus", size=16),
+                    variant="light",
+                    on_click=CopilotKitThreadState.new_conversation,
+                ),
+                justify="space-between",
+            ),
             mn.text(
-                "Chat in the sidebar. Try: 'set the color to violet', "
-                "'what time is it', 'add buy milk', 'done 1', 'clear the list', "
-                "'slow' (then stop), or any text (echoes the agent context).",
+                "The server keeps each chat (cards included): switch tabs or "
+                "reload the page and the conversation is still there.",
                 c="dimmed",
+                size="sm",
             ),
-            mn.simple_grid(
-                _status_card(),
-                _todo_card(),
-                cols={"base": 1, "md": 2},
+            mn.tabs(
+                mn.tabs.list(
+                    _tab("Todos & tools", "todos", "list-checks"),
+                    _tab("Route planner", "route", "map"),
+                    _tab("Sales dashboard", "dashboard", "chart-column"),
+                ),
+                mn.tabs.panel(todo_tab(), value="todos", pt="md"),
+                mn.tabs.panel(route_tab(), value="route", pt="md"),
+                mn.tabs.panel(dashboard_tab(), value="dashboard", pt="md"),
+                default_value="todos",
+                keep_mounted=False,
             ),
-            _copilot(),
             gap="md",
         ),
-        size="lg",
+        size="xl",
         w="100%",
         py="md",
     )

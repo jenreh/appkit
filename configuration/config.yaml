@@ -45,6 +45,11 @@ app:
       - /password-reset/confirm
       - /oauth/*/callback
       - /examples/*
+    # Guarded despite the /examples/* glob above.
+    protected_routes:
+      - /examples/copilotkit
+      - /examples/copilotkit-*
+      - /examples/template-*
     # The WebSocket filter gates events by handler, not by route: the states of
     # public pages must be listed here too (dotted class paths, fnmatch globs).
     session_filter_state: true

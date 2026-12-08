@@ -137,6 +137,12 @@ class TestRunAndToolEvents:
         _handler("handle_error")(state, {"code": "x", "message": "y"})
         assert state.last_error == "x: y"
 
+    def test_page_load_clears_stale_error(self, state: _Stub) -> None:
+        state.last_error = "runtime_info_fetch_failed: 401"
+        state.run_status = "error"
+        _handler("reset_run_status")(state)
+        assert (state.run_status, state.last_error) == ("idle", "")
+
     def test_rendered_calls_are_logged_once_when_complete(self, state: _Stub) -> None:
         handler = _handler("handle_tool_rendered")
         handler(state, {"name": "t", "status": "executing", "result": None})

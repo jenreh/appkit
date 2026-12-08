@@ -10,10 +10,12 @@ import reflex as rx
 from pydantic import BaseModel
 from reflex.event import EventHandler
 from reflex.vars.base import Var
+from reflex_components_lucide.icon import LUCIDE_LIBRARY
 
-from appkit_copilotkit.components.copilotkit import CopilotKitBase
-from appkit_copilotkit.models import HitlSpec, ToolRenderSpec
+from appkit_copilotkit.components.copilotkit import _CARDS_IMPORT, CopilotKitBase
+from appkit_copilotkit.models import CardRenderSpec, HitlSpec, ToolRenderSpec
 from appkit_mantine.base import MANTINE_VERSION, MantineComponentBase
+from appkit_mantine.charts import MANTINE_CHARTS_LIBRARY, RECHARTS_LIBRARY
 
 
 def _dump(specs: list[BaseModel] | Var | None) -> list[dict[str, Any]] | Var:
@@ -133,9 +135,32 @@ class HumanInTheLoop(_MantineCards):
         return super().create(specs=_dump(specs), **props)
 
 
-chat_suggestions = ChatSuggestions.create
-default_tool_renderer = DefaultToolRenderer.create
-agent_state_sync = AgentStateSync.create
-run_events = RunEvents.create
-tool_renderers = ToolRenderers.create
-human_in_the_loop = HumanInTheLoop.create
+class CardRenderers(_MantineCards):
+    """Cards of ``mn.*`` components in the chat (see ``appkit_copilotkit.cards``).
+
+    A tool returns ``card_payload(mn.card(...))``; the browser draws the same
+    Mantine components (``@mantine/core``, ``@mantine/charts``, lucide icons,
+    plain HTML) inside the message. The card is data in the tool result, so
+    it stays in the chat history. ``on_tool_call_rendered`` works as in
+    ``ToolRenderers``.
+    """
+
+    library = _CARDS_IMPORT
+    tag = "CardRenderers"
+
+    lib_dependencies: list[str] = [
+        *_MantineCards.lib_dependencies,
+        MANTINE_CHARTS_LIBRARY,
+        RECHARTS_LIBRARY,
+        LUCIDE_LIBRARY,
+    ]
+
+    renderers: Var[list[dict[str, Any]]]
+
+    on_tool_call_rendered: EventHandler[lambda call: [call]]
+
+    @classmethod
+    def create(
+        cls, renderers: list[CardRenderSpec] | Var | None = None, **props: Any
+    ) -> rx.Component:
+        return super().create(renderers=_dump(renderers), **props)

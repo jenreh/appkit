@@ -55,25 +55,25 @@ class TodoState(BaseModel):
     todos: list[Todo] = []
 
 
-def _last_request(messages: list[ModelMessage]) -> ModelRequest | None:
+def last_request(messages: list[ModelMessage]) -> ModelRequest | None:
     last = messages[-1] if messages else None
     return last if isinstance(last, ModelRequest) else None
 
 
-def _user_text(request: ModelRequest) -> str:
+def user_text(request: ModelRequest) -> str:
     for part in request.parts:
         if isinstance(part, UserPromptPart) and isinstance(part.content, str):
             return part.content
     return ""
 
 
-async def _words(text: str, delay: float) -> AsyncIterator[str]:
+async def stream_words(text: str, delay: float) -> AsyncIterator[str]:
     for word in text.split(" "):
         await asyncio.sleep(delay)
         yield word + " "
 
 
-def _call(name: str, **args: object) -> dict[int, DeltaToolCall]:
+def tool_call(name: str, **args: object) -> dict[int, DeltaToolCall]:
     return {0: DeltaToolCall(name=name, json_args=json.dumps(args))}
 
 
@@ -82,7 +82,7 @@ def after_tool(part: ToolReturnPart) -> dict[int, DeltaToolCall] | str:
     content = part.model_response_str()
     if part.tool_name == CONFIRM_CLEAR_TOOL:
         if APPROVED in content:
-            return _call("clear_todos")
+            return tool_call("clear_todos")
         return "Okay, I kept your todos."
     return f"Tool {part.tool_name} returned: {content}"
 
@@ -91,22 +91,22 @@ def tool_for_prompt(text: str) -> dict[int, DeltaToolCall] | None:
     """Scripted tool call for a lower-cased prompt, if any."""
     if "color" in text or "farbe" in text:
         color = next((c for c in COLORS if c in text), "teal")
-        return _call("set_accent_color", color=color)
+        return tool_call("set_accent_color", color=color)
     if "time" in text or "zeit" in text:
-        return _call("get_server_time")
+        return tool_call("get_server_time")
     if match := re.match(r"(?:add|todo)\s+(.+)", text):
-        return _call("add_todo", text=match.group(1).strip())
+        return tool_call("add_todo", text=match.group(1).strip())
     if match := re.match(r"(?:done|erledigt)\s+(\d+)", text):
-        return _call("complete_todo", number=int(match.group(1)))
+        return tool_call("complete_todo", number=int(match.group(1)))
     if "clear" in text or "leeren" in text:
-        return _call(CONFIRM_CLEAR_TOOL, message="Remove all todos?")
+        return tool_call(CONFIRM_CLEAR_TOOL, message="Remove all todos?")
     return None
 
 
 async def scripted_stream(
     messages: list[ModelMessage], _info: AgentInfo
 ) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
-    request = _last_request(messages)
+    request = last_request(messages)
     if request is None:
         yield "Nothing to answer."
         return
@@ -117,14 +117,14 @@ async def scripted_stream(
         if isinstance(follow_up, dict):
             yield follow_up
             return
-        async for chunk in _words(follow_up, 0.02):
+        async for chunk in stream_words(follow_up, 0.02):
             yield chunk
         return
 
-    text = _user_text(request).strip().lower()
-    tool_call = tool_for_prompt(text)
-    if tool_call is not None:
-        yield tool_call
+    text = user_text(request).strip().lower()
+    scripted_call = tool_for_prompt(text)
+    if scripted_call is not None:
+        yield scripted_call
         return
 
     slow = "slow" in text or "langsam" in text
@@ -132,7 +132,7 @@ async def scripted_stream(
     reply = f"You said: {text}. Context I received: {instructions or 'none'}."
     if slow:
         reply = " ".join(f"word{i}" for i in range(60))
-    async for chunk in _words(reply, 0.25 if slow else 0.02):
+    async for chunk in stream_words(reply, 0.25 if slow else 0.02):
         yield chunk
 
 

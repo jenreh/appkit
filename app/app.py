@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 import reflex as rx
 from fastapi import FastAPI
+from pydantic_ai.conversation_store import InMemoryConversationStore
 from starlette.types import ASGIApp
 
 import appkit_mantine as am
@@ -49,7 +50,9 @@ from appkit_user.user_management.pages import (
 from app.components.navbar import app_navbar
 from app.components.templates import default_layout
 from app.components.welcome import app_welcome
+from app.copilotkit_dashboard_demo import register_dashboard_agent
 from app.copilotkit_demo import register_demo_agent
+from app.copilotkit_route_demo import register_route_agent
 
 # Import pages to ensure they are registered
 from app.pages.assistant.admin_assistant import admin_assistant_page  # noqa: F401
@@ -200,7 +203,13 @@ if copilotkit_settings.enabled:
     copilotkit_agents = agent_registry()
     register_configured_agents(copilotkit_agents, copilotkit_settings)
     register_demo_agent(copilotkit_agents)
-    api_app.include_router(create_copilotkit_router(copilotkit_agents))
+    register_route_agent(copilotkit_agents)
+    register_dashboard_agent(copilotkit_agents)
+    api_app.include_router(
+        create_copilotkit_router(
+            copilotkit_agents, conversation_store=InMemoryConversationStore()
+        )
+    )
 
 
 def add_https_middleware(asgi_app: ASGIApp) -> ASGIApp:
