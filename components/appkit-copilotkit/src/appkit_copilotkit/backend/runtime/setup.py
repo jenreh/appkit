@@ -16,6 +16,7 @@ from appkit_copilotkit.configuration import (
     CopilotKitConfig,
     build_model,
 )
+from appkit_copilotkit.ui_tools import generative_ui_toolset
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ def configured_agent(agent_id: str, config: CopilotKitAgentConfig) -> AgentRegis
         model,
         instructions=config.instructions or None,
         name=agent_id,
+        toolsets=[generative_ui_toolset()] if config.generative_ui else None,
         defer_model_check=True,
     )
     return AgentRegistration(

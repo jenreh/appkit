@@ -52,6 +52,7 @@ from app.components.templates import default_layout
 from app.components.welcome import app_welcome
 from app.copilotkit_dashboard_demo import register_dashboard_agent
 from app.copilotkit_demo import register_demo_agent
+from app.copilotkit_genui_demo import register_genui_agent
 from app.copilotkit_route_demo import register_route_agent
 
 # Import pages to ensure they are registered
@@ -205,6 +206,7 @@ if copilotkit_settings.enabled:
     register_demo_agent(copilotkit_agents)
     register_route_agent(copilotkit_agents)
     register_dashboard_agent(copilotkit_agents)
+    register_genui_agent(copilotkit_agents, copilotkit_settings)
     api_app.include_router(
         create_copilotkit_router(
             copilotkit_agents,

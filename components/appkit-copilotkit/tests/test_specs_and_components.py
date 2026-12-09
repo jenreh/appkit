@@ -1,5 +1,7 @@
 """Specs, shared-state helpers and the rendered component props."""
 
+import types
+
 import pytest
 from pydantic import BaseModel
 from pydantic_ai.ui import StateDeps
@@ -11,6 +13,7 @@ from appkit_copilotkit import (
     HitlOption,
     HitlSpec,
     ToolRenderSpec,
+    UICatalog,
     components,
 )
 from appkit_copilotkit import copilotkit as ck
@@ -91,9 +94,31 @@ class TestComponents:
         assert '["title"] : "Card"' in _props(component)
         assert component.library.endswith("copilotkit_cards.jsx")
         deps = component.lib_dependencies
-        for package in ("@mantine/charts@", "recharts@", "lucide-react@"):
+        for package in ("recharts@", "maplibre-gl@", "lucide-react@"):
             assert any(d.startswith(package) for d in deps)
         assert "renderers:[]" in _props(ck.card_renderers())
+
+    def test_card_renderers_load_every_catalog_library(self) -> None:
+        component = ck.card_renderers(agent_id="designer")
+        props = _props(component)
+        assert '"@mantine/dates": () => import("@mantine/dates")' in props
+        assert (
+            '"appkit_mantine/maps_base/maps.jsx": () => '
+            'import("$/public/external/appkit_mantine/maps_base/maps.jsx")'
+        ) in props
+        assert 'agentId:"designer"' in props
+        deps = component.lib_dependencies
+        assert any(d.startswith("@mantine/dates@") for d in deps)
+        assert not any(d.startswith("$/") for d in deps)
+        code = "\n".join(component._get_all_custom_code())
+        assert "@mantine/charts/styles.css" in code
+        assert "@mantine/dates/styles.css" in code
+
+    def test_card_renderers_with_a_smaller_catalog(self) -> None:
+        catalog = UICatalog.from_namespace(types.ModuleType("empty"))
+        props = _props(ck.card_renderers(catalog=catalog))
+        assert props.startswith('components:({"react": () => import("react")})')
+        assert "@mantine/dates" not in props
 
     def test_cards_mount_mantine_provider(self) -> None:
         component = ck.tool_renderers([])

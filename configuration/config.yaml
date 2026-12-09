@@ -104,6 +104,11 @@ app:
     #     model: openai:gpt-5-mini
     #     api_key: secret:openai-api-key
     #     instructions: You are a helpful assistant.
+    #   # Replaces the scripted agent of the "Generative UI" example tab:
+    #   ui_designer:
+    #     model: openai:gpt-5-mini
+    #     api_key: secret:openai-api-key
+    #     generative_ui: true
 
   imagegenerator:
     tmp_dir: ./uploaded_files

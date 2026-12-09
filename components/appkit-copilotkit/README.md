@@ -56,7 +56,9 @@ ck(
 )
 ```
 
-To answer with a card, a backend tool builds it from `mn.*` components and returns `card_payload(mn.card(...), summary="...")`; the page adds `ck.card_renderers([CardRenderSpec(name="show_card")])`. The browser draws the same Mantine components (core, charts, lucide icons, plain HTML) inside the chat message. Cards are data: literal props only, no state vars or event handlers (`CardError`).
+To answer with a card, a backend tool builds it from `mn.*` components and returns `card_payload(mn.card(...), summary="...")`; the page adds `ck.card_renderers([CardRenderSpec(name="show_card")])`. The browser draws the same Mantine components inside the chat message: every `mn.*` component (core, charts, dates, maps, ...), lucide icons and plain HTML; it loads each library with `import()` when a card first needs it. Cards are data: literal props only, no state vars or event handlers (`CardError`). Inputs with a `name` are collected, and a button with `custom_attrs=card_action("submit", "Booking")` sends their values (or `card_action("message", "...")` a fixed text) to the agent as the next user message; the card then locks, also after a reload.
+
+For cards designed by the model, give the agent `generative_ui_toolset()` (or `generative_ui: true` in its config) and register `CardRenderSpec(name=GENERATIVE_UI_TOOL)`. The model writes a JSON `UINode` tree that names `mn.*` components; the server builds it with the real components and answers a bad spec with a precise `ModelRetry`.
 
 A frontend tool handler gets `(tool_call_id, name, args, deadline_ms)`. It returns `resolve_tool_call(...)` or `reject_tool_call(...)`. Check `tool_call_expired(deadline_ms)` first: an event that waited for a socket reconnect can arrive after the browser gave up on the call. Keep handlers idempotent.
 

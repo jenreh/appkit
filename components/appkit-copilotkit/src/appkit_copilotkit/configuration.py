@@ -12,6 +12,7 @@ YAML section (example)::
             model: openai:gpt-5-mini
             api_key: secret:openai-api-key
             instructions: You are a helpful assistant.
+            generative_ui: true
 
 Every value can be overridden through ``APP__COPILOTKIT__...`` env vars.
 """
@@ -40,6 +41,10 @@ class CopilotKitAgentConfig(BaseConfig):
     instructions: str = ""
     description: str = ""
     display_name: str | None = None
+    generative_ui: bool = False
+    """Give the agent the ``render_ui`` tools: it designs ``mn.*`` cards
+    (forms, charts, maps, ...) on the fly. Pages draw them with
+    ``ck.card_renderers([CardRenderSpec(name="render_ui")])``."""
 
 
 class CopilotKitConfig(BaseConfig):

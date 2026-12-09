@@ -17,7 +17,8 @@ with a card, table or chart.
 - Backend tools (short; see runtime.md)
 - Frontend tools: spec, handler, bridge helpers, timeouts
 - Tool cards: `ToolRenderSpec`
-- Chat cards: `card_payload`, `CardRenderSpec`
+- Chat cards: `card_payload`, `CardRenderSpec`, forms and buttons (`card_action`)
+- Generative UI: `generative_ui_toolset`, `render_ui`, `UINode`
 - Human in the loop: `HitlSpec`, `HitlOption`, continuing after approval
 - Mirroring tool calls into Reflex state
 
@@ -181,11 +182,14 @@ def show_card(
 ck.card_renderers([CardRenderSpec(name="show_card", title="Card")])
 ```
 
-- **Cards are data, not live components.** Allowed: `@mantine/core` and
-  `@mantine/charts` components (`mn.*`), `rx.icon` (lucide) and plain HTML tags.
-  Every prop must be a literal: no state vars, no `rx.cond`/`rx.foreach`, no event
-  handlers. Anything else raises `CardError` when the tool builds the card, so
-  compute values in Python first.
+- **Cards are data, not live components.** Allowed: every component of the
+  `UICatalog` (all `mn.*` components: core, charts, dates, maps, schedule, ...),
+  `rx.icon` (lucide) and plain HTML tags. Every prop must be a literal: no state
+  vars, no `rx.cond`/`rx.foreach`, no event handlers. Anything else raises
+  `CardError` when the tool builds the card, so compute values in Python first.
+- The browser loads a library with `import()` the first time a card uses it
+  (MapLibre only for map cards). `ck.card_renderers` lists every catalog library
+  for this and installs its npm packages; pass `catalog=UICatalog(...)` to narrow it.
 - `summary` is the short text meant for the model. The model gets the whole payload
   as the tool result, so keep cards small. With a scripted `FunctionModel`, check
   `is_card(part.content)` on the `ToolReturnPart` and reply with
@@ -193,10 +197,64 @@ ck.card_renderers([CardRenderSpec(name="show_card", title="Card")])
 - The card draws the **tool result** when it is a card, else the tool arguments; a
   string result (an error message) is shown as text with `CardRenderSpec.title`.
   `status_labels` sets the badge text per status.
-- While the tool runs the card shows a skeleton. `on_tool_call_rendered` works as in
-  `ck.tool_renderers`; its `result` is the whole card tree, so log only the name.
-- Card nodes carry `data-appkit-card=<tool name>` and `data-tool-status` (useful in
-  browser tests).
+- While the tool runs (or its libraries load) the card shows a skeleton.
+  `on_tool_call_rendered` works as in `ck.tool_renderers`; its `result` is the whole
+  card tree, so log only the name.
+- Card nodes carry `data-appkit-card=<tool name>`, `data-tool-status` and, for cards
+  with actions, `data-card-locked` (useful in browser tests).
+
+### Forms and buttons in cards
+
+Inputs with a `name` (`mn.text_input(name="city", label="City")`, select, checkbox,
+switch, slider, date inputs, ...) are collected in the browser; they stay
+uncontrolled, so set `default_value`, not `value`. A button with
+`custom_attrs=card_action(...)` sends something to the agent as the user's next
+message (agent: `ck.card_renderers(agent_id=...)`, default the chat's agent):
+
+```python
+from appkit_copilotkit import card_action
+
+mn.button("Book", custom_attrs=card_action("submit", "Room booking"))
+# -> "Room booking:\n- Name: Jens\n- Date: 2026-12-15\n- Catering: yes"
+mn.button("No thanks", custom_attrs=card_action("message", "Not now, thanks."))
+```
+
+- `submit` checks `required` inputs first ("Required" under each empty one) and
+  formats booleans as yes/no, lists comma-separated, empty values as `(empty)`.
+- After an action the card locks (inputs and action buttons disabled). After a
+  reload it locks again when a later user message of the thread starts with the
+  card's heading (`"<heading>:"`) or equals one of its `message` texts.
+- A click while the agent still runs is ignored.
+
+## Generative UI: models design cards (`render_ui`)
+
+`generative_ui_toolset()` gives a pydantic-ai agent two tools plus instructions that
+list every catalog component:
+
+- `describe_ui_components(names)`: props (type and doc) of components.
+- `render_ui(spec, summary)`: a `UINode` tree, built with the real `mn.*` factories
+  (Reflex checks prop types) and returned as a card. A bad spec raises `ModelRetry`
+  with the exact problem (`root.children[2] (slider): unknown prop 'colr'; did you
+  mean color?`), so the model fixes it; pydantic-ai stores that attempt as a
+  `ToolReturnPart` with `outcome="retried"`.
+
+```python
+from appkit_copilotkit import GENERATIVE_UI_TOOL, generative_ui_toolset
+
+agent = Agent("openai:gpt-5-mini", toolsets=[generative_ui_toolset()])
+# page, inside ck(...)
+ck.card_renderers([CardRenderSpec(name=GENERATIVE_UI_TOOL)], agent_id="designer")
+```
+
+A node is `{"type": "card", "props": {...}, "children": [...], "action": {...}}`:
+`type` is a catalog name (`"button"`, `"card.section"`, `"bar_chart"`, `"map"`,
+`"map.marker"`, `"marker.content"`, `"icon"`), props are snake_case literals, a
+prop that takes a component may be a node, `action` is `{"kind": "submit" |
+"message", "message": ...}`. `name` is allowed on every input (also slider,
+rating). `render_ui_card(spec, summary)` / `build_component(spec)` do the same in
+Python. Configured agents get the tools with `generative_ui: true`
+(`CopilotKitAgentConfig`). Map pins need a `marker.content` child, and a `map` needs
+a parent `box` with a height. Limits: 400 nodes, depth 24.
 
 ## Human in the loop: `HitlSpec`
 

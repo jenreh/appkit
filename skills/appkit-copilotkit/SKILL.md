@@ -27,6 +27,9 @@ from appkit_copilotkit import (  # specs + bridge helpers
     card_payload,
     is_card,
     CardError,  # chat cards of mn.* components
+    card_action,  # buttons in cards that answer the agent
+    generative_ui_toolset,
+    GENERATIVE_UI_TOOL,  # model-designed cards (UINode specs)
     resolve_tool_call,
     reject_tool_call,
     tool_call_expired,
@@ -89,6 +92,8 @@ def assistant_page() -> rx.Component:
 **Agent must ask the user before acting?** → tools.md: **human in the loop** (`ck.human_in_the_loop` + `HitlSpec`, then the agent continues with the chosen value)
 **Show tool calls as cards in the chat?** → tools.md: `ck.tool_renderers([ToolRenderSpec(...)])`; `ck.default_tool_renderer()` for the rest
 **Answer a chat message with a card or chart?** → tools.md: tool returns `card_payload(mn.card(...), summary=...)`, page adds `ck.card_renderers([CardRenderSpec(name=...)])`
+**Forms / buttons in a chat card?** → tools.md: named inputs + `card_action("submit"|"message", ...)` on buttons
+**Let the LLM design cards (forms, charts, maps) on the fly?** → tools.md: `generative_ui_toolset()` + `CardRenderSpec(name=GENERATIVE_UI_TOOL)`
 **Agent and page edit the same data (list, form, map, plan)?** → shared-state.md: `StateDeps` + `with_state_snapshot` + `ck.agent_state_sync`
 **Agent should know what the user sees (read-only)?** → components.md: `ck.agent_context(description=..., value=State.var)`
 **Show running/finished/error status on the page?** → components.md: `ck.run_events(on_run_started=..., on_run_finished=..., on_run_error=...)`

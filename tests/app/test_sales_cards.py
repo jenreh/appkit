@@ -76,7 +76,7 @@ def test_kpis_grid_has_a_tile_per_kpi() -> None:
 def test_icons_are_lucide() -> None:
     icons = _find(_tree("kpis"), "Gauge")
     assert icons
-    assert icons[0]["$lib"] == "icon"
+    assert icons[0]["$lib"] == "lucide-react"
 
 
 def test_summary() -> None:
