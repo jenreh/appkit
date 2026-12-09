@@ -60,6 +60,17 @@ show_missing = true
 [tool.hatch.build.targets.wheel]
 packages = ["src/appkit_copilotkit"]
 
+[tool.bumpversion]
+current_version = "0.0.0"
+commit = false
+tag = false
+allow_dirty = true
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

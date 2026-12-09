@@ -103,11 +103,6 @@ search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
 [[tool.bumpversion.files]]
-filename = "components/appkit-copilotkit/pyproject.toml"
-search = 'version = "{current_version}"'
-replace = 'version = "{new_version}"'
-
-[[tool.bumpversion.files]]
 filename = "components/appkit-imagecreator/pyproject.toml"
 search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'

@@ -147,6 +147,7 @@ tasks:
       to Github packages
     cmds:
       - uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
+      - cd components/appkit-copilotkit && uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
       - uv sync
       - echo "🧩 Regenerating component stubs..."
       - "{{.RUNNER}} python scripts/make_pyi.py"
