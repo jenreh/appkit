@@ -172,7 +172,8 @@ tasks:
       - uv build --package appkit-imagecreator
       - echo "📦 Building and publishing appkit-mantine..."
       - uv build --package appkit-mantine
-      - echo "📦 Building and publishing appkit-ui..."
+      - echo "📦 Building and publishing appkit-user..."
       - uv build --package appkit-user
       - uv publish
+      - rm -rf dist/
       - echo "✅ All modules published successfully"

@@ -1,6 +1,6 @@
 [project]
 name = "appkit-copilotkit"
-version = "1.20.1"
+version = "0.0.0"
 description = "CopilotKit v2 React UI as Reflex components, with a Python AG-UI runtime"
 readme = "README.md"
 authors = [{ name = "Jens Rehpöhler" }]
