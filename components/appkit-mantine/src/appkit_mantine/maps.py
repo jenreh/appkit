@@ -110,6 +110,20 @@ class Map(MapComponentBase):
     Reflex State.
     """
 
+    bounds: Var[list[list[float]]] = None
+    """Fit the camera to ``[[west, south], [east, north]]``.
+
+    Refits (animated) whenever the value changes. Without ``center`` the map
+    also starts on these bounds. Leave ``center``/``zoom`` unset when you
+    drive the camera with ``bounds``: they would move it back on re-render.
+    """
+
+    bounds_padding: Var[int | float] = None
+    """Padding in pixels around ``bounds`` (default: 48)."""
+
+    bounds_max_zoom: Var[int | float] = None
+    """Highest zoom ``bounds`` may fit to, e.g. for a single point."""
+
     loading: Var[bool] = None
     """Show a loading indicator on the map."""
 

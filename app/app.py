@@ -20,6 +20,13 @@ from appkit_commons.middleware import (
     trusted_proxy_hosts_from_env,
 )
 from appkit_commons.scheduler import PGQueuerScheduler
+from appkit_copilotkit.backend.runtime import (
+    agent_registry,
+    conversation_store,
+    create_copilotkit_router,
+    register_configured_agents,
+)
+from appkit_copilotkit.configuration import copilotkit_config
 from appkit_imagecreator.backend.generator_registry import generator_registry
 from appkit_imagecreator.backend.image_api import router as image_api_router
 from appkit_imagecreator.backend.services.image_cleanup_service import (
@@ -43,6 +50,10 @@ from appkit_user.user_management.pages import (
 from app.components.navbar import app_navbar
 from app.components.templates import default_layout
 from app.components.welcome import app_welcome
+from app.copilotkit_dashboard_demo import register_dashboard_agent
+from app.copilotkit_demo import register_demo_agent
+from app.copilotkit_genui_demo import register_genui_agent
+from app.copilotkit_route_demo import register_route_agent
 
 # Import pages to ensure they are registered
 from app.pages.assistant.admin_assistant import admin_assistant_page  # noqa: F401
@@ -53,6 +64,9 @@ from app.pages.examples.auto_scroll_examples import auto_scroll_examples  # noqa
 from app.pages.examples.button_examples import button_examples  # noqa: F401
 from app.pages.examples.charts_examples import charts_examples  # noqa: F401
 from app.pages.examples.combobox_examples import combobox_examples  # noqa: F401
+from app.pages.examples.copilotkit_examples import (
+    copilotkit_examples,  # noqa: F401
+)
 from app.pages.examples.data_display_examples import (
     data_display_examples,  # noqa: F401
 )
@@ -184,6 +198,21 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:  # noqa: ARG001
 api_app = FastAPI(title="AppKit API")
 api_app.include_router(image_api_router)
 api_app.include_router(mcp_apps_router)
+
+copilotkit_settings = copilotkit_config()
+if copilotkit_settings.enabled:
+    copilotkit_agents = agent_registry()
+    register_configured_agents(copilotkit_agents, copilotkit_settings)
+    register_demo_agent(copilotkit_agents)
+    register_route_agent(copilotkit_agents)
+    register_dashboard_agent(copilotkit_agents)
+    register_genui_agent(copilotkit_agents, copilotkit_settings)
+    api_app.include_router(
+        create_copilotkit_router(
+            copilotkit_agents,
+            conversation_store=conversation_store(copilotkit_settings),
+        )
+    )
 
 
 def add_https_middleware(asgi_app: ASGIApp) -> ASGIApp:

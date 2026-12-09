@@ -147,6 +147,7 @@ tasks:
       to Github packages
     cmds:
       - uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
+      - cd components/appkit-copilotkit && uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
       - uv sync
       - echo "🧩 Regenerating component stubs..."
       - "{{.RUNNER}} python scripts/make_pyi.py"
@@ -166,11 +167,14 @@ tasks:
       - uv build --package appkit-assistant
       - echo "📦 Building and publishing appkit-commons..."
       - uv build --package appkit-commons
+      - echo "📦 Building and publishing appkit-copilotkit..."
+      - uv build --package appkit-copilotkit
       - echo "📦 Building and publishing appkit-imagecreator..."
       - uv build --package appkit-imagecreator
       - echo "📦 Building and publishing appkit-mantine..."
       - uv build --package appkit-mantine
-      - echo "📦 Building and publishing appkit-ui..."
+      - echo "📦 Building and publishing appkit-user..."
       - uv build --package appkit-user
       - uv publish
+      - rm -rf dist/
       - echo "✅ All modules published successfully"

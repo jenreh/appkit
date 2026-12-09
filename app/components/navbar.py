@@ -134,6 +134,7 @@ def navbar_items() -> rx.Component:
             sidebar_sub_item(label="ActionBar", url="/examples/action-bar"),
             sidebar_sub_item(label="Alert Dialog", url="/examples/alert-dialog"),
             sidebar_sub_item(label="Charts", url="/examples/charts"),
+            sidebar_sub_item(label="CopilotKit", url="/examples/copilotkit"),
             sidebar_sub_item(label="Data Display", url="/examples/data-display"),
             sidebar_sub_item(label="Data List", url="/examples/data-list"),
             sidebar_sub_item(label="Empty State", url="/examples/empty-state"),

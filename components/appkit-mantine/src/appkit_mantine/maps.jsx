@@ -293,6 +293,17 @@ function getViewport(map) {
 }
 
 /** Root map container. Initializes MapLibre GL and provides context to children. */
+function isValidBounds(bounds) {
+  return (
+    Array.isArray(bounds) &&
+    bounds.length === 2 &&
+    bounds.every(
+      (corner) =>
+        Array.isArray(corner) && corner.length === 2 && corner.every(Number.isFinite),
+    )
+  );
+}
+
 const Map = forwardRef(function Map(
   {
     children,
@@ -306,11 +317,21 @@ const Map = forwardRef(function Map(
     loading = false,
     center,
     zoom,
+    bounds,
+    boundsPadding,
+    boundsMaxZoom,
     ...props
   },
   ref,
 ) {
   injectStyles();
+
+  // Compare bounds by value: Reflex hands over a new array on every render.
+  const boundsKey = isValidBounds(bounds) ? JSON.stringify(bounds) : "";
+  const fitOptions = {
+    padding: boundsPadding ?? 48,
+    ...(boundsMaxZoom != null ? { maxZoom: boundsMaxZoom } : {}),
+  };
 
   const containerRef = useRef(null);
   const [mapInstance, setMapInstance] = useState(null);
@@ -391,6 +412,9 @@ const Map = forwardRef(function Map(
       ...props,
       ...(initialCenter ? { center: initialCenter } : {}),
       ...(initialZoom !== undefined ? { zoom: initialZoom } : {}),
+      ...(boundsKey && !initialCenter
+        ? { bounds: JSON.parse(boundsKey), fitBoundsOptions: fitOptions }
+        : {}),
       ...viewport,
     });
 
@@ -444,6 +468,23 @@ const Map = forwardRef(function Map(
     observer.observe(containerRef.current);
     return () => observer.disconnect();
   }, [mapInstance]);
+
+  // Fit the camera to the `bounds` prop whenever its value changes.
+  useEffect(() => {
+    if (!mapInstance || !boundsKey) return;
+    const container = mapInstance.getContainer();
+    if (!container.clientWidth || !container.clientHeight) return;
+    try {
+      // The container may have changed size since the last resize (e.g. a
+      // sidebar opened); fitting with a stale transform misplaces the camera.
+      mapInstance.resize();
+      mapInstance.fitBounds(JSON.parse(boundsKey), { ...fitOptions, duration: 800 });
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn("Map: failed to fit bounds", err);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapInstance, boundsKey, boundsPadding, boundsMaxZoom]);
 
   // Sync controlled viewport to map.
   useEffect(() => {

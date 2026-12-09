@@ -38,7 +38,30 @@ COMPONENT_PACKAGES: dict[str, str] = {
     "user": "appkit_user",
     "assistant": "appkit_assistant",
     "imagecreator": "appkit_imagecreator",
+    "copilotkit": "appkit_copilotkit",
 }
+
+
+# Some modules read configuration from the service registry at import time
+# (appkit_user's auth states, appkit_assistant's processors), which only the
+# app's configure() fills. Register placeholders so the generator can import them.
+_GENERATOR_BOOTSTRAP = """
+import logging
+import sys
+
+from appkit_commons.configuration.configuration import ReflexConfig
+from appkit_commons.registry import service_registry
+from appkit_user.configuration import AuthenticationConfiguration
+from reflex_base.utils.pyi_generator import PyiGenerator
+
+registry = service_registry()
+registry.register(ReflexConfig())
+registry.register(
+    AuthenticationConfiguration(server_url="http://localhost", server_port=0)
+)
+logging.basicConfig(level=logging.INFO)
+PyiGenerator().scan_all(sys.argv[1:], None, use_json=False)
+"""
 
 
 def _src_dir(package: str) -> Path:
@@ -59,7 +82,7 @@ def generate(package: str) -> int:
     # docstrings produce ruff warnings but do not affect the written output, so a
     # non-zero return code here is expected and not treated as failure.
     result = subprocess.run(
-        [sys.executable, "-m", "reflex_base.utils.pyi_generator", package],
+        [sys.executable, "-c", _GENERATOR_BOOTSTRAP, package],
         cwd=src,
         check=False,
     )

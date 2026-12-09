@@ -33,7 +33,7 @@ repos:
         args: ["--pytest-test-first"]
         # Leading underscore marks a shared helper module inside tests/,
         # not a test module (fixtures, stubs, factories).
-        exclude: '(^|/)tests/_[^/]*\.py$'
+        exclude: '(^|/)tests(?:/[^/]+)*?/_[^/]*\.py$'
   - repo: https://github.com/betterleaks/betterleaks
     rev: v1.9.0
     hooks:

@@ -179,6 +179,9 @@ class AuthenticationConfiguration(BaseSettings):
         "/password-reset/confirm",
         "/oauth/*/callback",
     ]
+    # fnmatch globs that stay guarded even when a public_routes glob matches,
+    # e.g. "/examples/copilotkit" under a public "/examples/*".
+    protected_routes: list[str] = []
     # Gate WebSocket events by the handler they target instead of the page
     # path the client declares (which a crafted client can fake). Only
     # handlers marked public, and public_states, then run without a session.

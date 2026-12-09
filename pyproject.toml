@@ -1,6 +1,6 @@
 [project]
 name = "appkit"
-version = "1.20.1"
+version = "1.22.0"
 description = "Production-ready Mantine UI components for Reflex - Demo Application"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -8,6 +8,7 @@ dependencies = [
     "alembic>=1.20.1",
     "appkit-assistant",
     "appkit-commons[apscheduler,pgqueuer,azure,cli]",
+    "appkit-copilotkit",
     "appkit-imagecreator",
     "appkit-mantine",
     "appkit-ui",
@@ -40,6 +41,7 @@ dev = [
 where = [
     "components/appkit-assistant/src",
     "components/appkit-commons/src",
+    "components/appkit-copilotkit/src",
     "components/appkit-imagecreator/src",
     "components/appkit-mantine/src",
     "components/appkit-ui/src",
@@ -51,6 +53,7 @@ packages = [
     "app",
     "appkit_assistant",
     "appkit_commons",
+    "appkit_copilotkit",
     "appkit_imagecreator",
     "appkit_mantine",
     "appkit_ui",
@@ -67,6 +70,7 @@ exclude = ["**/__pycache__"]
 [tool.uv.sources]
 appkit-assistant = { workspace = true }
 appkit-commons = { workspace = true }
+appkit-copilotkit = { workspace = true }
 appkit-imagecreator = { workspace = true }
 appkit-mantine = { workspace = true }
 appkit-ui = { workspace = true }
@@ -74,7 +78,7 @@ appkit-user = { workspace = true }
 
 [tool.bumpversion]
 commit = false
-current_version = "1.20.1"
+current_version = "1.22.0"
 tag = false
 allow-dirty = false
 
@@ -208,8 +212,10 @@ norecursedirs = [".cache", "__pycache__", ".venv*", "node_modules"]
 testpaths = [
     "components/appkit-commons/tests",
     "components/appkit-assistant/tests",
+    "components/appkit-copilotkit/tests",
     "components/appkit-imagecreator/tests",
     "components/appkit-user/tests",
+    "tests/app",
 ]
 
 [tool.pylint.'MESSAGES CONTROL']
@@ -343,6 +349,7 @@ source = [
     "components/appkit-user/src/appkit_user",
     "components/appkit-imagecreator/src/appkit_imagecreator",
     "components/appkit-assistant/src/appkit_assistant",
+    "components/appkit-copilotkit/src/appkit_copilotkit",
 ]
 
 [tool.coverage.report]

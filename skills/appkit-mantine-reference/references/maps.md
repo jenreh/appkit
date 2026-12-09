@@ -49,7 +49,16 @@ style URL or MapLibre style spec, overrides default Carto tiles), `blank`
 top; ignored when `styles` is set), `projection` (`{"type": "globe"}` for 3D
 globe), `center` (`[lng, lat]`), `zoom`, `viewport` (controlled
 `{center, zoom, bearing, pitch}` — use with `on_viewport_change` for full
-State control), `loading` (show loading indicator).
+State control), `loading` (show loading indicator), `bounds`
+(`[[west, south], [east, north]]` — fits the camera in the browser, animated,
+whenever the value changes; the map also starts there when `center` is unset),
+`bounds_padding` (px, default 48), `bounds_max_zoom` (cap, e.g. for a single
+point).
+
+Fit to data (a route, search results) with `bounds`, not by computing
+`center`/`zoom` in Python: only the browser knows the real container size, which
+changes with sidebars and breakpoints. Leave `center`/`zoom` unset when `bounds`
+drives the camera, or the uncontrolled center sync jumps back on re-render.
 
 Events: `on_click`, `on_viewport_change` (fired continuously while
 panning/zooming/rotating), plus standard pointer/focus events.
@@ -74,8 +83,10 @@ separate `mn.marker` namespace (`content`, `popup`, `tooltip`, `label`).
 
 ```python
 mn.map.marker(
-    mn.marker.content(),  # default dot marker
-    mn.marker.label("NYC", position="top"),  # always-visible label
+    mn.marker.content(  # the marker; children replace the default dot
+        marker_dot(),
+        mn.marker.label("NYC", position="top"),  # label goes INSIDE content
+    ),
     mn.marker.popup(mn.text("New York City"), close_button=True),  # click to open
     mn.marker.tooltip(mn.text("Hover me")),  # hover-only
     longitude=-74.006,
@@ -97,9 +108,11 @@ pass any component (e.g. `rx.box` circle, `rx.icon`) as children for a custom
 marker.
 
 `mn.marker.label(...)` — always-visible text label. Prop: `position`
-(`"top"|"bottom"`, default `"top"`). Renders alongside `content`, not inside
-it — a marker using a custom `content` still needs the label added
-separately.
+(`"top"|"bottom"`, default `"top"`). Put it **inside** `mn.marker.content`:
+only content is portaled into the marker element, so a label placed beside it
+lands unpositioned in the map container. Because content children replace the
+default dot, render your own dot next to the label (`marker_dot()` in
+`app/pages/examples/map_examples.py`).
 
 `mn.marker.popup(...)` — opens on click. Props: `close_button` (default
 `False`), `offset`, `max_width`.
