@@ -29,6 +29,28 @@ updates:
     assignees:
       - "dependabot"
 
+  # Reflex frontend packages: reflex.lock/package.json + bun.lock
+  - package-ecosystem: "bun"
+    directory: "/reflex.lock"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "09:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "javascript"
+    assignees:
+      - "dependabot"
+    groups:
+      frontend-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: "uv"
     directory: "/"
     schedule:
