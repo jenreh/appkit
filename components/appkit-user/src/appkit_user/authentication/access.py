@@ -30,9 +30,19 @@ _ADMIN_STATES: set[str] = set()
 # UI-only states of packages that cannot depend on appkit-user.
 _BUILTIN_PUBLIC_STATES: Final = ("appkit_mantine.*",)
 
+# rx.ComponentState.create() builds one class per component instance in this
+# module, with the declared ComponentState subclass as its first base.
+_DYNAMIC_STATE_MODULE: Final = "reflex.istate.dynamic"
+
 
 def dotted_name(cls: type) -> str:
-    """The class path that markers and ``public_states`` patterns match."""
+    """The class path that markers and ``public_states`` patterns match.
+
+    A per-instance ComponentState class is named after the class it was
+    declared as, so markers and patterns on that class cover its instances.
+    """
+    if cls.__module__ == _DYNAMIC_STATE_MODULE and cls.__bases__:
+        cls = cls.__bases__[0]
     return f"{cls.__module__}.{cls.__qualname__}"
 
 
