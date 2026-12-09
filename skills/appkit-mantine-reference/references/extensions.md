@@ -12,6 +12,10 @@ automatically when you use the component.
 
 For calendar / scheduling views (`@mantine/schedule`) see
 [references/schedule.md](schedule.md).
+- Diff (`@mantine/code-highlight`)
+- CompareSlider
+- Tilt
+- DownloadTrigger
 
 ## Carousel
 
@@ -139,7 +143,8 @@ with_auto_close_progress=, with_close_button=, loading=, ...)`,
 Loading flow: `show(..., id="job", loading=True, auto_close=False)`, later
 `update("job", loading=False, color="teal", auto_close=3000)`. Provider props:
 `position`, `auto_close`, `limit`, `layout` (`default|stacked`),
-`with_auto_close_progress`, `pause_reset_on_hover`, `container_width`.
+`with_auto_close_progress`, `auto_close_progress_position` (`top|bottom`, also
+a `show`/`update` argument), `pause_reset_on_hover`, `container_width`.
 `promise` takes a JavaScript expression, not a Python value; success/error are
 static dicts.
 
@@ -212,3 +217,77 @@ Also `with_line_numbers`, `with_chevrons`, `sort_keys`, `all_expanded`,
 `on_value_select(path, value)`, `on_expanded_paths_change(paths)`.
 `default_expand_depth` applies on mount only; give the component a `key` to
 re-apply it after `value` changes.
+
+## Diff (`@mantine/code-highlight`)
+
+```python
+mn.diff(
+    previous_value=State.old_text,
+    current_value=State.new_text,
+    mode="split",  # unified | split
+    diff_method="words",  # chars | words | lines
+    context_lines=3,  # unchanged lines kept around changes
+    with_line_numbers=True,
+)
+```
+
+Also `add_color`, `remove_color`, `expand_label` (JS `(count) => string`).
+
+## CompareSlider
+
+Before/after reveal slider.
+
+```python
+mn.compare_slider(
+    before=mn.image(src="/before.png"),
+    after=mn.image(src="/after.png"),
+    position=State.pos,  # 0..100, or default_position
+    on_position_change=State.set_pos,
+    orientation="horizontal",  # or "vertical"
+    change_position_on_hover=False,
+    aria_label="Compare",
+    h=300,
+)
+```
+
+Also `handle` (component), `with_handle`, `keyboard_step` (default 5),
+`transition`, `disabled`.
+
+## Tilt
+
+3D tilt on pointer or device orientation; respects `prefers-reduced-motion`.
+
+```python
+mn.tilt(
+    mn.paper(
+        mn.tilt.layer(mn.title("Front"), depth=1, shift=30),  # parallax
+        mn.text("Back"),
+        p="xl",
+    ),
+    max_rotate=15,
+    with_glare=True,
+    track_window=False,
+    radius="md",
+)
+```
+
+Also `perspective`, `transition_duration`, `reset_transition_duration`,
+`reset_on_leave`. Layer: `depth` (0 static … 1 full), `shift` (px at edges).
+
+## DownloadTrigger
+
+Mantine's `DownloadTrigger` takes a render function as children, so AppKit
+ships it as a ready-made button. Children are the button label; button props
+(`variant`, `color`, `size`, `left_section`, ...) pass through.
+
+```python
+mn.download_trigger(
+    "Export CSV",
+    data=State.csv_text,  # string (or a JS Blob/async producer Var)
+    file_name="report.csv",
+    mime_type="text/csv",
+    left_section=rx.icon("download", size=16),
+    on_download_complete=State.track,
+    on_error=State.show_error,  # receives the error message
+)
+```

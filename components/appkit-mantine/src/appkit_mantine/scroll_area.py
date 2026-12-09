@@ -106,6 +106,13 @@ class ScrollArea(rx.Component):
     scroll_hide_delay: Var[int] = 300
     """Delay in ms to hide scrollbars, applicable only when type is hover or scroll."""
 
+    scroll_fade: Var[bool | Literal["x", "y"]] = None
+    """Fade the edges that have hidden content; ``"x"``/``"y"`` limit the fade
+    to one axis (Mantine 9.9)."""
+
+    scroll_fade_size: Var[str | int] = None
+    """Length of the edge fade, any CSS value (Mantine 9.9)."""
+
     # Behavior
     overscroll_behavior: Var[Literal["contain", "auto", "none"]] = None
     """Controls overscroll-behavior of the viewport (contain, none, auto)."""

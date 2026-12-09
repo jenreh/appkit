@@ -7,7 +7,7 @@ from reflex.vars.base import Var
 from appkit_mantine.base import MANTINE_VERSION, MantineComponentBase
 
 MANTINE_CHARTS_LIBRARY = f"@mantine/charts@{MANTINE_VERSION}"
-RECHARTS_LIBRARY = "recharts@3.8.1"
+RECHARTS_LIBRARY = "recharts@3.11.3"
 # es-toolkit is no longer declared here: reflex>=0.9.4 pins es-toolkit@1.46.1
 # globally as a vite/recharts-compatible override, so an explicit lib_dependency
 # entry would be redundant. recharts still needs the pin above.

@@ -70,6 +70,26 @@ REQUIRED_COMPONENT_EXAMPLES = (
     "waffle_chart",
     "week_view",
     "year_view",
+    "color_wheel",
+    "compare_slider",
+    "countdown",
+    "diff",
+    "download_trigger",
+    "emoji_picker",
+    "emoji_picker_input",
+    "emoji_picker_popover",
+    "masked_date_input",
+    "mention",
+    "mentions",
+    "persona",
+    "phone_input",
+    "qr_code",
+    "quarter_picker",
+    "quarter_picker_input",
+    "stat",
+    "tilt",
+    "week_picker",
+    "week_picker_input",
 )
 
 
@@ -110,7 +130,7 @@ def test_charts_package_uses_current_mantine_version() -> None:
 
 
 def test_charts_pin_vite_compatible_recharts_dependencies() -> None:
-    assert RECHARTS_LIBRARY == "recharts@3.8.1"
+    assert RECHARTS_LIBRARY == "recharts@3.11.3"
     assert MantineChartComponentBase.lib_dependencies == [
         RECHARTS_LIBRARY,
     ]

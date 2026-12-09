@@ -18,7 +18,7 @@ References:
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from reflex.event import EventHandler
 from reflex.vars.base import Var
@@ -137,6 +137,19 @@ class ResourcesWeekView(_ResourcesTimeViewBase):
     """
 
     tag = "ResourcesWeekView"
+
+    layout: Var[Literal["time", "days"]] = None
+    """``"time"`` (default) renders time slots; ``"days"`` renders a compact
+    week with one cell per day and stacked events (Mantine 9.9)."""
+
+    day_width: Var[str | int] = None
+    """Width of each day column in ``layout="days"`` (default ``120px``)."""
+
+    start_scroll_date: Var[str] = None
+    """Date scrolled to on initial render in ``layout="days"``."""
+
+    with_weekend_days: Var[bool] = None
+    """Show/hide weekend day columns."""
 
 
 class ResourcesMonthView(_ResourcesViewBase):

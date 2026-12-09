@@ -60,6 +60,69 @@ TREE_DUMMY_DATA = [
 ]
 
 
+def _persona_stat_qr() -> rx.Component:
+    return mn.simple_grid(
+        example_box(
+            "Persona",
+            mn.stack(
+                mn.persona(
+                    name="Jane Fisher",
+                    secondary_text="Product designer",
+                    tertiary_text="Berlin office",
+                    presence="available",
+                    size="lg",
+                ),
+                mn.persona(
+                    name="Omar Haddad",
+                    secondary_text="Out until Monday",
+                    presence={"status": "away", "outOfOffice": True},
+                ),
+                mn.persona(name="Lea Wong", presence="busy", text_position="below"),
+                gap="md",
+            ),
+        ),
+        example_box(
+            "Stat",
+            mn.simple_grid(
+                mn.stat(
+                    label="Revenue",
+                    value=45231.89,
+                    prefix="$",
+                    thousand_separator=",",
+                    decimal_scale=2,
+                    fixed_decimal_scale=True,
+                    diff=12.5,
+                ),
+                mn.stat(label="Churn", value=3.2, suffix="%", diff=-0.8),
+                mn.stat(label="Active users", value=1820, loading=True),
+                mn.stat.countdown(
+                    label="Sale ends in",
+                    value=1_893_456_000_000,
+                    format="D [d] HH:mm:ss",
+                ),
+                cols=2,
+                spacing="lg",
+            ),
+        ),
+        example_box(
+            "QRCode",
+            mn.group(
+                mn.qr_code(value="https://mantine.dev", size=140),
+                mn.qr_code(
+                    value="https://reflex.dev",
+                    size=140,
+                    color="blue",
+                    error_correction_level="H",
+                    logo=mn.theme_icon(rx.icon("zap", size=16), radius="xl"),
+                ),
+                gap="lg",
+            ),
+        ),
+        cols=3,
+        spacing="md",
+    )
+
+
 @navbar_layout(
     route="/examples/data-display",
     title="Data Display",
@@ -438,6 +501,8 @@ def data_display_examples() -> rx.Component:
                 cols=2,
                 spacing="md",
             ),
+            mn.title("Persona, Stat & QR Code", order=2, mt="lg"),
+            _persona_stat_qr(),
             spacing="md",
             w="100%",
             mb="6rem",

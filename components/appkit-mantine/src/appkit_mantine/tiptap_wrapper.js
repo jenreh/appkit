@@ -31,6 +31,7 @@ export const RichTextEditorWrapper = memo(function Wrapper(props) {
     imageUploadUrl,
     imageUploadField = 'file',
     imageUploadHeaders,
+    uploadPastedImages = 'data',
     editable = true,
     placeholder = '',
     variant,
@@ -59,6 +60,15 @@ export const RichTextEditorWrapper = memo(function Wrapper(props) {
     field: imageUploadField,
     headers: imageUploadHeaders,
     onError: onImageUploadError,
+    pasted: uploadPastedImages,
+  };
+
+  // Decides which images found in pasted/dropped HTML are re-uploaded.
+  const shouldUploadPastedImage = (src) => {
+    const mode = uploadRef.current.pasted;
+    if (mode === 'all') return true;
+    if (mode === 'none') return false;
+    return typeof src === 'string' && src.startsWith('data:');
   };
 
   // Uploads to `imageUploadUrl` (multipart POST, JSON `{url|src}` or a plain
@@ -114,6 +124,7 @@ export const RichTextEditorWrapper = memo(function Wrapper(props) {
       getUploadImageExtension(Image, {
         onImageUpload: handleImageUpload,
         onImageUploadError: handleImageUploadError,
+        shouldUploadPastedImage,
       }).configure({
         inline: true,
         allowBase64: true,

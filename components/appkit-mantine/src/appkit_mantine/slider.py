@@ -22,6 +22,8 @@ class MantineSliderBase(MantineLayoutComponentBase):
     min: Var[int | float]
     max: Var[int | float]
     step: Var[int | float]
+    large_step: Var[int | float]
+    """Step for Shift+Arrow, PageUp and PageDown (default ``10 * step``)."""
     domain: Var[list[int | float]]
 
     # Label props

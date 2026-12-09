@@ -35,6 +35,13 @@ class NumberInput(MantineInputComponentBase):
     step: Var[int | float] = None
     """Step for increment/decrement (default: 1)."""
 
+    large_step: Var[int | float] = None
+    """Step for Shift+Arrow, PageUp and PageDown (default: ``10 * step``,
+    Mantine 9.9)."""
+
+    small_step: Var[int | float] = None
+    """Step for Alt+Arrow (Mantine 9.9)."""
+
     clamp_behavior: Var[Literal["strict", "blur", "none"]] = None
     """Value clamping behavior: strict (clamp on input), blur (clamp on blur),
     none (no clamping)."""

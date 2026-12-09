@@ -107,3 +107,48 @@ class HueSlider(MantineLayoutComponentBase):
     on_change_end: EventHandler[lambda value: [value]] = None
     on_scrub_start: EventHandler[rx.event.no_args_event_spec] = None
     on_scrub_end: EventHandler[rx.event.no_args_event_spec] = None
+
+
+class ColorWheel(MantineLayoutComponentBase):
+    """Mantine ColorWheel — circular hue selector (Mantine 9.9).
+
+    The value is a hue from 0 to 360; combine it with ``saturation`` and
+    ``lightness`` to build an ``hsl()`` color.
+
+    https://mantine.dev/core/color-wheel/
+    """
+
+    tag = "ColorWheel"
+
+    value: Var[int | float] = None
+    default_value: Var[int | float] = None
+    step: Var[int | float] = None
+    """Hue step for keyboard navigation (default 1)."""
+
+    size: Var[str | int] = None
+    """Wheel diameter."""
+
+    thickness: Var[int] = None
+    """Ring thickness in px."""
+
+    thumb_size: Var[int] = None
+    saturation: Var[int | float] = None
+    """Saturation (0-100) used to paint the ring and thumb."""
+
+    lightness: Var[int | float] = None
+    """Lightness (0-100) used to paint the ring and thumb."""
+
+    with_thumb_indicator: Var[bool] = None
+    """Fill the thumb with the selected color."""
+
+    disabled: Var[bool] = None
+    name: Var[str] = None
+    """Name of the hidden input for uncontrolled forms."""
+
+    hidden_input_props: Var[dict] = None
+    aria_label: Var[str] = None
+
+    on_change: EventHandler[lambda value: [value]] = None
+    on_change_end: EventHandler[lambda value: [value]] = None
+    on_scrub_start: EventHandler[rx.event.no_args_event_spec] = None
+    on_scrub_end: EventHandler[rx.event.no_args_event_spec] = None

@@ -48,7 +48,7 @@ from reflex.vars.base import Var
 from appkit_mantine.theme import get_app_theme
 
 MANTINE_LIBARY: Final[str] = "@mantine/core"
-MANTINE_VERSION: Final[str] = "9.7.3"
+MANTINE_VERSION: Final[str] = "9.9.0"
 
 
 MantineSize = Literal["xs", "sm", "md", "lg", "xl"]

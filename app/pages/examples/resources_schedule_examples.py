@@ -196,6 +196,22 @@ def resources_schedule_examples() -> rx.Component:
                 ),
             ),
             _section(
+                'ResourcesWeekView (layout="days")',
+                "Compact week: one cell per day with stacked events, weekend"
+                " columns hidden (Mantine 9.9).",
+            ),
+            _framed(
+                mn.resources_week_view(
+                    resources=_RESOURCES,
+                    events=_EVENTS,
+                    date="2026-05-21",
+                    layout="days",
+                    day_width=160,
+                    with_weekend_days=False,
+                    h="100%",
+                ),
+            ),
+            _section(
                 "ResourcesMonthView",
                 "Resources as rows, days as columns; weekend columns toggleable."
                 " Since Mantine 9.5 events can be resized (with_event_resize) —"

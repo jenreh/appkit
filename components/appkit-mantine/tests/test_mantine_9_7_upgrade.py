@@ -1,4 +1,4 @@
-"""Tests for the Mantine 9.7.3 upgrade — version pin, new props and components."""
+"""Tests for the Mantine 9.9.0 upgrade — version pin, new props and components."""
 
 from __future__ import annotations
 
@@ -19,14 +19,14 @@ def _tag(component) -> str:
 
 
 def test_version_pin() -> None:
-    assert MANTINE_VERSION == "9.7.3"
-    assert MantineComponentBase().library == "@mantine/core@9.7.3"
-    assert mn.schedule.day_view(events=[]).library == "@mantine/schedule@9.7.3"
+    assert MANTINE_VERSION == "9.9.0"
+    assert MantineComponentBase().library == "@mantine/core@9.9.0"
+    assert mn.schedule.day_view(events=[]).library == "@mantine/schedule@9.9.0"
 
 
 def test_json_viewer_library_and_props() -> None:
     comp = mn.json_viewer(value={"a": 1}, with_copy_button=True, default_expand_depth=2)
-    assert comp.library == "@mantine/code-highlight@9.7.3"
+    assert comp.library == "@mantine/code-highlight@9.9.0"
     assert _tag(comp) == "JsonViewer"
     assert {"withCopyButton", "defaultExpandDepth"} <= _props(comp)
 
@@ -111,7 +111,7 @@ def test_notifications_provider() -> None:
     comp = mn.notifications_provider(
         position="top-right", with_auto_close_progress=True
     )
-    assert comp.library == "@mantine/notifications@9.7.3"
+    assert comp.library == "@mantine/notifications@9.9.0"
     assert _tag(comp) == "Notifications"
     assert {"position", "withAutoCloseProgress"} <= _props(comp)
     assert "window.mantineNotifications" in comp._get_custom_code()

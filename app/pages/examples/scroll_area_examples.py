@@ -187,6 +187,29 @@ def scroll_area_examples() -> rx.Component:
                     padding="4",
                     border_radius="md",
                 ),
+                # ScrollArea with faded edges (Mantine 9.9)
+                rx.card(
+                    rx.vstack(
+                        rx.heading("Scroll Fade", size="4"),
+                        mn.scroll_area(
+                            lorem_content,
+                            height="150px",
+                            width="100%",
+                            scrollbars="y",
+                            scroll_fade="y",
+                            scroll_fade_size=40,
+                        ),
+                        rx.text(
+                            "Edges with hidden content fade out",
+                            size="2",
+                            color="gray",
+                        ),
+                        spacing="3",
+                        width="100%",
+                    ),
+                    padding="4",
+                    border_radius="md",
+                ),
                 # ScrollArea with custom scrollbar size
                 rx.card(
                     rx.vstack(

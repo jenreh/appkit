@@ -36,6 +36,16 @@ class NotificationsExamplesState(rx.State):
         )
 
     @rx.event
+    def show_progress_top(self) -> rx.event.EventSpec:
+        return mn.notifications.show(
+            "The progress line sits on top.",
+            title="Progress on top",
+            auto_close=5000,
+            with_auto_close_progress=True,
+            auto_close_progress_position="top",
+        )
+
+    @rx.event
     def show_loading(self) -> rx.event.EventSpec:
         return mn.notifications.show(
             "Processing...",
@@ -109,6 +119,11 @@ def notifications_examples() -> rx.Component:
                             "With auto-close progress",
                             on_click=state.show_progress,
                             variant="light",
+                        ),
+                        mn.button(
+                            "Progress on top",
+                            on_click=state.show_progress_top,
+                            variant="outline",
                         ),
                     ),
                 ),

@@ -11,12 +11,12 @@ from reflex_base.vars.base import Var
 import reflex
 import reflex as rx
 from appkit_mantine.date import DateInput
-from appkit_mantine.inputs_color import AlphaSlider, ColorInput, ColorPicker, HueSlider
+from appkit_mantine.inputs_color import AlphaSlider, ColorInput, ColorPicker, ColorWheel, HueSlider
 from appkit_mantine.inputs_core import Input, InputClearButton, InputDescription, InputError, InputLabel, InputPlaceholder, InputWrapper
 from appkit_mantine.inputs_misc import Chip, ChipGroup, Fieldset, FileInput, NativeSelect, TagsInput
 from appkit_mantine.inputs_number import AngleSlider, NumberInput, Rating
-from appkit_mantine.inputs_text import IMASK_VERSION, JsonInput, MaskInput, PasswordInput, PinInput, Textarea, TextInput
-__all__ = ['IMASK_VERSION', 'AlphaSlider', 'AngleSlider', 'Chip', 'ChipGroup', 'ChipNamespace', 'ColorInput', 'ColorPicker', 'DateInput', 'Fieldset', 'FileInput', 'HueSlider', 'Input', 'InputClearButton', 'InputDescription', 'InputError', 'InputLabel', 'InputNamespace', 'InputPlaceholder', 'InputWrapper', 'JsonInput', 'MaskInput', 'NativeSelect', 'NumberInput', 'PasswordInput', 'PinInput', 'Rating', 'TagsInput', 'TextInput', 'Textarea', 'alpha_slider', 'angle_slider', 'chip', 'color_input', 'color_picker', 'fieldset', 'file_input', 'form', 'hue_slider', 'input_wrapper', 'json_input', 'masked_input', 'native_select', 'number_input', 'password_input', 'pin_input', 'rating', 'tags_input', 'text_input', 'textarea']
+from appkit_mantine.inputs_text import IMASK_VERSION, JsonInput, MaskInput, PasswordInput, PhoneInput, PinInput, Textarea, TextInput
+__all__ = ['IMASK_VERSION', 'AlphaSlider', 'AngleSlider', 'Chip', 'ChipGroup', 'ChipNamespace', 'ColorInput', 'ColorPicker', 'ColorWheel', 'DateInput', 'Fieldset', 'FileInput', 'HueSlider', 'Input', 'InputClearButton', 'InputDescription', 'InputError', 'InputLabel', 'InputNamespace', 'InputPlaceholder', 'InputWrapper', 'JsonInput', 'MaskInput', 'NativeSelect', 'NumberInput', 'PasswordInput', 'PhoneInput', 'PinInput', 'Rating', 'TagsInput', 'TextInput', 'Textarea', 'alpha_slider', 'angle_slider', 'chip', 'color_input', 'color_picker', 'color_wheel', 'fieldset', 'file_input', 'form', 'hue_slider', 'input_wrapper', 'json_input', 'masked_input', 'native_select', 'number_input', 'password_input', 'phone_input', 'pin_input', 'rating', 'tags_input', 'text_input', 'textarea']
 
 class ChipNamespace(rx.ComponentNamespace):
     group = staticmethod(ChipGroup.create)
@@ -138,6 +138,7 @@ angle_slider = AngleSlider.create
 chip = ChipNamespace()
 color_input = ColorInput.create
 color_picker = ColorPicker.create
+color_wheel = ColorWheel.create
 fieldset = Fieldset.create
 file_input = FileInput.create
 hue_slider = HueSlider.create
@@ -146,6 +147,7 @@ masked_input = MaskInput.create
 native_select = NativeSelect.create
 number_input = NumberInput.create
 password_input = PasswordInput.create
+phone_input = PhoneInput.create
 pin_input = PinInput.create
 rating = Rating.create
 tags_input = TagsInput.create

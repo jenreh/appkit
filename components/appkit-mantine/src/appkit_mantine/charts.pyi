@@ -12,7 +12,7 @@ import reflex
 from typing import Any, Literal
 from appkit_mantine.base import MANTINE_VERSION, MantineComponentBase
 MANTINE_CHARTS_LIBRARY = f'@mantine/charts@{MANTINE_VERSION}'
-RECHARTS_LIBRARY = 'recharts@3.8.1'
+RECHARTS_LIBRARY = 'recharts@3.11.3'
 MantineCurveType = Literal['linear', 'natural', 'monotone', 'step', 'stepBefore', 'stepAfter', 'bumpX', 'bumpY']
 
 class MantineChartComponentBase(MantineComponentBase):

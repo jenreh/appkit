@@ -71,6 +71,16 @@ class TestPublicHandlers:
 
         assert is_public_handler(LoadingState, _handler()) is True
 
+    def test_mantine_component_state_instances_are_public(self) -> None:
+        import appkit_mantine as mn  # noqa: PLC0415
+
+        component = mn.scroll_area.stateful("content")
+        state_cls = component.State
+        handler = state_cls.event_handlers["setup_controls"].fn
+
+        assert state_cls.__module__ == "reflex.istate.dynamic"
+        assert is_public_handler(state_cls, handler) is True
+
 
 class TestAdminStates:
     def test_unmarked_state_is_not_admin_only(self) -> None:
@@ -84,3 +94,15 @@ class TestAdminStates:
 
     def test_dotted_name_is_module_and_qualname(self) -> None:
         assert dotted_name(_Plain) == f"{__name__}._Plain"
+
+    def test_dynamic_component_state_uses_its_declared_class(self) -> None:
+        dynamic = type("_Plain_n1", (_Plain,), {"__module__": "reflex.istate.dynamic"})
+
+        assert dotted_name(dynamic) == f"{__name__}._Plain"
+
+    def test_dynamic_instance_of_an_admin_component_state_is_admin_only(
+        self,
+    ) -> None:
+        dynamic = type("_Admin_n1", (_Admin,), {"__module__": "reflex.istate.dynamic"})
+
+        assert is_admin_state(dynamic) is True

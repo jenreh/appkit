@@ -17,6 +17,8 @@ import pytest
 from reflex.components.component import Component
 
 from appkit_mantine.alert_dialog import AlertDialogRoot
+from appkit_mantine.download_trigger import DownloadButton
+from appkit_mantine.emoji import EmojiPicker, EmojiPickerInput, EmojiPickerPopover
 from appkit_mantine.maps import Map
 from appkit_mantine.markdown_preview import MarkdownPreview
 from appkit_mantine.markdown_zoom import MermaidZoomScript
@@ -26,6 +28,10 @@ from appkit_mantine.tree import Tree
 
 _LOCAL_ASSET_COMPONENTS = [
     AlertDialogRoot,
+    DownloadButton,
+    EmojiPicker,
+    EmojiPickerInput,
+    EmojiPickerPopover,
     Map,
     MarkdownPreview,
     MermaidZoomScript,

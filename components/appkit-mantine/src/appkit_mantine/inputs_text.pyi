@@ -11,6 +11,7 @@ from reflex_base.vars.base import Var
 import reflex
 from collections.abc import Callable
 from typing import Any, Literal
+import reflex as rx
 from appkit_mantine.base import MantineInputComponentBase
 IMASK_VERSION: str
 
@@ -789,6 +790,151 @@ Args:
     on_key_up: Called when key is released.
     on_input: Called on input event (fires before on_change).
     on_complete: no description
+    **props: The props of the component.
+
+Returns:
+    The component."""
+        ...
+
+class PhoneInput(MantineInputComponentBase):
+
+    @classmethod
+    def create(cls, *children, default_country: Var[str] | str | None=None, preferred_countries: Var[list[str]] | list[str] | None=None, only_countries: Var[list[str]] | list[str] | None=None, exclude_countries: Var[list[str]] | list[str] | None=None, resolve_country: Any | Var[Any] | None=None, searchable: Var[bool] | bool | None=None, international: Var[bool] | bool | None=None, with_extension: Var[bool] | bool | None=None, with_country_auto_detect: Var[bool] | bool | None=None, national_prefix_behavior: Literal['auto', 'preserve', 'strip'] | Var[Literal['auto', 'preserve', 'strip']] | None=None, render_flag: Any | Var[Any] | None=None, render_country_option: Any | Var[Any] | None=None, max_dropdown_height: Var[int | str] | int | str | None=None, dropdown_opened: Var[bool] | bool | None=None, combobox_props: Var[dict] | dict | None=None, with_chevron: Var[bool] | bool | None=None, nothing_found_message: Any | Var[Any] | None=None, search_placeholder: Var[str] | str | None=None, select_country_label: Var[str] | str | None=None, get_country_label: Any | Var[Any] | None=None, label: Var[str] | str | None=None, description: Var[str] | str | None=None, error: Var[bool | str] | bool | str | None=None, success: Var[bool | str] | bool | str | None=None, required: Var[bool] | bool | None=None, with_asterisk: Var[bool] | bool | None=None, variant: Literal['default', 'filled', 'unstyled'] | Var[Literal['default', 'filled', 'unstyled']] | None=None, size: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs']] | None=None, radius: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, pointer: Var[bool] | bool | None=None, loading_position: Literal['left', 'right'] | Var[Literal['left', 'right']] | None=None, clear_section_mode: Literal['both', 'clear', 'rightSection'] | Var[Literal['both', 'clear', 'rightSection']] | None=None, value: Var[float | int | list | str | None] | float | int | list | str | None=None, default_value: Var[float | int | list | str | None] | float | int | list | str | None=None, placeholder: Var[str] | str | None=None, disabled: Var[bool] | bool | None=None, read_only: Var[bool] | bool | None=None, loading: Var[bool] | bool | None=None, name: Var[str] | str | None=None, aria_label: Var[str] | str | None=None, maxlength: Var[int | str] | int | str | None=None, minlength: Var[int | str] | int | str | None=None, autocapitalize: Var[str] | str | None=None, autocomplete: Var[str] | str | None=None, type: Var[str] | str | None=None, pattern: Var[str] | str | None=None, input_mode: Var[str] | str | None=None, left_section: Any | Var[Any] | None=None, right_section: Any | Var[Any] | None=None, left_section_width: Var[int | str] | int | str | None=None, right_section_width: Var[int | str] | int | str | None=None, left_section_pointer_events: Var[str] | str | None=None, right_section_pointer_events: Var[str] | str | None=None, w: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, h: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, miw: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, maw: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, mih: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, mah: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, m: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, my: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, mx: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, mt: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, mb: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, ml: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, mr: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, p: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, py: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, px: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, pt: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, pb: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, pl: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, pr: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, display: Literal['block', 'flex', 'grid', 'inline', 'inline-block', 'inline-flex', 'none'] | Var[Literal['block', 'flex', 'grid', 'inline', 'inline-block', 'inline-flex', 'none']] | None=None, pos: Literal['absolute', 'fixed', 'relative', 'static', 'sticky'] | Var[Literal['absolute', 'fixed', 'relative', 'static', 'sticky']] | None=None, top: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, left: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, bottom: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, right: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, inset: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, bg: Var[str] | str | None=None, c: Var[str] | str | None=None, opacity: Var[int | str] | int | str | None=None, ff: Var[str] | str | None=None, fz: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, fw: Var[int | str] | int | str | None=None, lts: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, ta: Literal['center', 'justify', 'left', 'right'] | Var[Literal['center', 'justify', 'left', 'right']] | None=None, lh: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, fs: Literal['italic', 'normal'] | Var[Literal['italic', 'normal']] | None=None, tt: Literal['capitalize', 'lowercase', 'none', 'uppercase'] | Var[Literal['capitalize', 'lowercase', 'none', 'uppercase']] | None=None, td: Var[str] | str | None=None, bd: Var[str] | str | None=None, bgsz: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs'] | int | str] | int | str | None=None, bgp: Var[str] | str | None=None, bgr: Literal['no-repeat', 'repeat', 'repeat-x', 'repeat-y', 'round', 'space'] | Var[Literal['no-repeat', 'repeat', 'repeat-x', 'repeat-y', 'round', 'space']] | None=None, bga: Literal['fixed', 'local', 'scroll'] | Var[Literal['fixed', 'local', 'scroll']] | None=None, flex: Var[int | str] | int | str | None=None, hidden_from: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs']] | None=None, visible_from: Literal['lg', 'md', 'sm', 'xl', 'xs'] | Var[Literal['lg', 'md', 'sm', 'xl', 'xs']] | None=None, light_hidden: Var[bool] | bool | None=None, dark_hidden: Var[bool] | bool | None=None, style: Sequence[Mapping[str, Any]] | Mapping[str, Any] | Var[Mapping[str, Any]] | Breakpoints | None=None, key: Any | None=None, id: Any | None=None, ref: Var | None=None, class_name: Any | None=None, custom_attrs: dict[str, Any | Var] | None=None, on_blur: Optional[EventType[()] | EventType[str]]=None, on_change: Optional[EventType[Any]]=None, on_click: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_context_menu: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_country_change: Optional[EventType[Any]]=None, on_double_click: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_dropdown_close: Optional[EventType[()]]=None, on_dropdown_open: Optional[EventType[()]]=None, on_focus: Optional[EventType[()] | EventType[str]]=None, on_input: Optional[EventType[()] | EventType[str]]=None, on_key_down: Optional[EventType[()] | EventType[str] | EventType[str, KeyInputInfo]]=None, on_key_up: Optional[EventType[()] | EventType[str] | EventType[str, KeyInputInfo]]=None, on_mount: Optional[EventType[()]]=None, on_mouse_down: Optional[EventType[()]]=None, on_mouse_enter: Optional[EventType[()]]=None, on_mouse_leave: Optional[EventType[()]]=None, on_mouse_move: Optional[EventType[()]]=None, on_mouse_out: Optional[EventType[()]]=None, on_mouse_over: Optional[EventType[()]]=None, on_mouse_up: Optional[EventType[()]]=None, on_scroll: Optional[EventType[()]]=None, on_scroll_end: Optional[EventType[()]]=None, on_unmount: Optional[EventType[()]]=None, **props) -> 'PhoneInput':
+        """Create the component.
+
+Args:
+    *children: The children of the component.
+    default_country: no description
+    preferred_countries: ISO2 codes listed first in the country dropdown.
+    only_countries: no description
+    exclude_countries: no description
+    resolve_country: JS function ``(rawValue, countries) => iso2`` choosing the country for shared dial codes.
+    searchable: Show a search field in the country dropdown.
+    international: Display the value in international format.
+    with_extension: Allow an extension after ``x``, e.g. ``+12025551234x1234``.
+    with_country_auto_detect: Switch the country from the typed dial code.
+    national_prefix_behavior: no description
+    render_flag: JS function ``(country) => ReactNode`` rendering the flag.
+    render_country_option: no description
+    max_dropdown_height: no description
+    dropdown_opened: no description
+    combobox_props: no description
+    with_chevron: no description
+    nothing_found_message: no description
+    search_placeholder: no description
+    select_country_label: no description
+    get_country_label: no description
+    label: Label text displayed above the input.
+    description: Description text displayed below the label.
+    error: Error state (boolean) or error message (string) displayed below input.
+    success: Success state (boolean) or success message (string) displayed below input.  Added in Mantine 9.4 — renders a green border and optional success message.
+    required: If true, adds asterisk to label and sets aria-required.
+    with_asterisk: If true, adds asterisk to label without setting required attribute.
+    variant: Input visual variant: default (bordered), filled (background), unstyled (no styles).
+    size: Input size affecting height, padding, and font size.
+    radius: Border radius size.
+    pointer: Changes cursor to pointer
+    loading_position: Position of the loader, either 'left' or 'right' (default 'right').
+    clear_section_mode: Determines how clear button and rightSection are rendered (Mantine 9+).
+    value: Current input value (controlled component).
+    default_value: Default input value (uncontrolled component).
+    placeholder: Placeholder text when input is empty.
+    disabled: If true, input is disabled and cannot be edited.
+    read_only: If true, input is read-only (can be focused but not edited).
+    loading: If true, shows loading state (e.g., spinner) and disables input.
+    name: HTML name attribute for form submission.
+    aria_label: Accessibility label for screen readers.
+    maxlength: Maximum number of characters allowed.
+    minlength: Minimum number of characters required.
+    autocapitalize: HTML autocapitalize attribute (none, sentences, words, characters).
+    autocomplete: HTML autocomplete attribute (e.g., 'off', 'email', 'current-password').
+    type: HTML input type (text, email, tel, url, password, etc.).
+    pattern: HTML5 pattern validation regex.
+    input_mode: Input mode for mobile keyboards (text, numeric, decimal, tel, email, url).
+    left_section: Content displayed on the left side of input (icons, text, etc.).
+    right_section: Content displayed on the right side of input (icons, buttons, etc.).
+    left_section_width: Width of the left section (px or rem).
+    right_section_width: Width of the right section (px or rem).
+    left_section_pointer_events: CSS pointer-events for left section (none, auto, all).
+    right_section_pointer_events: CSS pointer-events for right section (none, auto, all).
+    w: Width and Height
+    h: no description
+    miw: no description
+    maw: no description
+    mih: no description
+    mah: no description
+    m: Margins
+    my: no description
+    mx: no description
+    mt: no description
+    mb: no description
+    ml: no description
+    mr: no description
+    p: Paddings
+    py: no description
+    px: no description
+    pt: no description
+    pb: no description
+    pl: no description
+    pr: no description
+    display: Display and Position
+    pos: no description
+    top: no description
+    left: no description
+    bottom: no description
+    right: no description
+    inset: no description
+    bg: Background and Color
+    c: no description
+    opacity: no description
+    ff: Typography
+    fz: no description
+    fw: no description
+    lts: no description
+    ta: no description
+    lh: no description
+    fs: no description
+    tt: no description
+    td: no description
+    bd: Border
+    bgsz: Background (Extended)
+    bgp: no description
+    bgr: no description
+    bga: no description
+    flex: Other
+    hidden_from: no description
+    visible_from: no description
+    light_hidden: no description
+    dark_hidden: no description
+    style: The style of the component.
+    key: A unique key for the component.
+    id: The id for the component.
+    ref: The Var to pass as the ref to the component.
+    class_name: The class name for the component.
+    custom_attrs: Attributes passed directly to the component.
+    on_focus: Called when input receives focus.
+    on_blur: Called when input loses focus.
+    on_click: Fired when the user clicks on an element. For example, it's called when the user clicks on a button.
+    on_context_menu: Fired when the user right-clicks on an element.
+    on_double_click: Fired when the user double-clicks on an element.
+    on_mouse_down: Fired when the user presses a mouse button on an element.
+    on_mouse_enter: Fired when the mouse pointer enters the element.
+    on_mouse_leave: Fired when the mouse pointer leaves the element.
+    on_mouse_move: Fired when the mouse pointer moves over the element.
+    on_mouse_out: Fired when the mouse pointer moves out of the element.
+    on_mouse_over: Fired when the mouse pointer moves onto the element.
+    on_mouse_up: Fired when the user releases a mouse button on an element.
+    on_scroll: Fired when the user scrolls the element.
+    on_scroll_end: Fired when scrolling ends on the element.
+    on_mount: Fired when the component is mounted to the page.
+    on_unmount: Fired when the component is removed from the page. Only called during navigation, not on page refresh.
+    on_change: Called when input value changes (receives event with event.target.value).
+    on_key_down: Called when key is pressed down.
+    on_key_up: Called when key is released.
+    on_input: Called on input event (fires before on_change).
+    on_country_change: Called with ``{name, iso2, dialCode, format, ...}``.
+    on_dropdown_open: no description
+    on_dropdown_close: no description
     **props: The props of the component.
 
 Returns:

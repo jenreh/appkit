@@ -19,7 +19,7 @@ from appkit_mantine.base import (
 
 # Constants
 DATE_LIBRARY = f"@mantine/dates@{MANTINE_VERSION}"
-DATE_LIB_DEPENDENCIES = ["dayjs@1.11.19"]
+DATE_LIB_DEPENDENCIES = ["dayjs@1.11.23"]
 
 # Types
 ConfigType = Literal["default", "month", "year"]
@@ -517,6 +517,155 @@ class InlineDateTimePicker(MantineDateComponentBase):
     on_submit: EventHandler[rx.event.no_args_event_spec] = None
 
 
+class MaskedDateInput(MantineInputComponentBase):
+    """Mantine MaskedDateInput — separate masked day/month/year fields
+    (Mantine 9.8).
+
+    Optional time fields (``with_time``) and a calendar dropdown
+    (``with_dropdown``). The value is ``YYYY-MM-DD`` or
+    ``YYYY-MM-DD HH:mm:ss``.
+
+    https://mantine.dev/dates/masked-date-input/
+    """
+
+    library = DATE_LIBRARY
+    lib_dependencies = DATE_LIB_DEPENDENCIES
+    tag = "MaskedDateInput"
+
+    def _get_custom_code(self) -> str:
+        return "import '@mantine/dates/styles.css';"
+
+    value: Var[str | None] = None
+    default_value: Var[str | None] = None
+    fields_order: Var[list[Literal["day", "month", "year"]]] = None
+    """Order of the date fields, e.g. ``["day", "month", "year"]``."""
+
+    date_separator: Var[str] = None
+    time_separator: Var[str] = None
+    with_time: Var[bool] = None
+    with_seconds: Var[bool] = None
+    format: Var[Literal["24h", "12h"]] = None
+    am_pm_labels: Var[dict[str, str]] = None
+    hours_step: Var[int] = None
+    minutes_step: Var[int] = None
+    seconds_step: Var[int] = None
+    with_dropdown: Var[bool] = None
+    """Show a calendar dropdown next to the fields."""
+
+    popover_props: Var[dict[str, Any]] = None
+    clearable: Var[bool] = None
+    allow_deselect: Var[bool] = None
+    locale: Var[str] = None
+    min_date: Var[str | Any] = None
+    max_date: Var[str | Any] = None
+    first_day_of_week: Var[int] = None
+    weekend_days: Var[list[int]] = None
+    day_placeholder: Var[str] = None
+    month_placeholder: Var[str] = None
+    year_placeholder: Var[str] = None
+    hours_placeholder: Var[str] = None
+    minutes_placeholder: Var[str] = None
+    seconds_placeholder: Var[str] = None
+    day_input_label: Var[str] = None
+    month_input_label: Var[str] = None
+    year_input_label: Var[str] = None
+    paste_split: Var[Any] = None
+    """JS function parsing pasted text into ``{day, month, year, ...}``."""
+
+    on_change: EventHandler[_date_handler] = None
+    """Called with the date string (``""`` when cleared)."""
+
+
+class _PeriodPickerBase(MantineDateComponentBase):
+    """Props shared by QuarterPicker and WeekPicker."""
+
+    type: Var[DatePickerType] = None
+    """Picker type: default, multiple, range."""
+
+    value: Var[list[str] | str | Any] = None
+    default_value: Var[list[str] | str | Any] = None
+    presets: Var[list[dict[str, Any]]] = None
+    """Presets: ``[{"value": ..., "label": ...}]``."""
+
+    number_of_columns: Var[int] = None
+    size: Var[str] = None
+    with_native_level_select: Var[bool] = None
+    allow_single_date_in_range: Var[bool] = None
+
+    on_change: EventHandler[_date_handler] = None
+
+
+class QuarterPicker(_PeriodPickerBase):
+    """Mantine QuarterPicker — inline quarter picker (Mantine 9.8).
+
+    The value is the first day of the quarter (``YYYY-MM-DD``).
+    """
+
+    tag = "QuarterPicker"
+
+    level: Var[Literal["year", "decade"]] = None
+    default_level: Var[Literal["year", "decade"]] = None
+    max_level: Var[Literal["year", "decade"]] = None
+    quarters_list_format: Var[Any] = None
+    on_level_change: EventHandler[lambda level: [level]] = None
+
+
+class WeekPicker(_PeriodPickerBase):
+    """Mantine WeekPicker — inline week picker (Mantine 9.8).
+
+    Clicking any day selects its whole week. The value is the first day of
+    the week (per ``first_day_of_week``) as ``YYYY-MM-DD``.
+    """
+
+    tag = "WeekPicker"
+
+    first_day_of_week: Var[int] = None
+    weekend_days: Var[list[int]] = None
+    hide_outside_dates: Var[bool] = None
+    highlight_today: Var[bool] = None
+    level: Var[Literal["month", "year", "decade"]] = None
+    default_level: Var[Literal["month", "year", "decade"]] = None
+    max_level: Var[Literal["month", "year", "decade"]] = None
+    on_level_change: EventHandler[lambda level: [level]] = None
+
+
+class _PeriodPickerInputBase(MantineDateInputBase):
+    """Props shared by QuarterPickerInput and WeekPickerInput."""
+
+    type: Var[DatePickerType] = None
+    value: Var[list[str] | str | Any] = None
+    default_value: Var[list[str] | str | Any] = None
+    presets: Var[list[dict[str, Any]]] = None
+    number_of_columns: Var[int] = None
+    with_native_level_select: Var[bool] = None
+    allow_single_date_in_range: Var[bool] = None
+    sort_dates: Var[bool] = None
+    label_separator: Var[str] = None
+    close_on_change: Var[bool] = None
+
+    on_change: EventHandler[_date_handler] = None
+    on_date_change: EventHandler[lambda date: [date]] = None
+
+
+class QuarterPickerInput(_PeriodPickerInputBase):
+    """Mantine QuarterPickerInput — input with a quarter dropdown (Mantine 9.8)."""
+
+    tag = "QuarterPickerInput"
+
+    quarters_list_format: Var[Any] = None
+
+
+class WeekPickerInput(_PeriodPickerInputBase):
+    """Mantine WeekPickerInput — input with a week dropdown (Mantine 9.8)."""
+
+    tag = "WeekPickerInput"
+
+    first_day_of_week: Var[int] = None
+    weekend_days: Var[list[int]] = None
+    hide_outside_dates: Var[bool] = None
+    highlight_today: Var[bool] = None
+
+
 # Convenience functions
 calendar = Calendar.create
 date_input = DateInput.create
@@ -533,3 +682,8 @@ time_value = TimeValue.create
 year_picker = YearPicker.create
 year_picker_input = YearPickerInput.create
 inline_date_time_picker = InlineDateTimePicker.create
+masked_date_input = MaskedDateInput.create
+quarter_picker = QuarterPicker.create
+quarter_picker_input = QuarterPickerInput.create
+week_picker = WeekPicker.create
+week_picker_input = WeekPickerInput.create

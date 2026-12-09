@@ -1,4 +1,4 @@
-"""Mantine 9.7.3 props and events that previously needed ``custom_attrs``.
+"""Mantine 9.9.0 props and events that previously needed ``custom_attrs``.
 
 Reflex 0.10 turns undeclared keyword props into CSS, so every prop here must
 reach the JSX under its camelCase name and never end up in ``css``.

@@ -37,6 +37,7 @@ mn.menu(
 | `close_on_item_click` | `bool` | `True` | Close menu when any item is clicked |
 | `close_on_escape` | `bool` | `True` | Close when Escape is pressed |
 | `close_on_click_outside` | `bool` | `True` | Close when clicking outside |
+| `click_outside_capture` | `bool` | `False` | Listen for outside clicks in the capture phase |
 | `position` | `str` | `"bottom"` | Dropdown position relative to target |
 | `width` | `int \| str` | `"target"` | Dropdown width; `"target"` matches trigger width |
 | `with_arrow` | `bool` | `False` | Show arrow pointing to target |

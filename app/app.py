@@ -72,6 +72,7 @@ from app.pages.examples.data_display_examples import (
 )
 from app.pages.examples.data_list_examples import data_list_examples  # noqa: F401
 from app.pages.examples.date_examples import date_examples_page  # noqa: F401
+from app.pages.examples.effects_examples import effects_examples  # noqa: F401
 from app.pages.examples.empty_state_examples import empty_state_examples  # noqa: F401
 from app.pages.examples.extensions_examples import extensions_examples  # noqa: F401
 from app.pages.examples.feedback_examples import feedback_examples  # noqa: F401

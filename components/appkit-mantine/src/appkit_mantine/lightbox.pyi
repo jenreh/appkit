@@ -14,8 +14,8 @@ from typing import Any
 import reflex as rx
 from appkit_mantine.base import MANTINE_VERSION, MantineLayoutComponentBase
 LIGHTBOX_LIBRARY = f'@mantine/lightbox@{MANTINE_VERSION}'
-EMBLA_CAROUSEL_LIBRARY = 'embla-carousel@^8.5.2'
-EMBLA_CAROUSEL_REACT_LIBRARY = 'embla-carousel-react@^8.5.2'
+EMBLA_CAROUSEL_LIBRARY = 'embla-carousel@^8.6.0'
+EMBLA_CAROUSEL_REACT_LIBRARY = 'embla-carousel-react@^8.6.0'
 _GLOBAL = 'window.mantineLightbox'
 
 class MantineLightboxBase(MantineLayoutComponentBase):
