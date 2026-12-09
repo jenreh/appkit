@@ -1,6 +1,6 @@
 [project]
 name = "appkit-copilotkit"
-version = "0.1.0"
+version = "0.2.0"
 description = "CopilotKit v2 React UI as Reflex components, with a Python AG-UI runtime"
 readme = "README.md"
 authors = [{ name = "Jens Rehpöhler" }]
@@ -61,7 +61,7 @@ show_missing = true
 packages = ["src/appkit_copilotkit"]
 
 [tool.bumpversion]
-current_version = "0.1.0"
+current_version = "0.2.0"
 commit = false
 tag = false
 allow_dirty = true
