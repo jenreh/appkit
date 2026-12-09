@@ -145,7 +145,7 @@ Args:
     on_key_down: Called when key is pressed down.
     on_key_up: Called when key is released.
     on_input: Called on input event (fires before on_change).
-    on_selection_change: no description
+    on_selection_change: Called with ``{start, end}`` of the caret selection.
     **props: The props of the component.
 
 Returns:
@@ -334,7 +334,7 @@ Args:
     on_key_down: Called when key is pressed down.
     on_key_up: Called when key is released.
     on_input: Called on input event (fires before on_change).
-    on_selection_change: no description
+    on_selection_change: Called with ``{start, end}`` of the caret selection.
     **props: The props of the component.
 
 Returns:
