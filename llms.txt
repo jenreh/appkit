@@ -1,113 +1,129 @@
 # AppKit
 
-> A production-ready Reflex application and component workspace packaging Mantine UI wrappers, AI assistant tooling, enterprise authentication, and supporting infrastructure.
+> A production-ready Reflex application framework and uv workspace packaging Mantine 9 UI wrappers, enterprise authentication, AI assistant and CopilotKit agent tooling, image generation, and shared infrastructure. Python 3.14, Reflex 0.11, Mantine 9.9.
 
-AppKit is a modular workspace-based project designed to accelerate development of robust web applications. The project emphasizes clean architecture, inheritance-based design patterns, and production-ready examples.
+AppKit is both a runnable application and a set of reusable packages published to PyPI. You can run the full app locally or depend on individual packages such as `appkit-mantine` in another Reflex project. MCP servers live in the separate [appkit-mcp-servers](https://github.com/jenreh/appkit-mcp-servers) project.
 
 ## Documentation
 
-- [Project Overview](README.md): Primary project documentation, features, installation, and roadmap
-- [Agent Guide](AGENTS.md): Comprehensive architecture snapshot, setup instructions, and development workflow for AI agents
-- [Copilot Instructions](.github/copilot-instructions.md): Main instructions for Copilot, including golden rules and coding standards
+- [Project Overview](README.md): Features, packages, getting started, configuration, task commands, and project layout
+- [Agent Guide](AGENTS.md): Golden rules, development workflow, coding standards, and Reflex conventions for AI agents
+- [Claude Guide](CLAUDE.md): Same rules as the agent guide, loaded by Claude Code
+- [Test Guide](README_TEST_GUIDE.md): Test philosophy, isolation, async testing, and fixtures
+- [Screenshots](docs/SCREENSHOTS.md): Full-size screenshots of the app
 
-## Components
+## Packages
 
-- [Mantine UI](components/appkit-mantine/README.md): Core Mantine UI component wrappers for Reflex
-- [Commons](components/appkit-commons/README.md): Shared configuration, logging, and database utilities
-- [User Management](components/appkit-user/README.md): Authentication (OAuth), RBAC, and user administration
-- [AI Assistant](components/appkit-assistant/README.md): LLM processor integration and MCP server management
-- [Image Creator](components/appkit-imagecreator/README.md): Multi-provider image generation workflows
-- [UI Shared](components/appkit-ui/README.md): Reusable layout components and UI patterns
+- [Mantine UI](components/appkit-mantine/README.md): Typed Reflex wrappers for Mantine 9 components (inputs, layout, overlays, charts, schedule, maps, rich text editor)
+- [Commons](components/appkit-commons/README.md): Configuration, service registry, database entities, repositories, encryption, middleware, and scheduler
+- [User Management](components/appkit-user/README.md): OAuth login, sessions, RBAC, profile pages, password reset, and user admin
+- [AI Assistant](components/appkit-assistant/README.md): Assistant UI and services with model registry, MCP integration, and file cleanup
+- [CopilotKit](components/appkit-copilotkit/README.md): CopilotKit v2 React UI as Reflex components with a Python AG-UI runtime for pydantic-ai agents
+- [Image Creator](components/appkit-imagecreator/README.md): Multi-provider image generation, galleries, and generator registry
+- [UI Shared](components/appkit-ui/README.md): Shared layouts, page templates, and navigation helpers
 
-## Developer Guidelines
+## Agent Skills
 
-- [Python Guidelines](.github/instructions/python.instructions.md): Python development standards and best practices
-- [CI/CD Best Practices](.github/instructions/github-actions-ci-cd-best-practices.instructions.md): GitHub Actions workflow structure and security
-- [Terraform Guidelines](.github/instructions/terraform.instructions.md): Terraform coding conventions
-- [Azure Terraform](.github/instructions/terraform-azure.instructions.md): Specific guidelines for Azure resources via Terraform
+Shipped skills that describe the package APIs, which are not in model training data.
+
+- [appkit-mantine-reference](skills/appkit-mantine-reference/SKILL.md): Full `mn.*` component API, with per-area references in [references/](skills/appkit-mantine-reference/references/)
+- [appkit-copilotkit](skills/appkit-copilotkit/SKILL.md): Building, wiring, and testing agent chats with `appkit_copilotkit`
+- [appkit-commons](skills/appkit-commons/SKILL.md): Configuration, service registry, repositories, scheduler, middleware, and path prefixes
+- [appkit-user](skills/appkit-user/SKILL.md): Session guard, OAuth providers, authenticated pages, role gates, and login page factories
 
 ## Configuration
 
-- [Task Definitions](Taskfile.dist.yml): Definitive source of build, run, and utility commands (replaces Makefile)
-- [Project Config](pyproject.toml): Workspace definition, dependencies, and tool settings (ruff, etc.)
-- [Reflex Config](rxconfig.py): App structure, styling plugins, and service connectivity
-- [Alembic Config](alembic.ini): Database migration settings
-- [Environment Config](configuration/config.yaml): Base configuration structure
+- [Task Definitions](Taskfile.dist.yml): Build, run, test, lint, migration, and Docker commands (use `task`, not `make`)
+- [Project Config](pyproject.toml): uv workspace, dependencies, and settings for ruff, ty, pytest, and coverage
+- [Reflex Config](rxconfig.py): Ports, frontend path, and database URL from the YAML configuration
+- [App Configuration](configuration/config.yaml): Base YAML profile; `config.local.yaml`, `config.prod.yaml`, and `config.docker_test.yaml` override it
+- [Alembic Config](alembic.ini): Database migration settings (migrations are written by hand, never autogenerated)
+- [Dockerfile](Dockerfile) and [Compose](docker-compose.yml): Production image and local container runtime
+
+## Application
+
+- [App Entry](app/app.py): App startup, page registration, backend routes, and registries
+- [Assistant Page](app/pages/assistant/assistant.py): AI assistant interface
+- [Assistant Admin](app/pages/assistant/admin_assistant.py): Model, MCP server, and prompt administration
+- [Image Creator Page](app/pages/image_creator.py): Image generation and gallery
+- [User Pages](app/pages/users.py): User administration
+- [Profile Page](app/pages/profile.py): User profile
+- [CopilotKit Demo Agents](app/copilotkit_demo.py): Scripted pydantic-ai agents that run without an API key; see also `copilotkit_dashboard_demo.py`, `copilotkit_genui_demo.py`, and `copilotkit_route_demo.py`
 
 ## Examples
 
-- [App Entry](app/app.py): Main application entry point showing page registration
-- [Assistant Page](app/pages/assistant/assistant.py): Implementation of the AI assistant interface
-- [User Pages](app/pages/users.py): User management and profile implementation
+- [Inputs](app/pages/examples/input_examples.py): Text, select, number, and other input components
+- [Advanced Inputs](app/pages/examples/inputs_advanced_examples.py): Color, rating, pin, and chip inputs
+- [Combobox](app/pages/examples/combobox_examples.py): Custom combobox patterns
+- [Dates](app/pages/examples/date_examples.py): Date and time pickers
+- [Buttons](app/pages/examples/button_examples.py): Button and ActionIcon sizes, variants, and loading states
+- [Rich Text Editor](app/pages/examples/tiptap_examples.py): Tiptap editor with toolbars and multiple editors
+- [Markdown Preview](app/pages/examples/markdown_preview_examples.py): Markdown rendering with Mermaid and code blocks
+- [Layout](app/pages/examples/layout_examples.py): Layout components
+- [Splitter](app/pages/examples/splitter_examples.py): Resizable panes
+- [Scroll Area](app/pages/examples/scroll_area_examples.py): Custom scroll areas
+- [Auto Scroll](app/pages/examples/auto_scroll_examples.py): Automatic scrolling with controls
+- [Navigation](app/pages/examples/navigation_examples.py): Navigation components
+- [Nav Link](app/pages/examples/nav_link_examples.py): NavLink patterns
+- [Navigation Progress](app/pages/examples/nprogress_examples.py): Page loading progress bar
+- [Menu](app/pages/examples/menu_examples.py): Menu component
+- [Toolbar](app/pages/examples/toolbar_examples.py): Toggle and Toolbar
+- [Action Bar](app/pages/examples/action_bar_examples.py): ActionBar
+- [Modal](app/pages/examples/modal_examples.py): Dialog and modal patterns
+- [Alert Dialog](app/pages/examples/alert_dialog_examples.py): AlertDialog compound API
+- [Overlays](app/pages/examples/overlay_examples.py): Popover, HoverCard, Dialog, and LoadingOverlay
+- [Tour](app/pages/examples/tour_examples.py): Guided tours
+- [Lightbox](app/pages/examples/lightbox_examples.py): Image lightbox
+- [Feedback](app/pages/examples/feedback_examples.py): Alerts, loaders, progress, and skeletons
+- [Notifications](app/pages/examples/notifications_examples.py): Notification system
+- [Empty State](app/pages/examples/empty_state_examples.py): EmptyState component
+- [Data Display](app/pages/examples/data_display_examples.py): Data display components
+- [Data List](app/pages/examples/data_list_examples.py): DataList component
+- [Table](app/pages/examples/table_examples.py): Data tables and interactions
+- [Number Formatter](app/pages/examples/number_formatter_examples.py): Number formatting
+- [Typography](app/pages/examples/typography_examples.py): Blockquote, Highlight, and Mark
+- [Charts](app/pages/examples/charts_examples.py): Mantine charts
+- [Schedule](app/pages/examples/schedule_examples.py): Day, week, month, and year views
+- [Resources Schedule](app/pages/examples/resources_schedule_examples.py): Resource schedule and agenda
+- [Map](app/pages/examples/map_examples.py): MapLibre map components
+- [Extensions](app/pages/examples/extensions_examples.py): Carousel and Dropzone
+- [Effects](app/pages/examples/effects_examples.py): CompareSlider, Tilt, DownloadTrigger, and Diff
+- [Theme](app/pages/examples/theme_examples.py): Per-page theming
+- [Page Templates](app/pages/examples/page_template_examples.py): `authenticated_page` with custom layout templates
+- [CopilotKit](app/pages/examples/copilotkit_examples.py): Agent chat page with four tabs, one agent each
+- [CopilotKit Generative UI](app/pages/examples/copilotkit_genui_examples.py): Agent that designs `mn.*` cards on the fly
+- [CopilotKit Dashboard](app/pages/examples/copilotkit_dashboard_examples.py): Sales dashboard driven by agent tools
+- [CopilotKit Route Planner](app/pages/examples/copilotkit_route_examples.py): Trip planning on a map
 
-- [Auto Scroll Examples](app/pages/examples/auto_scroll_examples.py): Automatic scrolling behavior patterns
-- [Autocomplete Examples](app/pages/examples/autocomplete_examples.py): Auto-completing input with suggestions
-- [Button Examples](app/pages/examples/button_examples.py): Button component usage with sizes, variants, loading states, and full-width demonstrations
-- [Input Examples](app/pages/examples/input_examples.py): Text input patterns including basic, disabled, required, left/right sections
-- [JSON Input Examples](app/pages/examples/json_input_examples.py): JSON editor with validation and formatting
-- [Markdown Preview Examples](app/pages/examples/markdown_preview_examples.py): Usage of Markdown rendering component
-- [Modal Examples](app/pages/examples/modal_examples.py): Dialog and modal window patterns
-- [MultiSelect Examples](app/pages/examples/multi_select_examples.py): Multi-value selection with grouping and search
-- [Nav Link Examples](app/pages/examples/nav_link_examples.py): Navigation link patterns
-- [Navigation Progress Examples](app/pages/examples/nprogress_examples.py): Page loading progress bar with start/stop control
-- [Number Formatter Examples](app/pages/examples/number_formatter_examples.py): Number formatting patterns
-- [Number Input Examples](app/pages/examples/number_examples.py): Numeric input with min/max, decimal scaling, and formatting
-- [Rich Select Examples](app/pages/examples/rich_select_examples.py): Advanced select component usage
-- [Rich Text Editor Examples](app/pages/examples/tiptap_examples.py): Full-featured rich text editor with toolbars and formatting controls
-- [Scroll Area Examples](app/pages/examples/scroll_area_examples.py): Custom scroll area implementation
-- [Select Examples](app/pages/examples/select_examples.py): Dropdown selection with data binding and event handling
-- [Table Examples](app/pages/examples/table_examples.py): Data table display and interactions
-- [Tags Input Examples](app/pages/examples/tags_input_examples.py): Input for managing lists of tags
-- [Textarea Examples](app/pages/examples/textarea_examples.py): Multi-line text input with resize, character count, and validation
+## Testing & Quality
 
-## Testing & Quality Assurance
+- [Test Configuration](pyproject.toml): `[tool.pytest.ini_options]` lists the test paths of each package; async tests run in auto mode
+- [Coverage](pyproject.toml): `[tool.coverage.report]` fails below 80%
+- [Linting](pyproject.toml): `[tool.ruff]` for lint and format, `[tool.ty]` for type checks
+- [App Tests](tests/app/): Tests for the CopilotKit demo agents, route planner, and sales dashboard
 
-- [Test Configuration](pyproject.toml#tool.pytest.ini_options): Pytest settings, cache directory, test paths
-- [Ruff Configuration](pyproject.toml#tool.ruff): Code linting and formatting with isort integration
-- [MyPy Configuration](pyproject.toml#tool.mypy): Type checking configuration for Python 3.13
-- [Coverage Configuration](pyproject.toml#tool.coverage.run): Test coverage settings with 80% minimum threshold
+## CI/CD
 
-## GitHub Actions CI/CD
-
-- [CI/CD Workflows](.github/workflows/): GitHub Actions for testing, linting, type checking, and deployment
-- [Best Practices](.github/instructions/github-actions-ci-cd-best-practices.instructions.md): Comprehensive guide for robust and secure CI/CD pipelines
-
-## Instructions & Guidelines
-
-- [Python Instructions](.github/instructions/python.instructions.md): Python development guidelines and best practices for appkit
-- [Terraform Instructions](.github/instructions/terraform.instructions.md): Terraform conventions and guidelines
-- [Terraform Azure Instructions](.github/instructions/terraform-azure.instructions.md): Azure-specific Terraform best practices
+- [CI](.github/workflows/00_ci.yml): Ruff lint, format check, and pytest
+- [Security Checks](.github/workflows/00_security_checks.yml): Secret scanning with Betterleaks and `uv audit` of uv.lock
+- [Docker Image](.github/workflows/01_build_and_publish_docker_image.yml): Build and publish the container image
+- [PyPI Publish](.github/workflows/02_publish_to_pypi.yml): Publish workspace packages to PyPI
+- [Dependabot](.github/dependabot.yml): Dependency update configuration
 
 ## Project Structure
 
-**Workspace Components:**
-- `components/appkit-mantine/` - Mantine UI component wrappers with inheritance-based architecture
-- `components/appkit-commons/` - Shared configuration, database, utilities, and registry
-- `components/appkit-user/` - Authentication, user management, OAuth integration
-- `components/appkit-assistant/` - AI assistant with LLM processors and MCP server support
-- `components/appkit-imagecreator/` - Image generation with state management
-- `components/appkit-ui/` - Reusable UI components and patterns
-
-**Application:**
-- `app/` - Demo application showcasing all components with example pages and state management
-- `app/components/` - Application-level UI components (navbar, navigation)
-- `app/pages/` - Example pages demonstrating each component type
-- `app/pages/assitant/` - Assistant integration pages
-- `app/pages/examples/` - Comprehensive examples for all input components
-
-**Infrastructure:**
-- `alembic/` - Database migrations and version control
-- `configuration/` - Environment-specific configuration files (YAML-based)
-- `assets/` - CSS, JavaScript, icons, and static files
-- `.github/` - GitHub configuration, workflows, instructions, and prompts
+- `app/` - Demo application, pages, navbar, and CopilotKit demo agents
+- `app/pages/examples/` - Example pages for every component area
+- `components/` - uv workspace packages, each with its own `src/` and `tests/`
+- `skills/` - Agent skills shipped with the packages
+- `configuration/` - YAML profiles and logging configuration
+- `alembic/` - Database migrations
+- `assets/` - CSS, JavaScript, icons, email templates, and image styles
+- `scripts/make_pyi.py` - Generates `.pyi` stubs for the Reflex component packages
+- `tests/` - Root-level tests for the demo app
 
 ## Optional
 
-- [Architecture Deep Dive](components/appkit-mantine/README.md#project-architecture): Component architecture, integration patterns, event transformations
-- [State Management Guide](app/pages/examples/tiptap_examples.py): Advanced state patterns with multiple editors and content management
-- [Custom CSS Integration](components/appkit-mantine/README.md#critical-integration-patterns): Custom CSS and JavaScript injection patterns
-- [Form Validation Patterns](components/appkit-user/src/appkit_user/user_management/pages.py): Password rules, validation helpers, async validation
-- [MCP Server Integration](components/appkit-assistant/README.md): Model Context Protocol server management and integration
-- [Alembic Migrations](alembic/versions/): Database schema evolution with multiple migration versions
-- [Prompt Templates](.github/prompts/): Reusable prompt templates for common development tasks
-- [Chat Modes Configuration](.github/chatmodes/): AI assistant chat mode configurations and integrations
+- [Prompt Templates](.github/prompts/): Reusable prompts for refining ideas, cleanup, and creating AGENTS.md
+- [Alembic Migrations](alembic/versions/): Database schema history
+- [Form Validation Patterns](components/appkit-user/src/appkit_user/user_management/pages.py): Password rules and validation helpers

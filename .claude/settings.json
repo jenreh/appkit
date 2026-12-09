@@ -1,4 +1,7 @@
 {
+  "env": {
+    "PLAYWRIGHT_MCP_OUTPUT_DIR": ".cache/playwright-mcp"
+  },
   "permissions": {
     "allow": [
       "Bash(claude --version)",

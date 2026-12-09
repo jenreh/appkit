@@ -6,7 +6,7 @@ default_install_hook_types:
   - post-rewrite
 repos:
   - repo: https://github.com/astral-sh/uv-pre-commit
-    rev: 0.12.23
+    rev: 0.13.13
     hooks:
       - id: uv-sync
         args: ["--locked", "--all-packages"]
@@ -35,11 +35,11 @@ repos:
         # not a test module (fixtures, stubs, factories).
         exclude: '(^|/)tests(?:/[^/]+)*?/_[^/]*\.py$'
   - repo: https://github.com/betterleaks/betterleaks
-    rev: v1.9.0
+    rev: v1.10.1
     hooks:
       - id: betterleaks
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.10
+    rev: v0.17.6
     hooks:
       - id: ruff-format
         exclude: '(^\.(claude|agents?)/|^docs/|\.json$)'

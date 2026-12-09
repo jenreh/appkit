@@ -3,7 +3,7 @@ name = "appkit"
 version = "1.23.0"
 description = "Production-ready Mantine UI components for Reflex - Demo Application"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
     "appkit-assistant",
@@ -13,8 +13,8 @@ dependencies = [
     "appkit-mantine",
     "appkit-ui",
     "appkit-user[azure,resend]",
-    "psycopg==3.3.9",
-    "psycopg-binary==3.3.9",
+    "psycopg==3.3.10",
+    "psycopg-binary==3.3.10",
     "reflex[db]>=0.11.0",
 ]
 
@@ -26,15 +26,15 @@ dev = [
     "pytest-xdist==3.8.0",
     "pytest-timeout==2.4.0",
     "aiosqlite==0.22.1",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "responses==0.26.3",
-    "faker==40.54.0",
+    "faker==40.69.0",
     "ruff==0.17.6",
-    "bump-my-version==1.8.1",
-    "detect-secrets==1.5.0",
+    "bump-my-version==1.8.7",
     "respx>=0.23.1",
-    "ty==0.0.107",
-    "types-pyyaml==6.0.12.20261113",
+    "ty==1.3.0",
+    "types-pyyaml==6.0.12.20261206",
+    "betterleaks>=2.0.0rc18",
 ]
 
 [tool.setuptools.packages.find]
@@ -327,6 +327,7 @@ pydantic-discarded-extra-argument = "ignore"
 
 [tool.coverage.run]
 branch = true
+data_file = ".cache/coverage/.coverage"
 omit = [
     "*/tests/*",
     "*/__pycache__/*",
