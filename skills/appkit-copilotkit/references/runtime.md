@@ -1,0 +1,201 @@
+# Runtime Reference (backend)
+
+`appkit_copilotkit.backend.runtime` implements the CopilotKit runtime wire contract in
+Python. It runs pydantic-ai agents through `pydantic_ai.ui.ag_ui.AGUIAdapter`.
+
+## Contents
+
+- Wiring into an appkit app
+- Agents and `AgentRegistration`
+- Agents from configuration (YAML)
+- Instructions and agent context
+- Auth and thread ownership
+- Wire contract
+- Thread history: `conversation_store`
+- Limits
+
+## Wiring into an appkit app
+
+```python
+# app/app.py
+from appkit_copilotkit.backend.runtime import (
+    agent_registry,
+    create_copilotkit_router,
+    register_configured_agents,
+)
+from appkit_copilotkit.configuration import copilotkit_config
+
+copilotkit_settings = copilotkit_config()
+if copilotkit_settings.enabled:
+    agents = agent_registry()  # one per app (service registry)
+    register_configured_agents(agents, copilotkit_settings)
+    register_route_agent(agents)  # your code-defined agents
+    api_app.include_router(create_copilotkit_router(agents))
+
+app = rx.App(api_transformer=[api_app, add_session_guard, add_https_middleware])
+```
+
+- Register agents **before** building the router is not required (lookup is per
+  request), but do it at import time so `/info` lists them.
+- `create_copilotkit_router(registry=None, prefix=None, tracker=None, keep_alive_s=None,
+  conversation_store=None)`: unset arguments come from `CopilotKitConfig` and
+  `agent_registry()`.
+- Do not add `CORSMiddleware`; Reflex handles CORS for the dev ports.
+- The config section must be on the app config so it gets registered:
+  `copilotkit: CopilotKitConfig | None = None` in the app's `ApplicationConfig`.
+
+## Agents
+
+```python
+from pydantic_ai import Agent
+from appkit_copilotkit.backend.runtime import AgentRegistration
+
+support_agent: Agent[None, str] = Agent(
+    "openai:gpt-5-mini",
+    instructions="You answer questions about the user's orders. Be brief.",
+    defer_model_check=True,  # don't resolve the provider at import time
+)
+
+
+@support_agent.tool_plain
+async def find_order(order_id: str) -> str:
+    """Look up an order by id."""
+    ...
+
+
+agent_registry().register(
+    AgentRegistration(
+        agent_id="support",
+        agent=support_agent,
+        description="Order support",
+        display_name="Support",
+        deps_factory=None,  # or state_deps_factory(Model) / a custom factory
+    )
+)
+```
+
+`deps_factory(user: User) -> deps` runs per request with the logged-in
+`appkit_user` `User`. Use it to pass the user id (for per-user DB queries) or fresh
+`StateDeps`:
+
+```python
+@dataclass
+class SupportDeps:
+    user_id: int
+
+
+AgentRegistration(
+    agent_id="support",
+    agent=support_agent,
+    deps_factory=lambda user: SupportDeps(user_id=user.user_id),
+)
+```
+
+Never take the user id from tool arguments or agent state: the model controls those.
+Registering the same `agent_id` twice replaces the first (with a warning).
+
+DB access in tools: use `get_asyncdb_session()` / the session manager, not
+`rx.session()` (tools run outside the Reflex event lifecycle).
+
+## Agents from configuration
+
+```yaml
+app:
+  copilotkit:
+    enabled: true
+    prefix: /api/copilotkit
+    default_agent_id: assistant
+    tool_timeout_s: 60          # browser wait for frontend tools
+    keep_alive_s: 15            # SSE keep-alive comment interval
+    agents:
+      assistant:
+        model: openai:gpt-5-mini
+        api_key: secret:openai-api-key   # SecretStr; omit to use the provider's env var
+        instructions: You are a helpful assistant.
+        description: General assistant
+        display_name: Assistant
+```
+
+`register_configured_agents(registry, config)` creates plain chat agents (no tools).
+For tools, define the agent in code and optionally take the model from config with
+`build_model(CopilotKitAgentConfig)`. Env override: `APP__COPILOTKIT__TOOL_TIMEOUT_S=30`.
+
+## Instructions and agent context
+
+The runtime passes `useAgentContext` entries (`ck.agent_context`) as extra
+`instructions` on each run (`- description: value` lines), because the AG-UI adapter
+ignores `RunAgentInput.context`. Frontend tools and HITL specs arrive as
+`RunAgentInput.tools` and become an external toolset: the model can call them, the
+run ends with the tool call, and the browser starts the next run with the result.
+
+## Auth and thread ownership
+
+- Every route depends on `RequiredSession` (appkit-user `http_guard`): no session →
+  401. The router path must not be listed in `public_routes`.
+- A thread id is bound to the first user who runs it (`RunTracker.claim`); another
+  user gets 403 on `/run` and `/connect`.
+- Logs: `logger.debug` for runs, never prompts or tool args at info level.
+
+## Wire contract
+
+| Route | Behavior |
+|---|---|
+| `GET {prefix}/info` | `{version, agents: {id: {name, description, className}}, mode: "sse", ...}`; Intelligence features off |
+| `POST {prefix}/agent/{id}/run` | AG-UI `RunAgentInput` (camelCase) → `text/event-stream` of AG-UI events; 404 `{"error": "Agent not found"}` for unknown ids |
+| `POST {prefix}/agent/{id}/connect` | body `{threadId}`: replays the active run's frames so far, then follows it live; else, with a `conversation_store`, the stored thread as one `MESSAGES_SNAPSHOT`; otherwise an empty stream |
+| `POST {prefix}/agent/{id}/stop/{thread_id}` | cancels the active run → `{"stopped": true}` |
+
+Each `/run` drives the agent in a background task (`ActiveRun`) that fans SSE frames
+out to subscribers; a client disconnect does not stop the run, `/stop` does, and a new
+run on the same thread cancels the old one. Idle streams get `": keep-alive\n\n"`.
+
+## Thread history: `conversation_store`
+
+Pass a pydantic-ai `ConversationStore` to keep each thread on the server.
+`conversation_store(config)` builds the one `CopilotKitConfig.conversation_store`
+names (`none` | `memory` | `database`, default `memory`):
+
+```python
+from appkit_copilotkit.backend.runtime import conversation_store
+
+api_app.include_router(
+    create_copilotkit_router(
+        agents, conversation_store=conversation_store(copilotkit_settings)
+    )
+)
+```
+
+```yaml
+app:
+  copilotkit:
+    conversation_store: database
+```
+
+- Each run loads the stored thread before it starts and saves what it added. Threads
+  are scoped per user (`history_scope(user_id)` → `"user:<id>"`).
+- `/connect` from a chat that mounts again with the same `thread_id` gets the stored
+  messages back, including tool calls and their cards.
+- `memory` (`InMemoryConversationStore`) lives in one process and is lost on
+  restart or dev reload, which can also drop a pending approval's tool result.
+- `database` (`SqlConversationStore`) keeps threads in the app database through
+  `get_asyncdb_session()`. It needs the tables `copilotkit_conversations` and
+  `copilotkit_conversation_entries` (Alembic migration
+  `2026_12_09_add_copilotkit_conversations.py`; write your own app's by hand, no
+  autogenerate) and the database `encryption_key`: message contents, titles,
+  metadata and pending tool calls are encrypted at rest. Pass
+  `SqlConversationStore(session_factory)` to use another async session (tests use
+  a SQLite file, see testing.md).
+- Revision checks are atomic (`UPDATE ... WHERE revision = ...`), so two writers of
+  one thread get `ConversationConflict` instead of overwriting each other. `delete`
+  also removes the messages no other thread or branch still reaches.
+- Pin `thread_id` on the chat component (components.md), otherwise every mount starts
+  a new thread and nothing is restored.
+
+## Limits
+
+- Run tracking is in memory and single process: `/connect` and `/stop` only reach
+  runs of the same worker. Multi-worker deployments need sticky sessions.
+- Replay buffer: 5000 frames per run; beyond that `/connect` returns an empty stream.
+- Thread history needs a `conversation_store`; there are no `threadEndpoints`
+  (no thread list or delete API).
+- No Copilot Cloud / Intelligence, transcription, A2UI or v1 API.

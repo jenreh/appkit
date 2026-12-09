@@ -6,6 +6,8 @@
     "export": "react-router build"
   },
   "dependencies": {
+    "@ag-ui/client": "1.0.5",
+    "@copilotkit/react-core": "1.91.0",
     "@emoji-mart/data": "1.2.1",
     "@mantine/carousel": "9.9.0",
     "@mantine/charts": "9.9.0",
@@ -61,7 +63,8 @@
     "rehype-sanitize": "^6.0.0",
     "socket.io-client": "4.8.4",
     "sonner": "2.0.8",
-    "universal-cookie": "8.1.2"
+    "universal-cookie": "8.1.2",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@emotion/react": "11.14.0",

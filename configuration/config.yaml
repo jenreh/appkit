@@ -9,7 +9,7 @@ reflex:
   single_port: false
 
 app:
-  version: 1.20.1
+  version: 1.22.0
   name: appkit App
   logging: logging.yaml
   environment: development
@@ -45,6 +45,11 @@ app:
       - /password-reset/confirm
       - /oauth/*/callback
       - /examples/*
+    # Guarded despite the /examples/* glob above.
+    protected_routes:
+      - /examples/copilotkit
+      - /examples/copilotkit-*
+      - /examples/template-*
     # The WebSocket filter gates events by handler, not by route: the states of
     # public pages must be listed here too (dotted class paths, fnmatch globs).
     session_filter_state: true
@@ -85,6 +90,25 @@ app:
       max_file_size_mb: 50
       max_files_per_thread: 10
       cleanup_interval_minutes: 60
+
+  copilotkit:
+    prefix: /api/copilotkit
+    default_agent_id: default
+    tool_timeout_s: 60
+    keep_alive_s: 15
+    # Thread history: none | memory (lost on restart) | database
+    conversation_store: database
+    # LLM agents built from config; the demo registers its scripted agent in code.
+    # agents:
+    #   assistant:
+    #     model: openai:gpt-5-mini
+    #     api_key: secret:openai-api-key
+    #     instructions: You are a helpful assistant.
+    #   # Replaces the scripted agent of the "Generative UI" example tab:
+    #   ui_designer:
+    #     model: openai:gpt-5-mini
+    #     api_key: secret:openai-api-key
+    #     generative_ui: true
 
   imagegenerator:
     tmp_dir: ./uploaded_files

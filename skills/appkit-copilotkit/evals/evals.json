@@ -1,0 +1,23 @@
+{
+  "skill_name": "appkit-copilotkit",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We have an invoices page in our appkit app with a Reflex state `InvoiceState` (vars: `status_filter: str` one of all/open/paid/overdue, `search: str`, `invoices: list[dict]`). Add a CopilotKit chat sidebar to that page so the user can say things like 'only show overdue invoices' and the agent changes the filter on the page. The agent should also be able to look up the total amount of open invoices from the database. Write the page/state code and the agent code.",
+      "expected_output": "A frontend tool (FrontendToolSpec + ck.frontend_tools + handler returning resolve/reject with tool_call_expired check) for the filter; a backend pydantic-ai tool for the DB total; agent registered via AgentRegistration/agent_registry; provider with sidebar and hook components as children; no frontend_path on runtime URL; page behind login.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "our support copilot (appkit_copilotkit, agent id 'support') can cancel orders via a backend tool cancel_order(order_id). Product wants the agent to ask the user for confirmation in the chat before it cancels, with buttons 'Cancel order' and 'Keep order'. Also show a nice card in the chat when cancel_order runs. How do I wire this up? Give me the code for both the agent side and the page.",
+      "expected_output": "HitlSpec with custom HitlOption buttons and message_field registered via ck.human_in_the_loop inside the provider ck(...); agent tool docstring/instructions telling it to call cancel_order only after the confirmation result; ToolRenderSpec card for cancel_order via ck.tool_renderers; user id from deps_factory not from args.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "I built a notes agent with appkit_copilotkit: a pydantic-ai Agent with StateDeps[NotesState] (NotesState has notes: list[str]) and a tool add_note(text) that appends to the state. Write pytest tests that run the agent through the real CopilotKit router without calling an LLM and check that adding a note sends the new state to the browser. Also test that a user who isn't logged in can't call it.",
+      "expected_output": "FunctionModel scripted stream yielding a DeltaToolCall then text; AgentRegistry + create_copilotkit_router in a FastAPI app with dependency_overrides[require_session]; POST to /api/copilotkit/agent/<id>/run with RunAgentInput camelCase body; parse SSE data lines; assert STATE_SNAPSHOT; tool returns with_state_snapshot; registration uses state_deps_factory; unauthenticated test expects 401.",
+      "files": []
+    }
+  ]
+}

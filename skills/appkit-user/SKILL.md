@@ -87,6 +87,7 @@ app:
       - /password-reset
       - /password-reset/confirm
       - /oauth/*/callback
+    protected_routes: []         # globs guarded even if a public_routes glob matches
     session_filter_state: true   # gate WS events by handler, not route (see §4)
     public_states: []            # dotted class paths of states public pages use
     oauth_providers:
@@ -290,7 +291,9 @@ reports_page = authenticated_page(
   (`from app.pages.users import users_page  # noqa: F401`).
 - `SessionFilter` gates the route before any `on_load` handler runs; an
   unauthenticated visitor never reaches the page handlers. A route listed in
-  `public_routes` is not gated, so do not list a protected page there.
+  `public_routes` is not gated, so do not list a protected page there. The page
+  decorator does not guard anything itself: to protect one page under a public
+  glob such as `/examples/*`, add its route to `protected_routes`.
 - With `session_filter_state: true` (the default), a public route only lets
   the page load. The page's own handlers need `@public_event` or
   `@public_state`, or their state in `public_states` (see §4).
