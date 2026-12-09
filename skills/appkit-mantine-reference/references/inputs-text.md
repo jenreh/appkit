@@ -129,7 +129,8 @@ def set_price(self, val: float | str) -> None:
         self.price = float(val)
 ```
 
-Props: `min`, `max`, `step`, `clamp_behavior`, `decimal_scale`, `fixed_decimal_scale`,
+Props: `min`, `max`, `step`, `large_step` (Shift+Arrow / PageUp / PageDown,
+default `10 * step`), `small_step` (Alt+Arrow), `clamp_behavior`, `decimal_scale`, `fixed_decimal_scale`,
 `decimal_separator`, `allow_decimal`, `allow_negative`, `prefix`, `suffix`,
 `thousand_separator`, `thousands_group_style`, `hide_controls`, `start_value`,
 `with_keyboard_events`, `allow_mouse_wheel`.

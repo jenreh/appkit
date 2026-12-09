@@ -10,6 +10,10 @@
 - ColorPicker
 - HueSlider / AlphaSlider
 - AngleSlider
+- ColorWheel
+- PhoneInput
+- Mentions
+- Emoji pickers (`@mantine/emoji`)
 
 ## Slider and RangeSlider
 
@@ -40,7 +44,8 @@ mn.range_slider(
 
 **on_change receives numeric value directly** (or `list` for RangeSlider).
 
-Common props: `min`, `max`, `step`, `label`, `label_always_on`, `marks`,
+Common props: `min`, `max`, `step`, `large_step` (Shift+Arrow / PageUp / PageDown,
+default `10 * step`), `label`, `label_always_on`, `marks`,
 `restrict_to_marks`, `start_point_value`, `color`, `size`, `radius`, `disabled`,
 `inverted`, `on_change_end`.
 
@@ -228,3 +233,108 @@ Props: `value`, `default_value`, `size`, `thumb_size`, `step`, `marks`, `with_la
 `rx.Var("(v) => `${v}°`")`).
 
 > [Mantine docs — AngleSlider](https://mantine.dev/core/angle-slider/)
+
+## ColorWheel
+
+Circular hue selector. The value is a hue from 0 to 360; build the color with
+`hsl()`.
+
+```python
+mn.color_wheel(
+    value=State.hue,
+    on_change=State.set_hue,  # receives int 0..360
+    size=150,
+    thickness=18,
+    saturation=80,  # paints the ring, does not change the value
+    lightness=55,
+    with_thumb_indicator=True,
+    aria_label="Hue",
+)
+mn.color_swatch(color=f"hsl({State.hue}, 80%, 55%)")
+```
+
+Props: `value`, `default_value`, `step`, `size`, `thickness`, `thumb_size`,
+`saturation`, `lightness`, `with_thumb_indicator`, `disabled`, `name`,
+`aria_label`, `on_change`, `on_change_end`, `on_scrub_start`, `on_scrub_end`.
+
+> [Mantine docs — ColorWheel](https://mantine.dev/core/color-wheel/)
+
+## PhoneInput
+
+International phone input with country selector, dial-code auto-detection and
+per-country masks.
+
+```python
+mn.phone_input(
+    label="Phone",
+    default_country="de",
+    preferred_countries=["de", "at", "ch"],
+    searchable=True,
+    with_extension=True,  # "+4930123456x12"
+    on_change=State.set_phone,  # raw E.164 string
+    on_country_change=State.set_country,  # {"name", "iso2", "dialCode", ...}
+)
+```
+
+Props: `value`, `default_value`, `default_country`, `preferred_countries`,
+`only_countries`, `exclude_countries`, `searchable`, `international`,
+`with_extension`, `with_country_auto_detect`, `national_prefix_behavior`
+(`auto|strip|preserve`), `with_chevron`, `search_placeholder`,
+`nothing_found_message`, `max_dropdown_height`, `combobox_props`, JS functions
+`render_flag`, `render_country_option`, `resolve_country`, `get_country_label`
+(pass `rx.Var("...")`), events `on_dropdown_open`, `on_dropdown_close`.
+
+> [Mantine docs — PhoneInput](https://mantine.dev/core/phone-input/)
+
+## Mentions
+
+Textarea with a suggestions dropdown after a trigger. Each source is a
+`mn.mentions.mention` child. The value stores mentions as `@[Display](id)`.
+
+```python
+mn.mentions(
+    mn.mentions.mention(trigger="@", data=[{"id": "ann", "display": "Ann"}]),
+    mn.mentions.mention(trigger="#", data=State.topics),
+    label="Comment",
+    value=State.comment,
+    on_change=State.set_comment,  # receives the markup string
+    min_rows=3,
+)
+```
+
+Mentions props: `value`, `default_value`, `single_line`, `min_rows`,
+`max_rows`, `anchor_mode` (`caret|left`), `suggestions_placement`,
+`suggestions_display` (`overlay|inline`), `mode` (`static` = read-only
+highlighted text), `nothing_found_message`, `max_dropdown_height`,
+`combobox_props`, `filter`/`render_mention` (JS), `on_selection_change`.
+Mention props: `trigger`, `data` (list or JS async function), `markup`,
+`with_trigger`, `max_suggestions`, `debounce_ms`, `allow_space_in_query`,
+`append_space_on_add`, `on_add({id, display, startPos, endPos})`.
+
+Mantine finds the sources by element type, so `Mentions` is memoized as one
+unit; always pass `mn.mentions.mention(...)` as direct children (no
+`rx.foreach`/`rx.cond` around them).
+
+> [Mantine docs — Mentions](https://mantine.dev/core/mentions/)
+
+## Emoji pickers (`@mantine/emoji`)
+
+The wrappers load the `@emoji-mart/data` set automatically; pass `data` only
+for a custom `{categories, emojis}` set.
+
+```python
+mn.emoji_picker(on_emoji_select=State.pick, columns=9)  # dict, char in "emoji"
+mn.emoji_picker_input(
+    label="Status", clearable=True, value=State.emoji, on_change=State.set_emoji
+)  # char or ""
+mn.emoji_picker_popover(mn.button("React"), on_emoji_select=State.pick)
+```
+
+Picker props: `columns`, `emoji_size`, `with_search`, `with_category_nav`,
+`with_preview`, `with_skin_tone_selector`, `skin_tone`, `default_skin_tone`,
+`search_placeholder`, `with_unsupported_detection`, `category_labels`,
+`labels`, `size`, `on_skin_tone_change`, `on_search_change`. Popover and
+input add `opened`, `default_opened`, `close_on_select`, `popover_props`,
+`on_opened_change`; the input also takes `picker_props` (camelCase keys).
+
+> [Mantine docs — EmojiPicker](https://mantine.dev/x/emoji-picker/)

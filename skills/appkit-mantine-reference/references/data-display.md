@@ -19,6 +19,9 @@
 - Tooltip, HoverCard
 
 For status feedback (Alert, Notification, Progress, Skeleton, Loader) → see [references/feedback.md](feedback.md)
+- Persona
+- Stat (and Stat.Countdown)
+- QRCode
 
 ## Accordion
 
@@ -548,3 +551,74 @@ Props: `align` (`"center"|"left"|"right"`), `color`, `description`, `icon`,
 Sub-components: `indicator`, `title`, `description`, `actions`.
 
 > [Mantine docs — EmptyState](https://mantine.dev/core/empty-state/)
+
+## Persona
+
+Avatar, presence badge and up to four text lines.
+
+```python
+mn.persona(
+    name="Jane Fisher",
+    secondary_text="Product designer",
+    tertiary_text="Berlin",
+    avatar={"src": "/jane.png"},  # Avatar props, or a component
+    presence="available",  # or {"status": "away", "outOfOffice": True}
+    size="lg",
+    text_position="after",  # after | before | below
+)
+```
+
+Presence statuses: `available`, `away`, `busy`, `do-not-disturb`, `offline`,
+`out-of-office`, `blocked`, `unknown`, `none`. Also `quaternary_text`,
+`labels` (accessible status labels), `presence_only`, `text_alignment`,
+`radius`. Custom layouts: `mn.persona.avatar`, `mn.persona.presence`,
+`mn.persona.text(level=1..4)`.
+
+> [Mantine docs — Persona](https://mantine.dev/core/persona/)
+
+## Stat
+
+Key metric with label, formatted value, trend and loading state.
+
+```python
+mn.stat(
+    label="Revenue",
+    value=45231.89,
+    prefix="$",
+    thousand_separator=",",
+    decimal_scale=2,
+    fixed_decimal_scale=True,
+    diff=12.5,  # positive = up indicator, negative = down
+    animate=True,  # RollingNumber on value changes
+    loading=State.loading,
+)
+mn.stat.countdown(
+    label="Ends in",
+    value=1_893_456_000_000,  # epoch ms
+    format="D [d] HH:mm:ss",
+    on_finish=State.expire,
+)
+```
+
+Also `suffix`, `decimal_separator`, `icon`, `color`, `size`, `with_diff_icon`,
+`diff_labels`, `animation_duration`, JS `formatter`/`diff_formatter`.
+Countdown fires `on_tick(remaining_ms)`; keep `value` stable, a new target
+restarts it. Sub-components: `mn.stat.label`, `.value`, `.diff`, `.icon`.
+
+> [Mantine docs — Stat](https://mantine.dev/core/stat/)
+
+## QRCode
+
+SVG QR code, no extra dependency.
+
+```python
+mn.qr_code(
+    value="https://example.com",
+    size=160,
+    color="blue",
+    error_correction_level="H",  # L | M | Q | H; use H with a logo
+    logo=mn.theme_icon(rx.icon("zap"), radius="xl"),
+)
+```
+
+> [Mantine docs — QRCode](https://mantine.dev/core/qr-code/)

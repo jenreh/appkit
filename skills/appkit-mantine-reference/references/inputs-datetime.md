@@ -6,6 +6,8 @@
 - DatePickerInput (range / multiple)
 - DateTimePicker
 - MonthPickerInput / YearPickerInput
+- MaskedDateInput
+- QuarterPickerInput / WeekPickerInput (and inline QuarterPicker / WeekPicker)
 - TimeInput
 - TimePicker
 - TimeGrid
@@ -241,3 +243,45 @@ mn.date_picker_input(
 
 mn.date_picker(with_native_level_select=True)
 ```
+
+## MaskedDateInput
+
+Separate masked fields for day, month and year (optional time fields and a
+calendar dropdown). `on_change` receives `YYYY-MM-DD` (or
+`YYYY-MM-DD HH:mm:ss` with `with_time`), `""` when cleared.
+
+```python
+mn.masked_date_input(
+    label="Appointment",
+    fields_order=["day", "month", "year"],
+    date_separator=".",
+    with_time=True,
+    with_dropdown=True,
+    clearable=True,
+    on_change=State.set_date,
+)
+```
+
+Also `with_seconds`, `format` (`24h|12h`), `hours_step`/`minutes_step`,
+`min_date`, `max_date`, `*_placeholder`, `*_input_label`, `popover_props`,
+`paste_split` (JS function).
+
+## QuarterPickerInput / WeekPickerInput
+
+Same API as `MonthPickerInput`, with `type` `default|multiple|range` and
+`presets`. The value is the first day of the period as `YYYY-MM-DD`
+(WeekPicker: first day per `first_day_of_week`). Clicking any day of a week
+selects the whole week.
+
+```python
+mn.quarter_picker_input(label="Quarter", value=State.q, on_change=State.set_q)
+mn.week_picker_input(
+    label="Week", first_day_of_week=1, value=State.week, on_change=State.set_week
+)
+mn.week_picker(type="range", value=State.weeks, on_change=State.set_weeks)
+mn.quarter_picker(type="multiple")
+```
+
+Input props add `value_format`, `clearable`, `sort_dates`, `label_separator`,
+`close_on_change`, `dropdown_type`. QuarterPicker takes `quarters_list_format`
+and `level`/`max_level` (`year|decade`).

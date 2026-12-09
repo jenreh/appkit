@@ -9,7 +9,7 @@ from reflex.vars.base import Var
 from appkit_mantine.base import MANTINE_VERSION, MantineLayoutComponentBase
 
 CAROUSEL_LIBRARY = f"@mantine/carousel@{MANTINE_VERSION}"
-EMBLA_LIBRARY = "embla-carousel-react@^8.3.0"
+EMBLA_LIBRARY = "embla-carousel-react@^8.6.0"
 
 
 class MantineCarouselBase(MantineLayoutComponentBase):

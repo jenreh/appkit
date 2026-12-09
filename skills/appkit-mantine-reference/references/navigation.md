@@ -164,7 +164,9 @@ Props: `type` (`"auto"`, `"always"`, `"scroll"`, `"hover"`, `"never"`),
 `scrollbar_size`, `offset_scrollbars`,
 `vertical_scrollbar_position` (`"left"` | `"right"`, pins the
 vertical scrollbar to a physical side regardless of text direction; useful
-for RTL apps; available on all variants including `autosize` and `stateful`).
+for RTL apps; available on all variants including `autosize` and `stateful`),
+`scroll_fade` (`True`, `"x"` or `"y"`: fade edges with hidden content) and
+`scroll_fade_size` (fade length).
 
 ### Variants
 
@@ -363,3 +365,6 @@ Add the `imageUpload` control (`ToolbarControlGroup.UPLOAD`) and optionally
 default `file`; answer JSON `{"url": ...}` or a plain URL),
 `image_upload_headers`, `on_image_upload_error(message)`. Pick, drop and paste
 all upload. Without a URL images are inlined as data URLs.
+`upload_pasted_images` decides which images inside pasted or dropped HTML are
+re-uploaded: `"data"` (default, only `data:` URLs), `"all"` (also downloads
+remote images) or `"none"`.

@@ -82,6 +82,7 @@ class Menu(MantineLayoutComponentBase):
     close_on_escape: Var[bool]
     close_on_click_outside: Var[bool]
     click_outside_events: Var[list[str]]
+    click_outside_capture: Var[bool]
 
     # Positioning
     position: Var[str]

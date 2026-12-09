@@ -36,6 +36,7 @@ NotificationPosition = Literal[
     "bottom-right",
     "bottom-center",
 ]
+AutoCloseProgressPosition = Literal["top", "bottom"]
 
 _GLOBAL = "window.mantineNotifications"
 
@@ -77,6 +78,9 @@ class Notifications(MantineLayoutComponentBase):
     with_auto_close_progress: Var[bool] = None
     """Shows a progress line until the notification closes (Mantine 9.7)."""
 
+    auto_close_progress_position: Var[AutoCloseProgressPosition] = None
+    """Edge of the auto close progress line (default ``"bottom"``, 9.8)."""
+
     render_notification: Var[Any] = None
     """JS function ``(notification) => ReactNode`` replacing the default
     notification body for every notification; animations and drag dismiss
@@ -106,6 +110,7 @@ class NotificationsApi:
         position: NotificationPosition | None = None,
         auto_close: int | bool | None = None,
         with_auto_close_progress: bool | None = None,
+        auto_close_progress_position: AutoCloseProgressPosition | None = None,
         with_close_button: bool | None = None,
         with_border: bool | None = None,
         loading: bool | None = None,
@@ -124,6 +129,7 @@ class NotificationsApi:
                 position=position,
                 auto_close=auto_close,
                 with_auto_close_progress=with_auto_close_progress,
+                auto_close_progress_position=auto_close_progress_position,
                 with_close_button=with_close_button,
                 with_border=with_border,
                 loading=loading,
@@ -143,6 +149,7 @@ class NotificationsApi:
         color: str | None = None,
         auto_close: int | bool | None = None,
         with_auto_close_progress: bool | None = None,
+        auto_close_progress_position: AutoCloseProgressPosition | None = None,
         with_close_button: bool | None = None,
         with_border: bool | None = None,
         loading: bool | None = None,
@@ -158,6 +165,7 @@ class NotificationsApi:
                 color=color,
                 auto_close=auto_close,
                 with_auto_close_progress=with_auto_close_progress,
+                auto_close_progress_position=auto_close_progress_position,
                 with_close_button=with_close_button,
                 with_border=with_border,
                 loading=loading,

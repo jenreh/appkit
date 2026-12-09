@@ -367,6 +367,213 @@ class EmptyStateActions(MantineLayoutComponentBase):
 #### Factory functions for easier imports and usage
 
 
+PersonaPresenceStatus = Literal[
+    "none",
+    "available",
+    "away",
+    "busy",
+    "do-not-disturb",
+    "offline",
+    "out-of-office",
+    "blocked",
+    "unknown",
+]
+
+
+class Persona(MantineLayoutComponentBase):
+    """Mantine Persona — avatar, presence badge and up to four text lines
+    (Mantine 9.9).
+
+    ``presence`` is a status string or ``{"status": ..., "outOfOffice": True}``.
+
+    https://mantine.dev/core/persona/
+    """
+
+    tag = "Persona"
+
+    name: Var[str] = None
+    """Primary text; also used for avatar initials."""
+
+    secondary_text: Var[Any] = None
+    tertiary_text: Var[Any] = None
+    quaternary_text: Var[Any] = None
+    avatar: Var[dict[str, Any] | Any] = None
+    """Avatar props (``{"src": ..., "color": ...}``) or a custom component."""
+
+    presence: Var[PersonaPresenceStatus | dict[str, Any]] = None
+    labels: Var[dict[str, str]] = None
+    """Accessible presence labels keyed by status (and ``outOfOffice``)."""
+
+    presence_only: Var[bool] = None
+    """Render only the presence badge, without avatar."""
+
+    size: Var[str] = None
+    text_position: Var[Literal["after", "before", "below"]] = None
+    text_alignment: Var[Literal["start", "center"]] = None
+    radius: Var[str | int] = None
+
+
+class PersonaAvatar(Avatar):
+    """Mantine ``Persona.Avatar`` — avatar slot for custom Persona layouts."""
+
+    tag = "Persona.Avatar"
+
+
+class PersonaPresence(MantineLayoutComponentBase):
+    """Mantine ``Persona.Presence`` — standalone presence badge."""
+
+    tag = "Persona.Presence"
+
+    presence: Var[PersonaPresenceStatus | dict[str, Any]] = None
+    labels: Var[dict[str, str]] = None
+
+
+class PersonaText(MantineLayoutComponentBase):
+    """Mantine ``Persona.Text`` — text line of a custom Persona layout."""
+
+    tag = "Persona.Text"
+
+    level: Var[Literal[1, 2, 3, 4]] = None
+
+
+class Stat(MantineLayoutComponentBase):
+    """Mantine Stat — key metric with label, value, trend and loading state
+    (Mantine 9.9).
+
+    ``diff`` is the trend delta; positive renders an up indicator.
+
+    https://mantine.dev/core/stat/
+    """
+
+    tag = "Stat"
+
+    label: Var[Any] = None
+    value: Var[int | float | str] = None
+    decimal_scale: Var[int] = None
+    fixed_decimal_scale: Var[bool] = None
+    decimal_separator: Var[str] = None
+    thousand_separator: Var[str | bool] = None
+    prefix: Var[Any] = None
+    suffix: Var[Any] = None
+    formatter: Var[Any] = None
+    """JS function ``(value) => ReactNode`` replacing number formatting."""
+
+    diff: Var[int | float] = None
+    diff_formatter: Var[Any] = None
+    diff_labels: Var[dict[str, str]] = None
+    """Accessible labels: ``increase``, ``decrease``, ``neutral``."""
+
+    with_diff_icon: Var[bool] = None
+    animate: Var[bool] = None
+    """Animate numeric value changes with RollingNumber."""
+
+    animation_duration: Var[int] = None
+    loading: Var[bool] = None
+    color: Var[str] = None
+    icon: Var[Any] = None
+    size: Var[str] = None
+
+
+class StatLabel(MantineLayoutComponentBase):
+    """Mantine ``Stat.Label``."""
+
+    tag = "Stat.Label"
+
+
+class StatValue(MantineLayoutComponentBase):
+    """Mantine ``Stat.Value``."""
+
+    tag = "Stat.Value"
+
+    prefix: Var[Any] = None
+    suffix: Var[Any] = None
+
+
+class StatDiff(MantineLayoutComponentBase):
+    """Mantine ``Stat.Diff`` — trend indicator."""
+
+    tag = "Stat.Diff"
+
+    value: Var[int | float] = None
+    formatter: Var[Any] = None
+    with_icon: Var[bool] = None
+    labels: Var[dict[str, str]] = None
+
+
+class StatIcon(MantineLayoutComponentBase):
+    """Mantine ``Stat.Icon``."""
+
+    tag = "Stat.Icon"
+
+
+class StatCountdown(MantineLayoutComponentBase):
+    """Mantine ``Stat.Countdown`` — counts down to a target time.
+
+    ``value`` is a target timestamp in milliseconds since the epoch.
+    """
+
+    tag = "Stat.Countdown"
+
+    value: Var[int | float | Any] = None
+    format: Var[str] = None
+    """dayjs-style format (``D``, ``H``, ``m``, ``s``, ``S``), default
+    ``"HH:mm:ss"``; escape literals with ``[...]``."""
+
+    label: Var[Any] = None
+    prefix: Var[Any] = None
+    suffix: Var[Any] = None
+    color: Var[str] = None
+    icon: Var[Any] = None
+    size: Var[str] = None
+
+    on_finish: EventHandler[rx.event.no_args_event_spec] = None
+    on_tick: EventHandler[lambda remaining_ms: [remaining_ms]] = None
+    """Called with the remaining milliseconds."""
+
+
+class QRCode(MantineLayoutComponentBase):
+    """Mantine QRCode — SVG QR code without extra dependencies (Mantine 9.9).
+
+    https://mantine.dev/core/qr-code/
+    """
+
+    tag = "QRCode"
+
+    value: Var[str] = None
+    """Encoded content (required)."""
+
+    size: Var[str | int] = None
+    error_correction_level: Var[Literal["L", "M", "Q", "H"]] = None
+    """Use ``"H"`` with a ``logo`` overlay."""
+
+    color: Var[str] = None
+    margin: Var[int] = None
+    """Quiet zone in modules."""
+
+    logo: Var[Any] = None
+    """Component rendered in the center of the code."""
+
+
+class PersonaNamespace(rx.ComponentNamespace):
+    """Namespace for Persona components."""
+
+    __call__ = staticmethod(Persona.create)
+    avatar = staticmethod(PersonaAvatar.create)
+    presence = staticmethod(PersonaPresence.create)
+    text = staticmethod(PersonaText.create)
+
+
+class StatNamespace(rx.ComponentNamespace):
+    """Namespace for Stat components."""
+
+    __call__ = staticmethod(Stat.create)
+    label = staticmethod(StatLabel.create)
+    value = staticmethod(StatValue.create)
+    diff = staticmethod(StatDiff.create)
+    icon = staticmethod(StatIcon.create)
+    countdown = staticmethod(StatCountdown.create)
+
+
 class DataListNamespace(rx.ComponentNamespace):
     """Namespace for DataList components."""
 
@@ -429,6 +636,9 @@ indicator = Indicator.create
 kbd = Kbd.create
 number_formatter = NumberFormatter.create
 paper = Paper.create
+persona = PersonaNamespace()
+qr_code = QRCode.create
 spoiler = Spoiler.create
+stat = StatNamespace()
 theme_icon = ThemeIcon.create
 timeline = TimelineNamespace()

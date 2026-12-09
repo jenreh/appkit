@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, Literal
 
+import reflex as rx
 from reflex.event import EventHandler
 from reflex.vars.base import Var
 
@@ -282,3 +283,67 @@ class PinInput(MantineInputComponentBase):
             **super().get_event_triggers(),
             "on_change": _on_change,
         }
+
+
+class PhoneInput(MantineInputComponentBase):
+    """Mantine PhoneInput — international phone number input (Mantine 9.8).
+
+    Country selector, auto-detection from the typed dial code and
+    per-country formatting masks. ``on_change`` receives the raw value in
+    E.164 form (``"+4930123456"``), with an ``x``-separated extension when
+    ``with_extension`` is set (Mantine 9.9).
+
+    https://mantine.dev/core/phone-input/
+    """
+
+    tag = "PhoneInput"
+
+    value: Var[str] = None
+    default_value: Var[str] = None
+
+    default_country: Var[str] = None
+    """ISO2 code of the initially selected country, e.g. ``"de"``."""
+
+    preferred_countries: Var[list[str]] = None
+    """ISO2 codes listed first in the country dropdown."""
+
+    only_countries: Var[list[str]] = None
+    exclude_countries: Var[list[str]] = None
+    resolve_country: Var[Any] = None
+    """JS function ``(rawValue, countries) => iso2`` choosing the country for
+    shared dial codes."""
+
+    searchable: Var[bool] = None
+    """Show a search field in the country dropdown."""
+
+    international: Var[bool] = None
+    """Display the value in international format."""
+
+    with_extension: Var[bool] = None
+    """Allow an extension after ``x``, e.g. ``+12025551234x1234``."""
+
+    with_country_auto_detect: Var[bool] = None
+    """Switch the country from the typed dial code."""
+
+    national_prefix_behavior: Var[Literal["auto", "strip", "preserve"]] = None
+    render_flag: Var[Any] = None
+    """JS function ``(country) => ReactNode`` rendering the flag."""
+
+    render_country_option: Var[Any] = None
+    max_dropdown_height: Var[str | int] = None
+    dropdown_opened: Var[bool] = None
+    combobox_props: Var[dict] = None
+    with_chevron: Var[bool] = None
+    nothing_found_message: Var[Any] = None
+    search_placeholder: Var[str] = None
+    select_country_label: Var[str] = None
+    get_country_label: Var[Any] = None
+
+    on_change: EventHandler[lambda raw_value, _details: [raw_value]] = None
+    """Called with the raw E.164 value."""
+
+    on_country_change: EventHandler[lambda country: [country]] = None
+    """Called with ``{name, iso2, dialCode, format, ...}``."""
+
+    on_dropdown_open: EventHandler[rx.event.no_args_event_spec] = None
+    on_dropdown_close: EventHandler[rx.event.no_args_event_spec] = None

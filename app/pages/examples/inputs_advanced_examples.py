@@ -23,6 +23,12 @@ class InputsAdvancedState(rx.State):
     chip_group_value: str = "react"
     fieldset_name: str = ""
     fieldset_email: str = ""
+    phone: str = ""
+    phone_country: str = "de"
+    comment: str = "Ping @[Ann Lee](ann) about #[design](design)"
+    wheel_hue: int = 210
+    emoji: str = ""
+    picked_emoji: str = ""
 
     def set_color(self, value: str) -> None:
         self.color_value = value
@@ -58,6 +64,132 @@ class InputsAdvancedState(rx.State):
     @rx.event
     def set_fieldset_email(self, value: str) -> None:
         self.fieldset_email = value
+
+    @rx.event
+    def set_phone(self, value: str) -> None:
+        self.phone = value
+
+    @rx.event
+    def set_phone_country(self, country: dict) -> None:
+        self.phone_country = country.get("iso2", "")
+
+    @rx.event
+    def set_comment(self, value: str) -> None:
+        self.comment = value
+
+    @rx.event
+    def set_wheel_hue(self, value: int) -> None:
+        self.wheel_hue = value
+
+    @rx.event
+    def set_emoji(self, value: str) -> None:
+        self.emoji = value
+
+    @rx.event
+    def pick_emoji(self, emoji: dict) -> None:
+        self.picked_emoji = emoji.get("emoji", "")
+
+
+_PEOPLE = [
+    {"id": "ann", "display": "Ann Lee"},
+    {"id": "bob", "display": "Bob Stone"},
+    {"id": "cem", "display": "Cem Yilmaz"},
+]
+_TOPICS = [
+    {"id": "design", "display": "design"},
+    {"id": "release", "display": "release"},
+]
+
+
+def _phone_and_mentions() -> rx.Component:
+    return mn.simple_grid(
+        example_box(
+            "Phone Input",
+            mn.stack(
+                mn.phone_input(
+                    label="Phone number",
+                    placeholder="Enter phone",
+                    default_country="de",
+                    preferred_countries=["de", "at", "ch"],
+                    searchable=True,
+                    with_extension=True,
+                    on_change=InputsAdvancedState.set_phone,
+                    on_country_change=InputsAdvancedState.set_phone_country,
+                ),
+                mn.text(
+                    f"Raw: {InputsAdvancedState.phone} "
+                    f"({InputsAdvancedState.phone_country})",
+                    size="sm",
+                    c="dimmed",
+                ),
+                gap="sm",
+            ),
+        ),
+        example_box(
+            "Mentions",
+            mn.stack(
+                mn.mentions(
+                    mn.mentions.mention(trigger="@", data=_PEOPLE),
+                    mn.mentions.mention(trigger="#", data=_TOPICS),
+                    label="Comment",
+                    description="Type @ for people, # for topics",
+                    value=InputsAdvancedState.comment,
+                    on_change=InputsAdvancedState.set_comment,
+                    min_rows=3,
+                ),
+                mn.code(InputsAdvancedState.comment, block=True),
+                gap="sm",
+            ),
+        ),
+        cols=2,
+        spacing="md",
+    )
+
+
+def _color_wheel_and_emoji() -> rx.Component:
+    return mn.simple_grid(
+        example_box(
+            "Color Wheel",
+            mn.group(
+                mn.color_wheel(
+                    value=InputsAdvancedState.wheel_hue,
+                    on_change=InputsAdvancedState.set_wheel_hue,
+                    size=150,
+                    thickness=18,
+                    saturation=80,
+                    lightness=55,
+                    with_thumb_indicator=True,
+                    aria_label="Hue",
+                ),
+                mn.color_swatch(
+                    color=f"hsl({InputsAdvancedState.wheel_hue}, 80%, 55%)",
+                    size=48,
+                ),
+                gap="lg",
+            ),
+        ),
+        example_box(
+            "Emoji Picker Input",
+            mn.emoji_picker_input(
+                label="Status emoji",
+                placeholder="Pick emoji",
+                clearable=True,
+                value=InputsAdvancedState.emoji,
+                on_change=InputsAdvancedState.set_emoji,
+            ),
+            InputsAdvancedState.emoji,
+        ),
+        example_box(
+            "Emoji Picker Popover",
+            mn.emoji_picker_popover(
+                mn.button("Add reaction", variant="light"),
+                on_emoji_select=InputsAdvancedState.pick_emoji,
+            ),
+            InputsAdvancedState.picked_emoji,
+        ),
+        cols=3,
+        spacing="md",
+    )
 
 
 @navbar_layout(
@@ -292,6 +424,18 @@ def inputs_advanced_examples() -> rx.Component:
                 ),
                 cols=3,
                 spacing="md",
+            ),
+            mn.title("Phone & Mentions", order=2, mt="lg"),
+            _phone_and_mentions(),
+            mn.title("Color Wheel & Emoji", order=2, mt="lg"),
+            _color_wheel_and_emoji(),
+            mn.title("Emoji Picker", order=2, mt="lg"),
+            example_box(
+                "Inline picker",
+                mn.emoji_picker(
+                    on_emoji_select=InputsAdvancedState.pick_emoji, columns=9
+                ),
+                InputsAdvancedState.picked_emoji,
             ),
             gap="lg",
             w="100%",

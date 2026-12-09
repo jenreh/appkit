@@ -158,11 +158,16 @@ class DayView(MantineScheduleBase):
     slot_label_format: Var[Any] = None
     """Format string or function for time-slot labels."""
 
+    slot_label_interval: Var[int] = None
+    """Minutes between time labels; a multiple of ``interval_minutes``
+    (default 60, Mantine 9.8)."""
+
     highlight_business_hours: Var[bool] = None
     """Highlight business-hours slots with a different background."""
 
     business_hours: Var[list | Any] = None
-    """Business-hours definition (object or list of objects)."""
+    """Business-hours range ``["09:00", "17:00"]``. Accepts exact minutes
+    (Mantine 9.8); colors via ``--*-business-hours-bg`` CSS variables."""
 
     with_current_time_indicator: Var[bool] = None
     """Show a line at the current time."""
@@ -247,8 +252,13 @@ class WeekView(MantineScheduleBase):
     with_header: Var[bool] = None
     header_format: Var[Any] = None
     slot_label_format: Var[Any] = None
+    slot_label_interval: Var[int] = None
+    """Minutes between time labels (Mantine 9.8)."""
+
     highlight_business_hours: Var[bool] = None
-    business_hours: Var[list | Any] = None
+    business_hours: Var[list | dict | Any] = None
+    """Range ``["09:00", "17:30"]`` for every day, or a per-day dict keyed by
+    day number (0 = Sunday) with a range or ``None`` (Mantine 9.8)."""
     with_current_time_indicator: Var[bool] = None
     with_current_time_bubble: Var[bool] = None
     with_all_day_slot: Var[bool] = None
@@ -450,6 +460,8 @@ class MobileMonthView(MantineScheduleBase):
     with_week_days: Var[bool] = None
     highlight_today: Var[bool] = None
     weekend_days: Var[list] = None
+    with_weekend_days: Var[bool] = None
+    """Show/hide weekend day columns (Mantine 9.8)."""
 
     on_day_click: EventHandler[lambda date: [date]] = None
     on_week_number_click: EventHandler[lambda data: [data]] = None

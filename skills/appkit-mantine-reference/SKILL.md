@@ -1,6 +1,6 @@
 ---
 name: appkit-mantine-reference
-description: "MUST invoke when generating mn.* based UIs or the user asks how to use, configure, or debug any mn.* or appkit_mantine component. appkit_mantine is NOT in Claude's training data — always use this skill rather than guessing at APIs. Covers building forms, tables, drawers, modals, tooltips, color pickers, date/time pickers, charts, and navigation; looking up correct props; debugging on_change handler types (NumberInput sends float|str, DateInput sends str|\"\"); troubleshooting component quirks like tooltips on disabled elements, overlays not closing, or props having no effect. Targets Mantine 9.7.3 on Reflex 0.10."
+description: "MUST invoke when generating mn.* based UIs or the user asks how to use, configure, or debug any mn.* or appkit_mantine component. appkit_mantine is NOT in Claude's training data — always use this skill rather than guessing at APIs. Covers building forms, tables, drawers, modals, tooltips, color pickers, date/time pickers, charts, and navigation; looking up correct props; debugging on_change handler types (NumberInput sends float|str, DateInput sends str|\"\"); troubleshooting component quirks like tooltips on disabled elements, overlays not closing, or props having no effect. Targets Mantine 9.9.0 on Reflex 0.10."
 metadata:
   author: jens-rehpoehler
   version: "1.8"
@@ -13,7 +13,7 @@ metadata:
 
 **Import**: `import appkit_mantine as mn`
 **All components use lowercase factory functions**: `mn.button()`, `mn.text_input()`, `mn.modal()`
-**Versions**: Mantine **9.7.3** (`appkit_mantine.base.MANTINE_VERSION`) on Reflex **0.10**.
+**Versions**: Mantine **9.9.0** (`appkit_mantine.base.MANTINE_VERSION`) on Reflex **0.10**.
 The references describe exactly this API; every prop they list exists.
 
 ## Inheritance hierarchy
@@ -112,10 +112,10 @@ Mantine names them (`{"startTime": "08:00:00"}`, `styles={"content": {"minHeight
 — Checkbox/CheckboxGroup/CheckboxCard, Radio/RadioGroup/RadioCard, Switch, Chip/ChipGroup, SegmentedControl, Fieldset
 
 **Date & time inputs**: See [references/inputs-datetime.md](references/inputs-datetime.md)
-— DateInput, DatePickerInput, DateTimePicker, InlineDateTimePicker, MonthPickerInput, YearPickerInput, TimeInput, TimePicker, TimeGrid, Calendar, DatePicker, MonthPicker, YearPicker, MiniCalendar
+— DateInput, DatePickerInput, DateTimePicker, InlineDateTimePicker, MonthPickerInput, YearPickerInput, TimeInput, TimePicker, TimeGrid, Calendar, DatePicker, MonthPicker, YearPicker, MiniCalendar, MaskedDateInput, QuarterPicker(Input), WeekPicker(Input)
 
 **Specialized inputs**: See [references/inputs-specialized.md](references/inputs-specialized.md)
-— Slider, RangeSlider, FileInput, PinInput, Rating, ColorInput, ColorPicker, HueSlider, AlphaSlider, AngleSlider
+— Slider, RangeSlider, FileInput, PinInput, Rating, ColorInput, ColorPicker, HueSlider, AlphaSlider, AngleSlider, ColorWheel, PhoneInput, Mentions, EmojiPicker/EmojiPickerInput/EmojiPickerPopover
 
 **Layout**: See [references/layout.md](references/layout.md)
 — Stack, Group, Flex, Grid, SimpleGrid, Container, Center, Box, Space, Divider, Affix, FocusTrap, AppShell (+ resizable), AspectRatio, Collapse, Marquee, Portal, Scroller, Transition, VisuallyHidden, FloatingWindow, OverflowList, Splitter
@@ -124,7 +124,7 @@ Mantine names them (`{"startTime": "08:00:00"}`, `styles={"content": {"minHeight
 — Modal, Drawer, AlertDialog, LoadingOverlay, Overlay, FloatingIndicator, Dialog, Popover, Tour
 
 **Data display**: See [references/data-display.md](references/data-display.md)
-— Accordion, Avatar, Badge, Card, Image, BackgroundImage, Paper, Indicator, Timeline, NumberFormatter, RollingNumber, Spoiler, ThemeIcon, ColorSwatch, Kbd, Tooltip, HoverCard, Button, ActionIcon, CloseButton, UnstyledButton, DataList, EmptyState
+— Accordion, Avatar, Badge, Card, Image, BackgroundImage, Paper, Indicator, Timeline, NumberFormatter, RollingNumber, Spoiler, ThemeIcon, ColorSwatch, Kbd, Tooltip, HoverCard, Button, ActionIcon, CloseButton, UnstyledButton, DataList, EmptyState, Persona, Stat (+ Countdown), QRCode
 
 **Feedback & status**: See [references/feedback.md](references/feedback.md)
 — Alert, Notification, Progress, RingProgress, SemiCircleProgress, Loader, Skeleton
@@ -151,7 +151,7 @@ Mantine names them (`{"startTime": "08:00:00"}`, `styles={"content": {"minHeight
 — Schedule, DayView, WeekView, MonthView, YearView, MobileMonthView, ResourcesSchedule, ResourcesDayView, ResourcesWeekView, ResourcesMonthView, AgendaView
 
 **Extensions**: See [references/extensions.md](references/extensions.md)
-— Carousel, Dropzone, ModalsProvider, Notifications, Lightbox, ActionBar, JsonViewer
+— Carousel, Dropzone, ModalsProvider, Notifications, Lightbox, ActionBar, JsonViewer, Diff, CompareSlider, Tilt, DownloadTrigger
 
 **Maps**: See [references/maps.md](references/maps.md)
 — Map, MapControls, MapMarker (+content/popup/tooltip/label), MapPopup, MapRoute, MapArc, MapGeoJSON, MapClusterLayer, MapNavigation, MapDirectionsPanel
@@ -182,6 +182,11 @@ Mantine names them (`{"startTime": "08:00:00"}`, `styles={"content": {"minHeight
 **Need a PIN / OTP code entry?** → inputs-specialized.md (`mn.pin_input`)
 **Need a star rating?** → inputs-specialized.md (`mn.rating`)
 **Need an angle / direction picker?** → inputs-specialized.md (`mn.angle_slider`)
+**Need a hue wheel?** → inputs-specialized.md (`mn.color_wheel`)
+**Need an international phone number input?** → inputs-specialized.md (`mn.phone_input`)
+**Need @mentions / #tags in a textarea?** → inputs-specialized.md (`mn.mentions`, `mn.mentions.mention`)
+**Need an emoji picker?** → inputs-specialized.md (`mn.emoji_picker`, `mn.emoji_picker_input`, `mn.emoji_picker_popover`)
+**Need a masked day/month/year date field or a quarter/week picker?** → inputs-datetime.md (`mn.masked_date_input`, `mn.quarter_picker_input`, `mn.week_picker_input`)
 **Need layout?** → layout.md (`mn.stack` vertical, `mn.group` horizontal, `mn.flex`, `mn.grid`)
 **Need a full app shell (header / navbar / footer / aside)?** → layout.md (`mn.app_shell`)
 **Need fixed aspect ratio container?** → layout.md (`mn.aspect_ratio`)
@@ -214,6 +219,12 @@ Mantine names them (`{"startTime": "08:00:00"}`, `styles={"content": {"minHeight
 **Need a div with a background image?** → data-display.md (`mn.background_image`)
 **Need to show label/value pairs (definition list)?** → data-display.md (`mn.data_list`)
 **Need a "no data" placeholder with a CTA?** → data-display.md (`mn.empty_state`)
+**Need a user card with avatar and presence?** → data-display.md (`mn.persona`)
+**Need a KPI / metric tile or a countdown?** → data-display.md (`mn.stat`, `mn.stat.countdown`)
+**Need a QR code?** → data-display.md (`mn.qr_code`)
+**Need a text/code diff?** → extensions.md (`mn.diff`)
+**Need a before/after image comparison or a 3D tilt card?** → extensions.md (`mn.compare_slider`, `mn.tilt`)
+**Need a button that downloads generated content?** → extensions.md (`mn.download_trigger`)
 **Need typography?** → typography.md (`mn.text`, `mn.title`, `mn.list_`, `mn.code`)
 **Need a styled link?** → navigation.md (`mn.anchor`)
 **Need a hamburger menu toggle?** → navigation.md (`mn.burger`)

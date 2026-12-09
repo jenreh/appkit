@@ -107,7 +107,12 @@ Common props (in addition to shared props):
   current-time indicator.
 - `with_sub_hour_grid_lines` — extra grid lines inside each hour.
 - `with_agenda` — adds a toggle that switches to the agenda list.
-- `highlight_business_hours`, `business_hours`.
+- `highlight_business_hours`, `business_hours` — `["09:00", "17:30"]` (exact
+  minutes allowed). `WeekView` also accepts a per-day dict keyed by day number
+  (0 = Sunday): `{"1": ["08:30", "17:00"], "5": ["08:30", "13:00"]}`; a
+  `None` value marks the whole day as outside business hours.
+- `slot_label_interval` — minutes between time labels, a multiple of
+  `interval_minutes` (default 60), e.g. 30-min slots labelled every 120.
 - `event_overlap_mode` (`"columns"` | `"cascade"`), `event_overlap_raise_delay`
   (ms before a hovered cascaded event comes to the front, default 600).
 - `with_drag_slot_select`, `on_slot_drag_end`, `on_time_slot_click`,
@@ -155,7 +160,8 @@ mn.schedule.year_view(
 ## MobileMonthView
 
 Stacked agenda layout for narrow viewports. Props: shared props plus
-`first_day_of_week`, `with_outside_days`, `on_day_click`, `on_date_change`.
+`first_day_of_week`, `with_outside_days`, `with_weekend_days`, `on_day_click`,
+`on_date_change`.
 
 ## Resource views
 
@@ -210,6 +216,10 @@ Shared props: `resources`, `events`, `date`, `on_date_change`, `groups`,
 `on_event_drop`, `on_time_slot_click`. Day/Week add `start_time`, `end_time`,
 `interval_minutes`, `slot_width`, `row_height`, `with_current_time_indicator`.
 Month adds `day_width`, `with_weekend_days`, `with_header`, `on_day_click`.
+
+- `ResourcesWeekView(layout="days")` renders a compact week with one cell per
+  day and stacked events; use `day_width`, `start_scroll_date`,
+  `with_weekend_days` with it. Default `layout="time"` keeps time slots.
 
 - `interval_minutes` (Day/Week) accepts values over 60 — any whole number of
   hours (e.g. `120`, `240`) renders multi-hour time slots.

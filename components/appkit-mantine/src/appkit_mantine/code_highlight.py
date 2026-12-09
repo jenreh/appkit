@@ -1,6 +1,6 @@
-"""Mantine JsonViewer (``@mantine/code-highlight``, Mantine 9.7)."""
+"""Mantine ``@mantine/code-highlight`` components: JsonViewer (9.7), Diff (9.8)."""
 
-from typing import Any
+from typing import Any, Literal
 
 from reflex.vars.base import Var
 
@@ -65,4 +65,42 @@ class JsonViewer(MantineLayoutComponentBase):
         }
 
 
+class Diff(MantineLayoutComponentBase):
+    """Mantine Diff — highlights the differences between two strings
+    (Mantine 9.8).
+
+    Unified or split display, char/word/line granularity and collapsed
+    unchanged context.
+
+    https://mantine.dev/x/code-highlight/
+    """
+
+    library = CODE_HIGHLIGHT_LIBRARY
+    tag = "Diff"
+
+    previous_value: Var[str] = None
+    """Original text."""
+
+    current_value: Var[str] = None
+    """Changed text."""
+
+    mode: Var[Literal["unified", "split"]] = None
+    diff_method: Var[Literal["chars", "words", "lines"]] = None
+    context_lines: Var[int] = None
+    """Unchanged lines kept around each change; the rest collapse."""
+
+    with_line_numbers: Var[bool] = None
+    add_color: Var[str] = None
+    remove_color: Var[str] = None
+    expand_label: Var[Any] = None
+    """JS function ``(hiddenCount) => string`` for the expand control."""
+
+    def _get_custom_code(self) -> str:
+        return (
+            "import '@mantine/core/styles.css';\n"
+            "import '@mantine/code-highlight/styles.css';"
+        )
+
+
 json_viewer = JsonViewer.create
+diff = Diff.create

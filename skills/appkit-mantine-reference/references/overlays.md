@@ -270,7 +270,8 @@ Root props: `opened`, `default_opened`, `position`, `offset`, `width`, `shadow`,
 `return_focus`, `keep_mounted`, `within_portal`, `disabled`, `z_index`,
 `transition_props` (e.g. `{"transition": "pop", "duration": 150}`), `portal_props`,
 `middlewares` (e.g. `{"flip": True, "shift": True, "inline": False}`),
-`click_outside_events` (e.g. `["mouseup", "touchend"]`),
+`click_outside_events` (e.g. `["mouseup", "touchend"]`), `click_outside_capture`
+(register outside-click listeners in the capture phase),
 `prevent_position_change_when_visible`, `on_change`, `on_open`, `on_close`,
 `on_dismiss`.
 

@@ -20,7 +20,7 @@ from reflex.vars.base import Var
 
 from appkit_mantine.base import MANTINE_VERSION, MemoizedMantineProvider
 
-TIPTAP_REACT_VERSION: Final[str] = "^3.20.0"
+TIPTAP_REACT_VERSION: Final[str] = "^3.35.2"
 TIPTAP_VERSION: Final[str] = (
     TIPTAP_REACT_VERSION  # Same version for all @tiptap packages
 )
@@ -247,6 +247,11 @@ class RichTextEditor(NoSSRComponent):
 
     image_upload_headers: Var[dict | None] = None
     """Extra HTTP headers sent with the upload request."""
+
+    upload_pasted_images: Var[Literal["data", "all", "none"] | None] = None
+    """Which images inside pasted or dropped HTML go through the upload
+    (Mantine 9.8): ``"data"`` (default) only ``data:`` URLs, ``"all"`` also
+    downloads remote images, ``"none"`` keeps every source as is."""
 
     # Editor state
     editable: Var[bool | None] = None

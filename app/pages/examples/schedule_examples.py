@@ -327,6 +327,30 @@ def schedule_examples() -> rx.Component:
                 ),
                 h="480px",
             ),
+            _section(
+                "WeekView: label interval and per-day business hours",
+                "30-minute slots labelled every 2 hours (slot_label_interval),"
+                " business hours to the minute and per weekday (Mantine 9.8).",
+            ),
+            _framed(
+                mn.schedule.week_view(
+                    events=_EVENTS,
+                    date="2026-05-21",
+                    interval_minutes=30,
+                    slot_label_interval=120,
+                    highlight_business_hours=True,
+                    business_hours={
+                        "1": ["08:30", "17:15"],
+                        "2": ["08:30", "17:15"],
+                        "3": ["08:30", "17:15"],
+                        "4": ["08:30", "17:15"],
+                        "5": ["08:30", "13:00"],
+                    },
+                    start_scroll_time="08:00",
+                    h="100%",
+                ),
+                h="480px",
+            ),
             # ------------------------------------------------------------------
             # MonthView
             # ------------------------------------------------------------------
@@ -401,6 +425,7 @@ def schedule_examples() -> rx.Component:
                     default_selected_date="2026-05-21",
                     highlight_today=True,
                     consistent_weeks=True,
+                    with_weekend_days=False,
                     h="100%",
                 ),
                 h="600px",

@@ -30,6 +30,83 @@ class DateExampleState(rx.State):
         """Set inline date time value."""
         self.inline_datetime_value = val
 
+    masked_date: str = ""
+    quarter: str = ""
+    week: str = ""
+    week_range: list[str | None] = []
+
+    @rx.event
+    def set_masked_date(self, val: str) -> None:
+        self.masked_date = val
+
+    @rx.event
+    def set_quarter(self, val: str) -> None:
+        self.quarter = val
+
+    @rx.event
+    def set_week(self, val: str) -> None:
+        self.week = val
+
+    @rx.event
+    def set_week_range(self, val: list[str | None]) -> None:
+        self.week_range = val
+
+
+def _period_pickers() -> rx.Component:
+    return mn.simple_grid(
+        example_box(
+            "MaskedDateInput",
+            mn.masked_date_input(
+                label="Appointment",
+                fields_order=["day", "month", "year"],
+                date_separator=".",
+                with_time=True,
+                with_dropdown=True,
+                clearable=True,
+                on_change=DateExampleState.set_masked_date,
+            ),
+            state_value=DateExampleState.masked_date,
+        ),
+        example_box(
+            "QuarterPickerInput",
+            mn.quarter_picker_input(
+                label="Reporting quarter",
+                placeholder="Pick quarter",
+                value=DateExampleState.quarter,
+                on_change=DateExampleState.set_quarter,
+            ),
+            state_value=DateExampleState.quarter,
+        ),
+        example_box(
+            "WeekPickerInput",
+            mn.week_picker_input(
+                label="Sprint week",
+                placeholder="Pick week",
+                first_day_of_week=1,
+                value=DateExampleState.week,
+                on_change=DateExampleState.set_week,
+            ),
+            state_value=DateExampleState.week,
+        ),
+        example_box(
+            "QuarterPicker (inline)",
+            mn.center(mn.quarter_picker(type="multiple")),
+        ),
+        example_box(
+            "WeekPicker (range)",
+            mn.center(
+                mn.week_picker(
+                    type="range",
+                    value=DateExampleState.week_range,
+                    on_change=DateExampleState.set_week_range,
+                )
+            ),
+            state_value=DateExampleState.week_range.join(" to "),
+        ),
+        cols=2,
+        spacing="md",
+    )
+
 
 @navbar_layout(
     route="/examples/date",
@@ -197,6 +274,8 @@ def date_examples_page() -> rx.Component:
                 cols=2,
                 spacing="md",
             ),
+            mn.title("Masked, Quarter & Week Pickers", order=2, mt="lg"),
+            _period_pickers(),
             spacing="md",
             w="100%",
             mb="6rem",

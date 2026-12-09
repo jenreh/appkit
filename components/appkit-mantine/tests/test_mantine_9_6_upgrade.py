@@ -47,7 +47,7 @@ def _tag(component) -> str:
 )
 def test_new_charts(factory, tag: str, props: set[str]) -> None:
     comp = factory()
-    assert comp.library == "@mantine/charts@9.7.3"
+    assert comp.library == "@mantine/charts@9.9.0"
     assert _tag(comp) == tag
     assert props <= _props(comp)
 
@@ -89,12 +89,12 @@ def test_lightbox_controlled_and_provider() -> None:
     comp = mn.lightbox(
         opened=True, slides=[{"src": "a.png"}], current_index=0, with_thumbnails=True
     )
-    assert comp.library == LIGHTBOX_LIBRARY == "@mantine/lightbox@9.7.3"
+    assert comp.library == LIGHTBOX_LIBRARY == "@mantine/lightbox@9.9.0"
     assert _tag(comp) == "Lightbox"
     assert {"opened", "slides", "currentIndex", "withThumbnails"} <= _props(comp)
     assert {"on_close", "on_index_change"} <= set(comp.get_event_triggers())
     assert _tag(mn.lightbox.provider(with_zoom=True)) == "Lightbox.Provider"
-    assert "embla-carousel-react@^8.5.2" in comp.lib_dependencies
+    assert "embla-carousel-react@^8.6.0" in comp.lib_dependencies
     assert "window.mantineLightbox" in comp._get_custom_code()
 
 
@@ -153,7 +153,7 @@ def test_notifications_render_notification_prop() -> None:
 
 
 def test_dropzone_react_dropzone_20() -> None:
-    assert REACT_DROPZONE_LIBRARY == "react-dropzone@20.1.2"
+    assert REACT_DROPZONE_LIBRARY == "react-dropzone@20.2.1"
 
 
 def test_tiptap_new_control_groups() -> None:

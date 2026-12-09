@@ -236,6 +236,9 @@ class PopoverRoot(MantineLayoutComponentBase):
     portal_props: Var[dict] = None
     middlewares: Var[dict] = None
     click_outside_events: Var[list[str]] = None
+    click_outside_capture: Var[bool] = None
+    """Register outside-click listeners in the capture phase (Mantine 9.8)."""
+
     prevent_position_change_when_visible: Var[bool] = None
 
     on_open: EventHandler[rx.event.no_args_event_spec] = None
