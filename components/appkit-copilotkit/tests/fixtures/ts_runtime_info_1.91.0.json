@@ -1,0 +1,22 @@
+{
+  "version": "1.91.0",
+  "agents": {
+    "default": {
+      "name": "default",
+      "description": "Demo agent",
+      "className": "on"
+    }
+  },
+  "audioFileTranscriptionEnabled": false,
+  "mode": "sse",
+  "threadEndpoints": {
+    "list": false,
+    "inspect": true,
+    "mutations": false,
+    "realtimeMetadata": false
+  },
+  "suggestions": true,
+  "a2uiEnabled": false,
+  "openGenerativeUIEnabled": false,
+  "telemetryDisabled": true
+}

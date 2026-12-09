@@ -216,6 +216,17 @@ authentication:
   # session_filter_state: false  # old route check, not recommended
 ```
 
+To keep one page guarded under a public glob, list it in `protected_routes`.
+It wins over `public_routes`:
+
+```yaml
+authentication:
+  public_routes:
+    - /examples/*
+  protected_routes:
+    - /examples/copilotkit
+```
+
 ### Login Integration
 
 Add login functionality to your app:

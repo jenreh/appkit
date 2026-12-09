@@ -367,15 +367,17 @@ displays inside cards.
 ```python
 mn.bars_list(
     data=[
-        {"label": "Frontend", "value": 4200, "color": "blue"},
-        {"label": "Backend", "value": 3100, "color": "teal"},
-        {"label": "DevOps", "value": 1800, "color": "orange"},
+        {"name": "Frontend", "value": 4200, "color": "blue.6"},
+        {"name": "Backend", "value": 3100, "color": "teal.6"},
+        {"name": "DevOps", "value": 1800, "color": "orange.6"},
     ],
     bar_height=10,
     bar_gap=6,
     auto_contrast=True,
 )
 ```
+
+Data items need `name` and `value` (`color` optional); `label` is not read.
 
 Props: `data`, `bar_color`, `bar_gap`, `bar_height`, `bar_text_color`,
 `bars_label`, `min_bar_size`, `value_label`, `auto_contrast`.
