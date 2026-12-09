@@ -21,8 +21,10 @@ from appkit_copilotkit.backend.runtime.state import (
 from appkit_copilotkit.backend.runtime.setup import (
     agent_registry,
     configured_agent,
+    conversation_store,
     register_configured_agents,
 )
+from appkit_copilotkit.backend.runtime.sql_store import SqlConversationStore
 
 __all__ = [
     "KEEP_ALIVE_FRAME",
@@ -30,10 +32,12 @@ __all__ = [
     "AgentRegistration",
     "AgentRegistry",
     "RunTracker",
+    "SqlConversationStore",
     "ThreadAccessDeniedError",
     "agent_registry",
     "build_runtime_info",
     "configured_agent",
+    "conversation_store",
     "create_copilotkit_router",
     "history_scope",
     "load_history_stream",

@@ -31,6 +31,7 @@ app:
   copilotkit:
     prefix: /api/copilotkit
     tool_timeout_s: 60
+    conversation_store: database  # none | memory | database
     agents:
       assistant:
         model: openai:gpt-5-mini
@@ -61,6 +62,8 @@ A frontend tool handler gets `(tool_call_id, name, args, deadline_ms)`. It retur
 
 ## Limits
 
-Pass a pydantic-ai `ConversationStore` as `create_copilotkit_router(..., conversation_store=...)` to keep each thread on the server, scoped per user. A chat that mounts again with the same `thread_id` gets its history back on `/connect`, cards included. `InMemoryConversationStore` is lost on restart.
+Pass a pydantic-ai `ConversationStore` as `create_copilotkit_router(..., conversation_store=...)` to keep each thread on the server, scoped per user. A chat that mounts again with the same `thread_id` gets its history back on `/connect`, cards included. `conversation_store(config)` builds the store that `conversation_store` in the config names: `memory` (`InMemoryConversationStore`, the default, lost on restart), `database` (`SqlConversationStore`, kept in the app database) or `none`.
+
+`SqlConversationStore` keeps threads in the tables `copilotkit_conversations` and `copilotkit_conversation_entries`; create them with an Alembic migration (the repository has one, `2026_12_09_add_copilotkit_conversations.py`). Message contents, titles, metadata and pending tool calls are encrypted with the database `encryption_key`. Deleting a thread also deletes the messages no other thread shares.
 
 Run tracking is in memory and single process. See `spec/appkit-copilotkit.md` in the repository for the design and the wire contract.

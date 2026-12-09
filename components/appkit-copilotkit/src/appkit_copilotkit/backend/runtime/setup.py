@@ -3,9 +3,14 @@
 import logging
 
 from pydantic_ai import Agent
+from pydantic_ai.conversation_store import (
+    ConversationStore,
+    InMemoryConversationStore,
+)
 
 from appkit_commons.registry import service_registry
 from appkit_copilotkit.backend.runtime.registry import AgentRegistration, AgentRegistry
+from appkit_copilotkit.backend.runtime.sql_store import SqlConversationStore
 from appkit_copilotkit.configuration import (
     CopilotKitAgentConfig,
     CopilotKitConfig,
@@ -49,3 +54,14 @@ def register_configured_agents(
     if config.agents:
         logger.info("Registered %d configured CopilotKit agents", len(config.agents))
     return len(config.agents)
+
+
+def conversation_store(config: CopilotKitConfig) -> ConversationStore | None:
+    """The thread-history store ``config.conversation_store`` selects."""
+    match config.conversation_store:
+        case "database":
+            return SqlConversationStore()
+        case "memory":
+            return InMemoryConversationStore()
+        case "none":
+            return None

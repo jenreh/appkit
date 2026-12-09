@@ -151,22 +151,43 @@ run on the same thread cancels the old one. Idle streams get `": keep-alive\n\n"
 
 ## Thread history: `conversation_store`
 
-Pass a pydantic-ai `ConversationStore` to keep each thread on the server:
+Pass a pydantic-ai `ConversationStore` to keep each thread on the server.
+`conversation_store(config)` builds the one `CopilotKitConfig.conversation_store`
+names (`none` | `memory` | `database`, default `memory`):
 
 ```python
-from pydantic_ai.conversation_store import InMemoryConversationStore
+from appkit_copilotkit.backend.runtime import conversation_store
 
 api_app.include_router(
-    create_copilotkit_router(agents, conversation_store=InMemoryConversationStore())
+    create_copilotkit_router(
+        agents, conversation_store=conversation_store(copilotkit_settings)
+    )
 )
+```
+
+```yaml
+app:
+  copilotkit:
+    conversation_store: database
 ```
 
 - Each run loads the stored thread before it starts and saves what it added. Threads
   are scoped per user (`history_scope(user_id)` → `"user:<id>"`).
 - `/connect` from a chat that mounts again with the same `thread_id` gets the stored
   messages back, including tool calls and their cards.
-- `InMemoryConversationStore` lives in one process and is lost on restart; use a
-  persistent `ConversationStore` implementation for production.
+- `memory` (`InMemoryConversationStore`) lives in one process and is lost on
+  restart or dev reload, which can also drop a pending approval's tool result.
+- `database` (`SqlConversationStore`) keeps threads in the app database through
+  `get_asyncdb_session()`. It needs the tables `copilotkit_conversations` and
+  `copilotkit_conversation_entries` (Alembic migration
+  `2026_12_09_add_copilotkit_conversations.py`; write your own app's by hand, no
+  autogenerate) and the database `encryption_key`: message contents, titles,
+  metadata and pending tool calls are encrypted at rest. Pass
+  `SqlConversationStore(session_factory)` to use another async session (tests use
+  a SQLite file, see testing.md).
+- Revision checks are atomic (`UPDATE ... WHERE revision = ...`), so two writers of
+  one thread get `ConversationConflict` instead of overwriting each other. `delete`
+  also removes the messages no other thread or branch still reaches.
 - Pin `thread_id` on the chat component (components.md), otherwise every mount starts
   a new thread and nothing is restored.
 

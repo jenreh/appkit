@@ -96,6 +96,8 @@ app:
     default_agent_id: default
     tool_timeout_s: 60
     keep_alive_s: 15
+    # Thread history: none | memory (lost on restart) | database
+    conversation_store: database
     # LLM agents built from config; the demo registers its scripted agent in code.
     # agents:
     #   assistant:

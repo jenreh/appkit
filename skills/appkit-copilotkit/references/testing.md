@@ -239,6 +239,29 @@ ctx = SimpleNamespace(deps=StateDeps(TripState()))
 assert await plan_route(ctx, ["kiel"]) == "A route needs a start and a destination."
 ```
 
+## Thread history with `SqlConversationStore`
+
+Router tests that run on a `TestClient` drive the app in their own event loop, so
+give the store a file-backed SQLite database with `NullPool` (a fresh connection per
+session) instead of the shared in-memory `async_engine` fixture. The repo's helper is
+`components/appkit-copilotkit/tests/_sql_store_support.py`:
+
+```python
+from _sql_store_support import make_sql_store
+
+
+@pytest.fixture(params=["memory", "sql"])
+def store(request, tmp_path):
+    if request.param == "memory":
+        return InMemoryConversationStore()
+    return make_sql_store(tmp_path / "history.db")[0]  # (store, sync engine)
+```
+
+Parametrizing over both stores keeps `InMemoryConversationStore` as the reference
+for the contract (`test_sql_store.py`). Build a message list once and compare to
+that list: each `ModelResponse` gets its own timestamp, so two calls of the same
+builder never compare equal.
+
 ## Reflex state handlers
 
 `rx.State` needs a running app; test handlers unwrapped on a stub with the same

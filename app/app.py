@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager
 
 import reflex as rx
 from fastapi import FastAPI
-from pydantic_ai.conversation_store import InMemoryConversationStore
 from starlette.types import ASGIApp
 
 import appkit_mantine as am
@@ -23,6 +22,7 @@ from appkit_commons.middleware import (
 from appkit_commons.scheduler import PGQueuerScheduler
 from appkit_copilotkit.backend.runtime import (
     agent_registry,
+    conversation_store,
     create_copilotkit_router,
     register_configured_agents,
 )
@@ -207,7 +207,8 @@ if copilotkit_settings.enabled:
     register_dashboard_agent(copilotkit_agents)
     api_app.include_router(
         create_copilotkit_router(
-            copilotkit_agents, conversation_store=InMemoryConversationStore()
+            copilotkit_agents,
+            conversation_store=conversation_store(copilotkit_settings),
         )
     )
 

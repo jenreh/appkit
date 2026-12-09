@@ -1,12 +1,17 @@
 """Thread history held on the server: runs save, connect restores."""
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from _copilotkit_test_support import FRONTEND_TOOL, run_body, sse_events
+from _sql_store_support import make_sql_store
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic_ai.conversation_store import InMemoryConversationStore
+from pydantic_ai.conversation_store import (
+    ConversationStore,
+    InMemoryConversationStore,
+)
 
 from appkit_copilotkit.backend.runtime import (
     AgentRegistry,
@@ -21,9 +26,11 @@ RUN_URL = "/api/copilotkit/agent/default/run"
 CONNECT_URL = "/api/copilotkit/agent/default/connect"
 
 
-@pytest.fixture
-def store() -> InMemoryConversationStore:
-    return InMemoryConversationStore()
+@pytest.fixture(params=["memory", "sql"])
+def store(request: pytest.FixtureRequest, tmp_path: Path) -> ConversationStore:
+    if request.param == "memory":
+        return InMemoryConversationStore()
+    return make_sql_store(tmp_path / "history.db")[0]
 
 
 @pytest.fixture
@@ -31,7 +38,7 @@ def history_client(
     registry: AgentRegistry,
     tracker: RunTracker,
     current_user: dict[str, User],
-    store: InMemoryConversationStore,
+    store: ConversationStore,
 ) -> Iterator[TestClient]:
     app = FastAPI()
     app.include_router(
@@ -58,7 +65,7 @@ def test_scope_is_per_user() -> None:
 
 class TestHistory:
     def test_run_saves_and_connect_restores(
-        self, history_client: TestClient, store: InMemoryConversationStore
+        self, history_client: TestClient, store: ConversationStore
     ) -> None:
         history_client.post(RUN_URL, json=run_body([_user("what time is it")]))
         events = _connect(history_client, runId="r-9")

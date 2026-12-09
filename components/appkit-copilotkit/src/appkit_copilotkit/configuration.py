@@ -6,6 +6,7 @@ YAML section (example)::
       copilotkit:
         prefix: /api/copilotkit
         tool_timeout_s: 60
+        conversation_store: database
         agents:
           assistant:
             model: openai:gpt-5-mini
@@ -16,7 +17,7 @@ Every value can be overridden through ``APP__COPILOTKIT__...`` env vars.
 """
 
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import SecretStr
 from pydantic_ai.models import Model, infer_model
@@ -50,6 +51,9 @@ class CopilotKitConfig(BaseConfig):
     """How long the browser waits for a frontend tool result."""
     keep_alive_s: float = 15
     """Interval of SSE keep-alive comments while a stream is idle."""
+    conversation_store: Literal["none", "memory", "database"] = "memory"
+    """Where thread history lives: nowhere, in process memory (lost on restart)
+    or in the app database (needs the ``copilotkit_conversations`` tables)."""
     agents: dict[str, CopilotKitAgentConfig] = {}
 
 
