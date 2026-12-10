@@ -25,9 +25,9 @@ dependencies = [
     "appkit-commons",
     "appkit-mantine",
     "appkit-user",
-    "fastapi>=0.162.0",
-    "pydantic-ai-slim[ag-ui]>=2.79.0",
-    "reflex>=0.11.0",
+    "fastapi>=0.167.0",
+    "pydantic-ai-slim[ag-ui]>=2.80.0",
+    "reflex>=0.12.0",
 ]
 
 [project.urls]

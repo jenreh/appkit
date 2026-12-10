@@ -16,8 +16,8 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import reflex as rx
 from _auth_state_stubs import _PATCH, _StubLoginState, _user, _user_entity
-from reflex.istate.proxy import StateProxy
 from reflex_base.event import EventSpec
 
 from appkit_user.authentication import decorators
@@ -464,17 +464,26 @@ class TestDecorators:
         assert getattr(_DecoratedState.gen_admin_handler, marker) == "requires_admin"
 
     @pytest.mark.asyncio
-    async def test_background_task_checks_under_the_state_lock(self) -> None:
-        proxy = MagicMock(spec=StateProxy)
-        proxy._is_mutable.return_value = False
+    async def test_state_is_checked_under_its_lock(self) -> None:
+        state = MagicMock(spec=rx.State)
         with patch(
             f"{_DECORATORS}._denial", AsyncMock(return_value=(False, None))
         ) as denial:
-            assert await decorators._check(proxy, "start", admin=True) == (False, None)
+            assert await decorators._check(state, "start", admin=True) == (False, None)
 
-        proxy.__aenter__.assert_awaited_once()
-        proxy.__aexit__.assert_awaited_once()
-        denial.assert_awaited_once_with(proxy, "start", admin=True)
+        state.__aenter__.assert_awaited_once()
+        state.__aexit__.assert_awaited_once()
+        denial.assert_awaited_once_with(state, "start", admin=True)
+
+    @pytest.mark.asyncio
+    async def test_non_state_is_checked_without_entering(self) -> None:
+        stub = _DecoratedState()
+        with patch(
+            f"{_DECORATORS}._denial", AsyncMock(return_value=(True, None))
+        ) as denial:
+            assert await decorators._check(stub, "start", admin=False) == (True, None)
+
+        denial.assert_awaited_once_with(stub, "start", admin=False)
 
 
 # ============================================================================

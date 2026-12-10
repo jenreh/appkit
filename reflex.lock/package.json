@@ -24,7 +24,7 @@
     "@mantine/tiptap": "9.9.0",
     "@radix-ui/react-form": "0.3.0",
     "@radix-ui/themes": "3.3.0",
-    "@react-router/node": "8.4.0",
+    "@react-router/node": "8.5.3",
     "@tiptap/extension-color": "^3.35.2",
     "@tiptap/extension-details": "^3.35.2",
     "@tiptap/extension-highlight": "^3.35.2",
@@ -56,7 +56,7 @@
     "react-dropzone": "20.2.1",
     "react-error-boundary": "6.1.6",
     "react-helmet": "6.1.0",
-    "react-router": "8.4.0",
+    "react-router": "8.5.3",
     "react-syntax-highlighter": "16.1.2",
     "recharts": "3.11.3",
     "rehype-rewrite": "^4.0.4",
@@ -68,8 +68,8 @@
   },
   "devDependencies": {
     "@emotion/react": "11.14.0",
-    "@react-router/dev": "8.4.0",
-    "@react-router/fs-routes": "8.4.0",
+    "@react-router/dev": "8.5.3",
+    "@react-router/fs-routes": "8.5.3",
     "@tailwindcss/postcss": "4.3.0",
     "@tailwindcss/typography": "0.5.20",
     "autoprefixer": "10.6.1",
@@ -82,6 +82,7 @@
     "react-router": "8.5.4",
     "@react-router/node": "8.5.4",
     "@react-router/dev": "8.5.4",
-    "@react-router/fs-routes": "8.5.4"
+    "@react-router/fs-routes": "8.5.4",
+    "ws": "8.23.0"
   }
 }

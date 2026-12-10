@@ -24,17 +24,20 @@ dependencies = [
     "greenlet>=3.5.6",
     "appkit-commons",
     "appkit-mantine",
-    "fastapi>=0.165.0",
+    "fastapi>=0.167.0",
     "requests_oauthlib>=2.0.0",
     "urllib3>=2.8.0",
     "jinja2>=3.1.6",
-    "python-dotenv>=1.2.2",
-    "cryptography>=50.0.2",
+    "python-dotenv>=1.2.4",
+    "cryptography>=51.0.1",
 ]
 
 [project.optional-dependencies]
 azure = ["azure-communication-email>=1.1.0"]
-resend = ["resend>=2.53.2"]
+resend = [
+    "resend>=2.57.1",
+    "httpx>=0.29.0",
+]
 
 [project.scripts]
 appkit-user = "appkit_user.cli:main"

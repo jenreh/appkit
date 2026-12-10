@@ -540,7 +540,7 @@ class LoginState(UserSession):
 
                 await self._create_session(db, user_entity)
 
-            yield LoginState.redir()  # ty: ignore[invalid-yield]
+            yield LoginState.redir()
 
         except Exception:
             logger.exception("Login failed")
@@ -672,7 +672,7 @@ class LoginState(UserSession):
                 )
                 schedule_pending_user_notification(new_pending_user)
 
-            yield LoginState.redir()  # ty: ignore[invalid-yield]
+            yield LoginState.redir()
 
         except Exception:
             logger.exception("OAuth callback failed")

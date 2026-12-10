@@ -16,7 +16,6 @@ from typing import Any, Final
 
 import reflex as rx
 from reflex.event import EventSpec
-from reflex.istate.proxy import StateProxy
 
 from appkit_commons.public_path import strip_public_prefix
 from appkit_user.authentication.session_validation import (
@@ -101,8 +100,12 @@ async def _denial(
 async def _check(
     state: Any, handler_name: str, *, admin: bool
 ) -> tuple[bool, EventSpec | None]:
-    """Run :func:`_denial`, holding the state lock in a background task."""
-    if isinstance(state, StateProxy) and not state._is_mutable():  # noqa: SLF001 - Reflex has no public check
+    """Run :func:`_denial` holding the state lock.
+
+    A regular handler holds it already, so entering is a no-op there; a
+    background task takes it here.
+    """
+    if isinstance(state, rx.State):
         async with state:
             return await _denial(state, handler_name, admin=admin)
     return await _denial(state, handler_name, admin=admin)

@@ -22,9 +22,10 @@ classifiers = [
 ]
 dependencies = [
     "colorlog>=6.12.0",
-    "cryptography>=50.0.2",
-    "pydantic-settings>=2.16.3",
-    "pyyaml>=6.0.3",
+    "cryptography>=51.0.1",
+    "httpx>=0.29.0",
+    "pydantic-settings>=2.16.4",
+    "pyyaml>=6.0.4",
     "sqlalchemy-utils>=0.43.0",
     "sqlalchemy>=2.1.9",
     "starlette>=1.10.0",
