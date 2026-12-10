@@ -4,8 +4,7 @@ import logging
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-import httpx
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, Timeout
 
 from appkit_commons.registry import service_registry
 
@@ -94,12 +93,12 @@ class OpenAIClientService:
             Configured AsyncOpenAI client.
         """
         # Extended timeout for long LLM operations like BPMN generation (60+ seconds).
-        # OpenAI SDK accepts timeout directly via httpx.Timeout object.
+        # openai.Timeout is the SDK's own (httpx2) Timeout class.
         # - connect: 10s (TCP connection establishment)
         # - read: 600s (full request/response for complex LLM operations)
         # - write: 60s (request body upload)
         # - pool: 10s (connection pool timeout)
-        timeout = httpx.Timeout(
+        timeout = Timeout(
             timeout=600.0,  # Overall timeout fallback
             connect=10.0,  # TCP connection
             read=600.0,  # Receiving response

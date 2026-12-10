@@ -7,6 +7,7 @@ dependencies = [
     "appkit-user",
     "google-genai>=3.9.0",
     "httpx>=0.28.1",
+    "httpx2>=2.16.0",
     "mcp>=2.3.0",
     "openai>=3.42.1",
     "reflex>=0.12.0",

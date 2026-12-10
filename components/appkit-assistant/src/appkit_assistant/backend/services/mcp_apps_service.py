@@ -13,7 +13,7 @@ import time
 from contextlib import asynccontextmanager
 from typing import Any
 
-import httpx
+import httpx2
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import (
@@ -78,7 +78,7 @@ class McpAppsService:
         """
         headers = await self._get_auth_headers(server, user_id)
         async with (
-            httpx.AsyncClient(headers=headers) as http_client,
+            httpx2.AsyncClient(headers=headers) as http_client,
             streamable_http_client(server.url, http_client=http_client) as (
                 read_stream,
                 write_stream,

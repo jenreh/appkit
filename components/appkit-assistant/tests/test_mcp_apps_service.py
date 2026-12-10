@@ -8,6 +8,7 @@ import time
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx2
 import pytest
 from mcp import types as t
 
@@ -120,7 +121,7 @@ class TestConnectForApps:
 
         with (
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient"
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient"
             ),
             patch(
                 "appkit_assistant.backend.services.mcp_apps_service.streamable_http_client",
@@ -146,6 +147,38 @@ class TestConnectForApps:
                 }
             }
             assert kwargs["client_info"].name == "appkit"
+
+    @pytest.mark.asyncio
+    async def test_passes_httpx2_client_to_transport(self) -> None:
+        """mcp 2.x is built on httpx2; an httpx client bypasses its error handling."""
+        service = McpAppsService()
+        server = _make_server()
+        seen: list[object] = []
+
+        @asynccontextmanager
+        async def _capture_transport(url, http_client=None):
+            seen.append(http_client)
+            yield AsyncMock(), AsyncMock()
+
+        with (
+            patch(
+                "appkit_assistant.backend.services.mcp_apps_service.streamable_http_client",
+                side_effect=_capture_transport,
+            ),
+            patch(
+                "appkit_assistant.backend.services.mcp_apps_service.ClientSession",
+            ) as mock_session_cls,
+        ):
+            mock_session_ctx = AsyncMock()
+            mock_session_ctx.__aenter__ = AsyncMock(return_value=AsyncMock())
+            mock_session_ctx.__aexit__ = AsyncMock(return_value=False)
+            mock_session_cls.return_value = mock_session_ctx
+
+            async with service._connect_for_apps(server, user_id=1):
+                pass
+
+        assert len(seen) == 1
+        assert isinstance(seen[0], httpx2.AsyncClient)
 
 
 # ============================================================================
@@ -373,7 +406,7 @@ class TestFetchUiTools:
 
         with (
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient"
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient"
             ),
             patch(
                 "appkit_assistant.backend.services.mcp_apps_service.streamable_http_client",
@@ -408,7 +441,7 @@ class TestFetchUiTools:
 
         with (
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient"
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient"
             ),
             patch(
                 "appkit_assistant.backend.services.mcp_apps_service.streamable_http_client",
@@ -446,7 +479,7 @@ class TestFetchResource:
                 return_value={},
             ),
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient",
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient",
                 side_effect=ConnectionError("fail"),
             ),
         ):
@@ -474,7 +507,7 @@ class TestFetchResource:
 
         with (
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient"
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient"
             ),
             patch(
                 "appkit_assistant.backend.services.mcp_apps_service.streamable_http_client",
@@ -521,7 +554,7 @@ class TestFetchResource:
 
         with (
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient"
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient"
             ),
             patch(
                 "appkit_assistant.backend.services.mcp_apps_service.streamable_http_client",
@@ -558,7 +591,7 @@ class TestFetchResource:
 
         with (
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient"
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient"
             ),
             patch(
                 "appkit_assistant.backend.services.mcp_apps_service.streamable_http_client",
@@ -597,7 +630,7 @@ class TestProxyToolCall:
                 return_value={},
             ),
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient",
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient",
                 side_effect=ConnectionError("fail"),
             ),
         ):
@@ -624,7 +657,7 @@ class TestProxyToolCall:
 
         with (
             patch(
-                "appkit_assistant.backend.services.mcp_apps_service.httpx.AsyncClient"
+                "appkit_assistant.backend.services.mcp_apps_service.httpx2.AsyncClient"
             ),
             patch(
                 "appkit_assistant.backend.services.mcp_apps_service.streamable_http_client",

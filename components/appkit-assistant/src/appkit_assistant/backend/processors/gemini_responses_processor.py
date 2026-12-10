@@ -11,7 +11,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any, Final, NamedTuple
 
-import httpx
+import httpx2
 from google import genai
 from google.genai import types
 from mcp import ClientSession
@@ -557,8 +557,8 @@ class GeminiResponsesProcessor(StreamingProcessorBase, MCPCapabilities):
                         "Connecting to MCP server %s via streamable_http_client",
                         wrapper.name,
                     )
-                    # Create httpx client with headers and timeout
-                    http_client = httpx.AsyncClient(
+                    # mcp 2.x is built on httpx2, so its client must be httpx2
+                    http_client = httpx2.AsyncClient(
                         headers=wrapper.headers,
                         timeout=60.0,
                     )

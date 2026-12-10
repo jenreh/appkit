@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx2
 import pytest
 from google.genai import types
 from mcp.types import ListToolsResult, Tool
@@ -978,10 +979,40 @@ class TestMcpContextManager:
         proc = _make_processor()
         wrapper = MCPSessionWrapper("https://invalid", {}, "FailServer")
 
-        with patch(f"{_PATCH}.httpx.AsyncClient", side_effect=RuntimeError("oops")):
+        with patch(f"{_PATCH}.httpx2.AsyncClient", side_effect=RuntimeError("oops")):
             async with proc._mcp_context_manager([wrapper]) as contexts:
                 # Should continue with empty contexts
                 assert len(contexts) == 0
+
+    @pytest.mark.asyncio
+    async def test_passes_httpx2_client_to_transport(self) -> None:
+        """mcp 2.x is built on httpx2; an httpx client bypasses its error handling."""
+        proc = _make_processor()
+        wrapper = MCPSessionWrapper("https://mcp.test", {"h": "v"}, "TestServer")
+        seen: list[object] = []
+
+        @asynccontextmanager
+        async def _fake_transport(url, *, http_client=None, **kwargs):
+            seen.append(http_client)
+            yield (MagicMock(), MagicMock())
+
+        @asynccontextmanager
+        async def _fake_session(read, write):
+            session = MagicMock()
+            session.initialize = AsyncMock()
+            session.list_tools = AsyncMock(return_value=ListToolsResult(tools=[]))
+            yield session
+
+        with (
+            patch(f"{_PATCH}.streamable_http_client", _fake_transport),
+            patch(f"{_PATCH}.ClientSession", _fake_session),
+        ):
+            async with proc._mcp_context_manager([wrapper]):
+                pass
+
+        assert len(seen) == 1
+        assert isinstance(seen[0], httpx2.AsyncClient)
+        assert seen[0].headers["h"] == "v"
 
     @pytest.mark.asyncio
     async def test_fetches_tools_via_mcp2_api(self) -> None:
@@ -1009,7 +1040,7 @@ class TestMcpContextManager:
             yield session
 
         with (
-            patch(f"{_PATCH}.httpx.AsyncClient", return_value=MagicMock()),
+            patch(f"{_PATCH}.httpx2.AsyncClient", return_value=MagicMock()),
             patch(f"{_PATCH}.streamable_http_client", _fake_transport),
             patch(f"{_PATCH}.ClientSession", _fake_session),
         ):

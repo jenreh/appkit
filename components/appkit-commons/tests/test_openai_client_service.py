@@ -6,6 +6,7 @@ module-level helper functions.
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import openai
 import pytest
 
 from appkit_commons.ai.openai_client_service import (
@@ -37,6 +38,18 @@ class TestBuildClient:
             "key", "https://myazure.openai.azure.com", True
         )
         assert client is not None
+
+    @pytest.mark.parametrize(
+        ("base_url", "on_azure"),
+        [(None, False), ("https://custom.api.com", False), ("https://az", True)],
+    )
+    def test_timeout_uses_sdk_timeout_type(
+        self, base_url: str | None, on_azure: bool
+    ) -> None:
+        client = OpenAIClientService._build_client("sk-test", base_url, on_azure)
+        assert type(client.timeout) is openai.Timeout
+        assert client.timeout.connect == 10.0
+        assert client.timeout.read == 600.0
 
 
 # ============================================================================
