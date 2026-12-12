@@ -21,6 +21,11 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic_ai.conversation_store import ConversationStore
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
+from appkit_copilotkit.backend.runtime.a2ui_run import (
+    filter_context,
+    inject_user_action,
+)
+from appkit_copilotkit.backend.runtime.a2ui_stream import A2uiStreamTransformer
 from appkit_copilotkit.backend.runtime.history import (
     history_scope,
     load_history_stream,
@@ -145,6 +150,8 @@ def create_copilotkit_router(
             ),
         )
         thread_id = adapter.run_input.thread_id
+        if registration.a2ui:
+            inject_user_action(adapter.run_input)
         try:
             active = runs.start(thread_id, user.user_id)
         except ThreadAccessDeniedError:
@@ -157,11 +164,14 @@ def create_copilotkit_router(
             else None
         )
         logger.debug("Run agent=%s thread=%s", agent_id, thread_id)
+        context = filter_context(adapter.run_input.context, a2ui=registration.a2ui)
         events = adapter.run_stream(
             deps=deps,
             cancellation_token=active.token,
-            instructions=context_instructions(adapter.run_input.context),
+            instructions=context_instructions(context),
         )
+        if registration.a2ui:
+            events = A2uiStreamTransformer(fmt=registration.a2ui_format).wrap(events)
         # Subscribe before the producer starts so no frame is missed.
         stream = active.stream(replay=True, keep_alive_s=keep_alive)
         active.task = asyncio.create_task(

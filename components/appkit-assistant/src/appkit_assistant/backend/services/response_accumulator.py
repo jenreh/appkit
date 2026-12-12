@@ -5,6 +5,7 @@ import uuid
 from typing import Any
 
 from appkit_assistant.backend.schemas import (
+    A2uiViewData,
     Chunk,
     ChunkType,
     McpAppViewData,
@@ -74,6 +75,7 @@ class ResponseAccumulator:
         self.image_chunks: list[Chunk] = []
         self.messages: list[Message] = []
         self.mcp_app_views: list[McpAppViewData] = []
+        self.a2ui_views: list[A2uiViewData] = []
         self.show_thinking: bool = False
         self.current_activity: str = ""
 
@@ -97,7 +99,7 @@ class ResponseAccumulator:
         """Attach a reference to the mutable messages list from state."""
         self.messages = messages
 
-    def process_chunk(self, chunk: Chunk) -> None:
+    def process_chunk(self, chunk: Chunk) -> None:  # noqa: PLR0912
         """Process a single chunk and update internal state."""
         self._update_message_id(chunk)
 
@@ -137,6 +139,9 @@ class ResponseAccumulator:
 
         elif chunk.type == ChunkType.MCP_APP_VIEW:
             self._handle_mcp_app_view_chunk(chunk)
+
+        elif chunk.type == ChunkType.A2UI_VIEW:
+            self._handle_a2ui_view_chunk(chunk)
 
         elif chunk.type == ChunkType.ERROR:
             self._handle_error_chunk(chunk)
@@ -374,6 +379,16 @@ class ResponseAccumulator:
             str(tool_result.get("state", "")).lower() in error_states
             or str(tool_result.get("status", "")).lower() in error_states
         )
+
+    def _handle_a2ui_view_chunk(self, chunk: Chunk) -> None:
+        """Handle an A2UI surface chunk (metadata ``view`` = A2uiViewData JSON)."""
+        try:
+            view = A2uiViewData.model_validate_json(chunk.chunk_metadata["view"])
+        except Exception:
+            logger.exception("Failed to parse A2UI view chunk")
+            return
+        self.a2ui_views.append(view)
+        logger.debug("Added A2UI view for tool %s", view.tool_name)
 
     def _handle_mcp_app_view_chunk(self, chunk: Chunk) -> None:
         """Handle MCP App view chunk.

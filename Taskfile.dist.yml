@@ -147,6 +147,7 @@ tasks:
       to Github packages
     cmds:
       - uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
+      - cd components/appkit-a2ui && uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
       - cd components/appkit-copilotkit && uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
       - uv sync
       - echo "🧩 Regenerating component stubs..."
@@ -163,6 +164,8 @@ tasks:
   release:publish:
     desc: Build and publish all library modules to PyPI
     cmds:
+      - echo "📦 Building and publishing appkit-a2ui..."
+      - uv build --package appkit-a2ui
       - echo "📦 Building and publishing appkit-assistant..."
       - uv build --package appkit-assistant
       - echo "📦 Building and publishing appkit-commons..."

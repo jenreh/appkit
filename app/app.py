@@ -9,6 +9,9 @@ from starlette.types import ASGIApp
 
 import appkit_mantine as am
 from appkit_assistant.backend.ai_model_registry import ai_model_registry
+from appkit_assistant.backend.api.mcp_a2ui_api import (
+    router as mcp_a2ui_router,
+)
 from appkit_assistant.backend.api.mcp_apps_api import (
     router as mcp_apps_router,
 )
@@ -50,6 +53,7 @@ from appkit_user.user_management.pages import (
 from app.components.navbar import app_navbar
 from app.components.templates import default_layout
 from app.components.welcome import app_welcome
+from app.copilotkit_a2ui_demo import register_a2ui_agent
 from app.copilotkit_dashboard_demo import register_dashboard_agent
 from app.copilotkit_demo import register_demo_agent
 from app.copilotkit_genui_demo import register_genui_agent
@@ -199,6 +203,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:  # noqa: ARG001
 api_app = FastAPI(title="AppKit API")
 api_app.include_router(image_api_router)
 api_app.include_router(mcp_apps_router)
+api_app.include_router(mcp_a2ui_router)
 
 copilotkit_settings = copilotkit_config()
 if copilotkit_settings.enabled:
@@ -208,6 +213,7 @@ if copilotkit_settings.enabled:
     register_route_agent(copilotkit_agents)
     register_dashboard_agent(copilotkit_agents)
     register_genui_agent(copilotkit_agents, copilotkit_settings)
+    register_a2ui_agent(copilotkit_agents, copilotkit_settings)
     api_app.include_router(
         create_copilotkit_router(
             copilotkit_agents,

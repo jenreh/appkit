@@ -23,6 +23,7 @@ class ChunkType(StrEnum):
     ERROR = "error"  # when an error occurs
     LIFECYCLE = "lifecycle"
     MCP_APP_VIEW = "mcp_app_view"  # MCP App interactive view
+    A2UI_VIEW = "a2ui_view"  # A2UI surface from an MCP server (org.a2ui/ui)
 
 
 class ProcessingStatistics(BaseModel):
@@ -79,6 +80,7 @@ class Message(BaseModel):
     attachments: list[str] = []  # List of filenames for display
     annotations: list[str] = []  # List of file citations/annotations
     mcp_app_views: list["McpAppViewData"] = []  # MCP App views for this message
+    a2ui_views: list["A2uiViewData"] = []  # A2UI surfaces for this message
 
 
 class ThinkingType(StrEnum):
@@ -203,6 +205,31 @@ class McpAppViewData(BaseModel):
     csp: dict[str, str] | None = None
     permissions: dict[str, bool] | None = None
     prefers_border: bool | None = None
+
+
+class A2uiToolInfo(BaseModel):
+    """A tool whose result renders as an A2UI surface (``org.a2ui/ui``)."""
+
+    tool_name: str
+    resource_uris: list[str] = []
+    surface_id: str | None = None
+    server_id: int
+    server_label: str
+
+
+class A2uiViewData(BaseModel):
+    """Data for rendering an A2UI surface in the conversation.
+
+    ``messages_json`` holds the A2UI message array as a JSON string so the
+    frontend component can take it as a plain prop.
+    """
+
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    server_id: int
+    server_name: str
+    tool_name: str
+    surface_id: str
+    messages_json: str
 
 
 # Resolve forward reference in Message

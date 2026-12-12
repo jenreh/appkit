@@ -1,4 +1,4 @@
-"""CopilotKit example page: four tabs, one agent each.
+"""CopilotKit example page: five tabs, one agent each.
 
 The todo tab shows every integration path: sidebar chat with suggestions, a
 backend tool card, a frontend tool bridged to Reflex state, a human-in-the-loop
@@ -27,6 +27,7 @@ from appkit_copilotkit import copilotkit as ck
 from app.components.navbar import app_navbar
 from app.components.templates import authenticated
 from app.copilotkit_demo import COLORS, CONFIRM_CLEAR_TOOL, DEMO_AGENT_ID
+from app.pages.examples.copilotkit_a2ui_examples import a2ui_tab
 from app.pages.examples.copilotkit_dashboard_examples import (
     CopilotKitDashboardState,
     dashboard_tab,
@@ -363,11 +364,13 @@ def copilotkit_examples() -> rx.Component:
                     _tab("Route planner", "route", "map"),
                     _tab("Sales dashboard", "dashboard", "chart-column"),
                     _tab("Generative UI", "genui", "sparkles"),
+                    _tab("A2UI", "a2ui", "layout-dashboard"),
                 ),
                 mn.tabs.panel(todo_tab(), value="todos", pt="md"),
                 mn.tabs.panel(route_tab(), value="route", pt="md"),
                 mn.tabs.panel(dashboard_tab(), value="dashboard", pt="md"),
                 mn.tabs.panel(genui_tab(), value="genui", pt="md"),
+                mn.tabs.panel(a2ui_tab(), value="a2ui", pt="md"),
                 default_value="todos",
                 keep_mounted=False,
             ),

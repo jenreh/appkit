@@ -1,6 +1,6 @@
 import "@copilotkit/react-core/v2/styles.css";
 
-import { createElement, useEffect, useMemo, useRef } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, Code, Group, Stack, Text } from "@mantine/core";
 import {
   CopilotChat,
@@ -353,6 +353,31 @@ export function HumanInTheLoop({ specs = [], onToolCallRendered }) {
 // ---------------------------------------------------------------------------
 // Provider
 // ---------------------------------------------------------------------------
+// A2UI: the Mantine catalog lives in the appkit-a2ui asset, loaded with
+// import() (a relative import is not possible across packages).
+function useA2uiOptions(loader, catalogJson, loadMaps) {
+  const [module, setModule] = useState(null);
+  useEffect(() => {
+    if (!loader) return undefined;
+    let live = true;
+    loader()
+      .then((m) => live && setModule(m))
+      .catch((error) => console.warn("appkit a2ui: cannot load the catalog", error));
+    return () => {
+      live = false;
+    };
+  }, [loader]);
+  return useMemo(() => {
+    if (!module || !catalogJson) return undefined;
+    module.injectA2uiTheme();
+    return {
+      catalog: module.createAppkitCatalog(catalogJson, { loadMaps }),
+      loadingComponent: module.A2uiLoading,
+      includeSchema: false,
+    };
+  }, [module, catalogJson]);
+}
+
 export function AppkitCopilotKitProvider({
   children,
   runtimeUrl,
@@ -363,9 +388,13 @@ export function AppkitCopilotKitProvider({
   useSingleEndpoint = false,
   enableInspector = false,
   showIntelligenceIndicator = false,
+  a2uiLoader,
+  a2uiCatalog,
+  a2uiLoadMaps,
   onError,
 }) {
   const onErrorRef = useLatest(onError);
+  const a2ui = useA2uiOptions(a2uiLoader, a2uiCatalog, a2uiLoadMaps);
   const handleError = useMemo(
     () => (event) => {
       const err = event?.error;
@@ -388,6 +417,7 @@ export function AppkitCopilotKitProvider({
       useSingleEndpoint,
       enableInspector,
       showIntelligenceIndicator,
+      ...(a2ui ? { a2ui } : {}),
       onError: handleError,
     },
     children,

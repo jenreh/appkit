@@ -45,6 +45,13 @@ class CopilotKitAgentConfig(BaseConfig):
     """Give the agent the ``render_ui`` tools: it designs ``mn.*`` cards
     (forms, charts, maps, ...) on the fly. Pages draw them with
     ``ck.card_renderers([CardRenderSpec(name="render_ui")])``."""
+    a2ui: bool = False
+    """Give the agent the A2UI tools (``render_a2ui``): it streams declarative
+    A2UI surfaces (dashboards, forms, maps) into the chat. Runs next to
+    ``generative_ui``."""
+    a2ui_catalogs: list[str] = []
+    """Catalog ids the agent may use; empty means all bundled catalogs."""
+    a2ui_format: Literal["express", "json"] = "express"
 
 
 class CopilotKitConfig(BaseConfig):

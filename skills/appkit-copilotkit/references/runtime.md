@@ -198,4 +198,19 @@ app:
 - Replay buffer: 5000 frames per run; beyond that `/connect` returns an empty stream.
 - Thread history needs a `conversation_store`; there are no `threadEndpoints`
   (no thread list or delete API).
-- No Copilot Cloud / Intelligence, transcription, A2UI or v1 API.
+- No Copilot Cloud / Intelligence, transcription, A2UI function calls (`callMcpTool`) or v1 API.
+- A2UI (v1.0) is supported: see the A2UI section below.
+
+## A2UI surfaces
+
+Set `a2ui: true` on an agent (or register `AgentRegistration(a2ui=True)`) and
+mount the provider with `ck(..., a2ui=True)`. The agent gets `render_a2ui`,
+`update_a2ui_data` and `delete_a2ui_surface` (`appkit_copilotkit.a2ui_tools`).
+The model writes the surface in A2UI Express, `root = ...` first; the runtime
+streams the growing surface as `a2ui-surface` activity snapshots while the tool
+arguments arrive, and rebuilds surfaces from the stored history on reload.
+Clicks come back as `forwardedProps.a2uiAction` and become a hidden user
+message. Catalogs: the standard basic catalog and the appkit Mantine catalog
+(charts, tables, MapLibre map) from `appkit-a2ui`. `render_ui` is unchanged.
+Limits: `a2ui_catalogs` of the agent config restricts catalogs; the model is
+not restricted to the catalogs the browser reports.

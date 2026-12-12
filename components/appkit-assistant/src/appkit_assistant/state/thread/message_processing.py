@@ -34,6 +34,7 @@ from appkit_assistant.backend.services.response_accumulator import (
     ResponseAccumulator,
 )
 from appkit_assistant.backend.services.thread_service import ThreadService
+from appkit_assistant.state.thread.a2ui_injection import A2uiInjector
 from appkit_assistant.state.thread_list_state import ThreadListState
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_user.authentication.states import UserSession
@@ -78,7 +79,7 @@ class MessageProcessingMixin:
     # Core pipeline
     # ------------------------------------------------------------------
 
-    async def _process_message(self) -> None:
+    async def _process_message(self) -> None:  # noqa: PLR0915
         """Process the current message and stream the response.
 
         Uses time-based batching to reduce state lock contention:
@@ -139,6 +140,7 @@ class MessageProcessingMixin:
         # Discover UI tools for MCP Apps injection
         ui_tool_registry = await self._discover_ui_tools(mcp_servers, user_id)
         pending_tool_info: dict[str, dict] = {}
+        a2ui_injector = await self._discover_a2ui(mcp_servers, user_id)
 
         first_response_received = False
         try:
@@ -184,6 +186,7 @@ class MessageProcessingMixin:
                         first_response_received=(first_response_received),
                         ui_tool_registry=ui_tool_registry,
                         pending_tool_info=pending_tool_info,
+                        a2ui_injector=a2ui_injector,
                     )
                     chunk_buffer.clear()
                     last_flush = now
@@ -198,6 +201,7 @@ class MessageProcessingMixin:
                     first_response_received=first_response_received,
                     ui_tool_registry=ui_tool_registry,
                     pending_tool_info=pending_tool_info,
+                    a2ui_injector=a2ui_injector,
                 )
 
             await self._finalize_successful_response(accumulator)
@@ -212,6 +216,20 @@ class MessageProcessingMixin:
 
         finally:
             await self._finalize_processing()
+
+    @staticmethod
+    async def _discover_a2ui(
+        mcp_servers: list[MCPServer],
+        user_id: int | str | None,
+    ) -> A2uiInjector | None:
+        """Discover A2UI tools (``org.a2ui/ui``); None when there are none."""
+        if not mcp_servers:
+            return None
+        try:
+            return await A2uiInjector.discover(mcp_servers, int(user_id or 0))
+        except Exception:
+            logger.exception("A2UI discovery failed")
+            return None
 
     @staticmethod
     async def _discover_ui_tools(
@@ -447,11 +465,13 @@ class MessageProcessingMixin:
         first_response_received: bool,
         ui_tool_registry: dict[str, McpAppToolInfo] | None = None,
         pending_tool_info: dict[str, dict] | None = None,
+        a2ui_injector: A2uiInjector | None = None,
     ) -> bool:
         """Process buffered chunks and sync UI state.
 
         Returns updated ``first_response_received``.
         """
+        a2ui_chunks = await a2ui_injector.view_chunks(chunks) if a2ui_injector else []
         async with self:
             for chunk in chunks:
                 self._track_tool_call_info(chunk, ui_tool_registry, pending_tool_info)
@@ -459,6 +479,9 @@ class MessageProcessingMixin:
                 self._inject_mcp_app_view(
                     chunk, accumulator, ui_tool_registry, pending_tool_info
                 )
+
+            for view_chunk in a2ui_chunks:
+                accumulator.process_chunk(view_chunk)
 
             self.thinking_items = list(accumulator.thinking_items)
             self.current_activity = accumulator.current_activity
@@ -574,6 +597,12 @@ class MessageProcessingMixin:
                 for msg in reversed(self.messages):
                     if msg.type == MessageType.ASSISTANT:
                         msg.mcp_app_views = list(accumulator.mcp_app_views)
+                        break
+
+            if accumulator.a2ui_views and self.messages:
+                for msg in reversed(self.messages):
+                    if msg.type == MessageType.ASSISTANT:
+                        msg.a2ui_views = list(accumulator.a2ui_views)
                         break
 
             user_session: UserSession = await self.get_state(UserSession)

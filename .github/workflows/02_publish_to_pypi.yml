@@ -28,6 +28,7 @@ jobs:
 
       - name: UV Build
         run: |
+          uv build --package appkit-a2ui
           uv build --package appkit-assistant
           uv build --package appkit-commons
           uv build --package appkit-copilotkit

@@ -3,7 +3,7 @@
 import logging
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from pydantic_ai.agent import AbstractAgent
 
@@ -24,6 +24,11 @@ class AgentRegistration:
     display_name: str | None = None
     deps_factory: DepsFactory | None = None
     """Builds fresh per-request deps (e.g. ``StateDeps``) for the session user."""
+    a2ui: bool = False
+    """The agent has the ``a2ui_toolset``: the runtime streams and guards A2UI."""
+    a2ui_catalogs: tuple[str, ...] = ()
+    """Catalog ids the agent may use (empty: all bundled catalogs)."""
+    a2ui_format: Literal["express", "json"] = "express"
 
     @property
     def name(self) -> str:

@@ -8,6 +8,7 @@ from appkit_assistant.backend.schemas import (
     ThinkingStatus,
     ThinkingType,
 )
+from appkit_assistant.components.a2ui_view import a2ui_view
 from appkit_assistant.components.mcp_app_view import mcp_app_view
 from appkit_assistant.state.thread_state import (
     ThreadState,
@@ -526,6 +527,17 @@ class MessageComponent:
                         message.mcp_app_views,
                         mcp_app_view,
                     ),
+                    width="100%",
+                    spacing="2",
+                    margin_top="8px",
+                ),
+                rx.fragment(),
+            ),
+            # A2UI surfaces from MCP servers (org.a2ui/ui)
+            rx.cond(
+                message.a2ui_views.length() > 0,
+                rx.vstack(
+                    rx.foreach(message.a2ui_views, a2ui_view),
                     width="100%",
                     spacing="2",
                     margin_top="8px",

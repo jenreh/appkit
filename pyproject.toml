@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
+    "appkit-a2ui",
     "appkit-assistant",
     "appkit-commons[apscheduler,pgqueuer,azure,cli]",
     "appkit-copilotkit",
@@ -40,6 +41,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = [
+    "components/appkit-a2ui/src",
     "components/appkit-assistant/src",
     "components/appkit-commons/src",
     "components/appkit-copilotkit/src",
@@ -52,6 +54,7 @@ where = [
 [tool.hatch.build.targets.wheel]
 packages = [
     "app",
+    "appkit_a2ui",
     "appkit_assistant",
     "appkit_commons",
     "appkit_copilotkit",
@@ -69,6 +72,7 @@ members = ["components/*"]
 exclude = ["**/__pycache__"]
 
 [tool.uv.sources]
+appkit-a2ui = { workspace = true }
 appkit-assistant = { workspace = true }
 appkit-commons = { workspace = true }
 appkit-copilotkit = { workspace = true }

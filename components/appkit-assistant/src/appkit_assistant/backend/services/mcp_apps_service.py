@@ -62,7 +62,12 @@ class McpAppsService:
         self._token_service = token_service
 
     @asynccontextmanager
-    async def _connect_for_apps(self, server: MCPServer, user_id: int):
+    async def _connect_for_apps(
+        self,
+        server: MCPServer,
+        user_id: int,
+        extensions: dict[str, Any] | None = None,
+    ):
         """Create an authenticated MCP Apps client session context.
 
         The session advertises the ``io.modelcontextprotocol/ui`` extension
@@ -72,6 +77,7 @@ class McpAppsService:
         Args:
             server: The MCP server configuration
             user_id: The user's ID
+            extensions: Client extensions to advertise (default: MCP Apps)
 
         Yields:
             An initialized ClientSession
@@ -87,7 +93,8 @@ class McpAppsService:
                 read_stream,
                 write_stream,
                 client_info=_CLIENT_INFO,
-                extensions={_EXTENSION_ID: {"mimeTypes": [_SUPPORTED_MIME_TYPE]}},
+                extensions=extensions
+                or {_EXTENSION_ID: {"mimeTypes": [_SUPPORTED_MIME_TYPE]}},
             ) as session,
         ):
             await session.initialize()

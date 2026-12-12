@@ -12,10 +12,12 @@ def build_runtime_info(registry: AgentRegistry) -> dict[str, Any]:
     """Build the ``/info`` reply, mirroring ``@copilotkit/runtime`` in SSE mode.
 
     Features this runtime does not implement (threads, suggestions,
-    transcription, A2UI, OpenGenerativeUI) are reported as off, so the
-    client never calls their routes.
+    transcription, OpenGenerativeUI) are reported as off, so the client
+    never calls their routes. A2UI is on when an agent has the A2UI tools.
     """
-    return {
+    a2ui_agents = [reg.agent_id for reg in registry if reg.a2ui]
+    a2ui = {"enabled": True, "agents": a2ui_agents} if a2ui_agents else None
+    info = {
         "version": COPILOTKIT_VERSION,
         "agents": {
             reg.agent_id: {
@@ -34,7 +36,10 @@ def build_runtime_info(registry: AgentRegistry) -> dict[str, Any]:
             "realtimeMetadata": False,
         },
         "suggestions": False,
-        "a2uiEnabled": False,
+        "a2uiEnabled": bool(a2ui_agents),
         "openGenerativeUIEnabled": False,
         "telemetryDisabled": True,
     }
+    if a2ui is not None:
+        info["a2ui"] = a2ui
+    return info

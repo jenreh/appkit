@@ -22,6 +22,7 @@ classifiers = [
 ]
 dependencies = [
     "ag-ui-protocol>=1.0.0",
+    "appkit-a2ui",
     "appkit-commons",
     "appkit-mantine",
     "appkit-user",
@@ -37,6 +38,7 @@ Repository = "https://github.com/jenreh/appkit"
 Issues = "https://github.com/jenreh/appkit/issues"
 
 [tool.uv.sources]
+appkit-a2ui = { workspace = true }
 appkit-commons = { workspace = true }
 appkit-mantine = { workspace = true }
 appkit-user = { workspace = true }

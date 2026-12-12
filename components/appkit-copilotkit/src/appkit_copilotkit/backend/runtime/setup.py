@@ -9,6 +9,7 @@ from pydantic_ai.conversation_store import (
 )
 
 from appkit_commons.registry import service_registry
+from appkit_copilotkit.a2ui_tools import a2ui_toolset
 from appkit_copilotkit.backend.runtime.registry import AgentRegistration, AgentRegistry
 from appkit_copilotkit.backend.runtime.sql_store import SqlConversationStore
 from appkit_copilotkit.configuration import (
@@ -32,11 +33,16 @@ def agent_registry() -> AgentRegistry:
 def configured_agent(agent_id: str, config: CopilotKitAgentConfig) -> AgentRegistration:
     """Build a plain chat agent from one ``agents`` entry of the config."""
     model = build_model(config) if config.api_key is not None else config.model
+    toolsets = []
+    if config.generative_ui:
+        toolsets.append(generative_ui_toolset())
+    if config.a2ui:
+        toolsets.append(a2ui_toolset(config.a2ui_catalogs, fmt=config.a2ui_format))
     agent: Agent[None, str] = Agent(
         model,
         instructions=config.instructions or None,
         name=agent_id,
-        toolsets=[generative_ui_toolset()] if config.generative_ui else None,
+        toolsets=toolsets or None,
         defer_model_check=True,
     )
     return AgentRegistration(
@@ -44,6 +50,9 @@ def configured_agent(agent_id: str, config: CopilotKitAgentConfig) -> AgentRegis
         agent=agent,
         description=config.description,
         display_name=config.display_name,
+        a2ui=config.a2ui,
+        a2ui_catalogs=tuple(config.a2ui_catalogs),
+        a2ui_format=config.a2ui_format,
     )
 
 

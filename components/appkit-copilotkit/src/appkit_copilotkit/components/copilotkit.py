@@ -12,6 +12,12 @@ from reflex.components.component import NoSSRComponent
 from reflex.event import EventHandler
 from reflex.vars.base import Var
 
+from appkit_a2ui.components import (
+    a2ui_catalog_var,
+    a2ui_loader_var,
+    a2ui_maps_loader_var,
+)
+from appkit_a2ui.components.a2ui_surface import A2UI_LIB_DEPENDENCIES
 from appkit_copilotkit.configuration import copilotkit_config
 from appkit_copilotkit.constants import (
     AG_UI_CLIENT_VERSION,
@@ -50,6 +56,9 @@ class CopilotKitProvider(CopilotKitBase):
     """Context provider; every chat component and hook must be inside it."""
 
     tag = "AppkitCopilotKitProvider"
+    lib_dependencies: list[str] = list(
+        dict.fromkeys([*CopilotKitBase.lib_dependencies, *A2UI_LIB_DEPENDENCIES])
+    )
 
     runtime_url: Var[str]
     agent_id: Var[str]
@@ -59,12 +68,20 @@ class CopilotKitProvider(CopilotKitBase):
     use_single_endpoint: Var[bool]
     enable_inspector: Var[bool]
     show_intelligence_indicator: Var[bool]
+    a2ui_loader: Var[Any]
+    a2ui_catalog: Var[dict[str, Any]]
+    a2ui_load_maps: Var[Any]
 
     on_error: EventHandler[lambda error: [error]]
     """Receives ``{"code": str, "message": str}``."""
 
     @classmethod
-    def create(cls, *children: Any, **props: Any) -> rx.Component:
+    def create(cls, *children: Any, a2ui: bool = False, **props: Any) -> rx.Component:
+        """``a2ui=True`` renders A2UI surfaces with the appkit Mantine catalog."""
+        if a2ui:
+            props.setdefault("a2ui_loader", a2ui_loader_var())
+            props.setdefault("a2ui_catalog", a2ui_catalog_var())
+            props.setdefault("a2ui_load_maps", a2ui_maps_loader_var())
         props.setdefault("runtime_url", default_runtime_url())
         props.setdefault("agent_id", copilotkit_config().default_agent_id)
         return super().create(*children, **props)
