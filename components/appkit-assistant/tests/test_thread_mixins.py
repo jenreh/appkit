@@ -1069,11 +1069,11 @@ class TestSkillsMixin:
         sk_admin = _skill(2, "sk2", "Skill2", required_role="admin")
 
         mock_skill_repo = MagicMock()
-        mock_skill_repo.find_all_active_by_api_key_hash = AsyncMock(
+        mock_skill_repo.find_all_active_ordered_by_name = AsyncMock(
             return_value=[sk_no_role, sk_admin]
         )
         mock_ai_model_repo = MagicMock()
-        mock_model = MagicMock(api_key="key123")
+        mock_model = MagicMock(processor_type="other")
         mock_ai_model_repo.find_by_model_id = AsyncMock(return_value=mock_model)
 
         mock_session = AsyncMock()
@@ -1094,10 +1094,6 @@ class TestSkillsMixin:
             patch(
                 "appkit_assistant.state.thread.skills.ai_model_repo",
                 mock_ai_model_repo,
-            ),
-            patch(
-                "appkit_assistant.state.thread.skills.compute_api_key_hash",
-                return_value="hash123",
             ),
         ):
             await st.load_available_skills_for_user()

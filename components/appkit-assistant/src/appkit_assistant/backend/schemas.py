@@ -237,7 +237,7 @@ Message.model_rebuild()
 
 
 class SkillModel(BaseModel):
-    """Pydantic model for an OpenAI Skill used in UI State."""
+    """Pydantic model for a Skill (OpenAI or Gemini) used in UI State."""
 
     model_config = {"from_attributes": True}
 
@@ -250,6 +250,8 @@ class SkillModel(BaseModel):
     active: bool = True
     required_role: str | None = None
     api_key_hash: str | None = None
+    provider: str = "openai"
+    model_ids: list[str] | None = None
 
 
 class MCPServerConfigModel(BaseModel):

@@ -2,12 +2,14 @@
 """Tests for NanoBananaImageGenerator.
 
 Covers _perform_generation: success, no images, exception,
-config handling, and aspect ratio override.
+config mapping, concurrency and aspect ratio.
 """
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+import base64
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -58,62 +60,41 @@ def _make_generator(
     return gen
 
 
-def _response_with_images(
-    image_data: bytes = b"\x89PNG",
-) -> MagicMock:
-    """Build a mock genai response with inline image data."""
-    part = MagicMock()
-    part.inline_data = MagicMock()
-    part.inline_data.data = image_data
-    # hasattr(part, "inline_data") should return True
-    content = MagicMock()
-    content.parts = [part]
-    candidate = MagicMock()
-    candidate.content = content
-    response = MagicMock()
-    response.candidates = [candidate]
-    return response
+def _images(*datas: bytes, mime: str = "image/png") -> SimpleNamespace:
+    """Fake Interaction with one model_output step of image blocks."""
+    blocks = [
+        SimpleNamespace(type="image", data=base64.b64encode(d).decode(), mime_type=mime)
+        for d in datas
+    ]
+    step = SimpleNamespace(type="model_output", content=blocks)
+    return SimpleNamespace(steps=[step], output_text=None)
 
 
-def _response_empty() -> MagicMock:
-    """Build a mock genai response with no candidates."""
-    response = MagicMock()
-    response.candidates = []
-    return response
-
-
-def _response_no_inline_data() -> MagicMock:
-    """Response with candidate but no inline_data on parts."""
-    part = MagicMock(spec=[])  # No inline_data attribute
-    content = MagicMock()
-    content.parts = [part]
-    candidate = MagicMock()
-    candidate.content = content
-    response = MagicMock()
-    response.candidates = [candidate]
-    return response
+def _set_create(gen: NanoBananaImageGenerator, **kwargs: object) -> AsyncMock:
+    create = AsyncMock(**kwargs)
+    gen.client.aio.interactions.create = create
+    return create
 
 
 class TestPerformGeneration:
     @pytest.mark.asyncio
     async def test_success(self) -> None:
-        """Returns SUCCEEDED with generated images."""
         gen = _make_generator()
-        gen.client.models.generate_content.return_value = _response_with_images(
-            b"\x89PNG"
-        )
+        create = _set_create(gen, return_value=_images(b"\x89PNG"))
 
         result = await gen._perform_generation(_input())
 
         assert result.state == ImageResponseState.SUCCEEDED
         assert len(result.generated_images) == 1
-        assert result.enhanced_prompt is not None
+        assert result.generated_images[0].content_type == "image/png"
+        kwargs = create.call_args.kwargs
+        assert kwargs["store"] is False
+        assert kwargs["response_format"] == {"type": "image", "aspect_ratio": "1:1"}
 
     @pytest.mark.asyncio
-    async def test_no_candidates(self) -> None:
-        """Returns FAILED when no candidates in response."""
+    async def test_no_images(self) -> None:
         gen = _make_generator()
-        gen.client.models.generate_content.return_value = _response_empty()
+        _set_create(gen, return_value=SimpleNamespace(steps=[], output_text=None))
 
         result = await gen._perform_generation(_input())
 
@@ -121,20 +102,9 @@ class TestPerformGeneration:
         assert "No images" in (result.error or "")
 
     @pytest.mark.asyncio
-    async def test_no_inline_data(self) -> None:
-        """Returns FAILED when parts have no inline_data."""
-        gen = _make_generator()
-        gen.client.models.generate_content.return_value = _response_no_inline_data()
-
-        result = await gen._perform_generation(_input())
-
-        assert result.state == ImageResponseState.FAILED
-
-    @pytest.mark.asyncio
     async def test_exception(self) -> None:
-        """Returns FAILED with error message on exception."""
         gen = _make_generator()
-        gen.client.models.generate_content.side_effect = RuntimeError("API error")
+        _set_create(gen, side_effect=RuntimeError("API error"))
 
         result = await gen._perform_generation(_input())
 
@@ -142,99 +112,53 @@ class TestPerformGeneration:
         assert "API error" in (result.error or "")
 
     @pytest.mark.asyncio
-    async def test_with_model_config(self) -> None:
-        """Model config is split into image_config and main config."""
-        model = _model(
-            config={
-                "aspect_ratio": "16:9",
-                "person_generation": "allow",
-                "temperature": 0.5,
-            }
-        )
-        gen = _make_generator(model=model)
-        gen.client.models.generate_content.return_value = _response_with_images()
-
-        result = await gen._perform_generation(_input())
-
-        assert result.state == ImageResponseState.SUCCEEDED
-        # aspect_ratio from config overrides computed one
-        call_kwargs = gen.client.models.generate_content.call_args
-        assert call_kwargs is not None
-
-    @pytest.mark.asyncio
-    async def test_without_config(self) -> None:
-        """No model config uses computed aspect ratio."""
-        model = _model(config=None)
-        gen = _make_generator(model=model)
-        gen.client.models.generate_content.return_value = _response_with_images()
-
-        result = await gen._perform_generation(_input())
-
-        assert result.state == ImageResponseState.SUCCEEDED
-
-    @pytest.mark.asyncio
-    async def test_empty_config(self) -> None:
-        """Empty model config uses computed aspect ratio."""
-        model = _model(config={})
-        gen = _make_generator(model=model)
-        gen.client.models.generate_content.return_value = _response_with_images()
-
-        result = await gen._perform_generation(_input())
-
-        assert result.state == ImageResponseState.SUCCEEDED
-
-    @pytest.mark.asyncio
-    async def test_multiple_parts(self) -> None:
-        """Extracts multiple images from multiple parts."""
-        part1 = MagicMock()
-        part1.inline_data = MagicMock()
-        part1.inline_data.data = b"img1"
-        part2 = MagicMock()
-        part2.inline_data = MagicMock()
-        part2.inline_data.data = b"img2"
-
-        content = MagicMock()
-        content.parts = [part1, part2]
-        candidate = MagicMock()
-        candidate.content = content
-        response = MagicMock()
-        response.candidates = [candidate]
-
+    async def test_n_runs_concurrent_requests(self) -> None:
         gen = _make_generator()
-        gen.client.models.generate_content.return_value = response
+        create = _set_create(gen, return_value=_images(b"x"))
+        inp = GenerationInput(prompt="cat", n=3, enhance_prompt=False)
 
-        result = await gen._perform_generation(_input())
+        result = await gen._perform_generation(inp)
 
-        assert result.state == ImageResponseState.SUCCEEDED
-        assert len(result.generated_images) == 2
-
-    @pytest.mark.asyncio
-    async def test_candidate_no_content(self) -> None:
-        """Skips candidates with no content."""
-        candidate = MagicMock()
-        candidate.content = None
-        response = MagicMock()
-        response.candidates = [candidate]
-
-        gen = _make_generator()
-        gen.client.models.generate_content.return_value = response
-
-        result = await gen._perform_generation(_input())
-
-        assert result.state == ImageResponseState.FAILED
+        assert create.await_count == 3
+        assert len(result.generated_images) == 3
 
     @pytest.mark.asyncio
-    async def test_image_config_fields(self) -> None:
-        """All known image_config fields are routed correctly."""
-        model = _model(
-            config={
-                "image_size": "1024x1024",
-                "output_mime_type": "image/webp",
-                "output_compression_quality": 90,
-            }
+    async def test_config_mapping(self) -> None:
+        gen = _make_generator(
+            _model(
+                config={
+                    "aspect_ratio": "16:9",
+                    "image_size": "2K",
+                    "background": "transparent",
+                    "output_mime_type": "image/webp",
+                    "temperature": 0.5,
+                    "bogus": 1,
+                }
+            )
         )
-        gen = _make_generator(model=model)
-        gen.client.models.generate_content.return_value = _response_with_images()
+        create = _set_create(gen, return_value=_images(b"x", mime="image/webp"))
 
         result = await gen._perform_generation(_input())
-        assert result.state == ImageResponseState.SUCCEEDED
+
+        kwargs = create.call_args.kwargs
+        assert kwargs["response_format"] == {
+            "type": "image",
+            "aspect_ratio": "16:9",
+            "image_size": "2K",
+            "background": "transparent",
+            "mime_type": "image/webp",
+        }
+        assert kwargs["generation_config"] == {"temperature": 0.5}
+        assert result.generated_images[0].content_type == "image/webp"
+
+    @pytest.mark.asyncio
+    async def test_mime_type_key(self) -> None:
+        gen = _make_generator(_model(config={"mime_type": "image/jpeg"}))
+        create = _set_create(gen, return_value=_images(b"x"))
+
+        await gen._perform_generation(_input(width=1920, height=1080))
+
+        rf = create.call_args.kwargs["response_format"]
+        assert rf["mime_type"] == "image/jpeg"
+        assert rf["aspect_ratio"] == "16:9"
+        assert "generation_config" not in create.call_args.kwargs

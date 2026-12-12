@@ -1,9 +1,9 @@
-"""Table component for displaying and managing OpenAI skills."""
+"""Table component for displaying and managing skills."""
 
 import reflex as rx
 
 import appkit_mantine as mn
-from appkit_assistant.backend.schemas import SkillModel
+from appkit_assistant.backend.services.skill_availability import SkillRow
 from appkit_assistant.components.skill_dialogs import (
     create_skill_modal,
     delete_skill_dialog,
@@ -11,11 +11,26 @@ from appkit_assistant.components.skill_dialogs import (
 from appkit_assistant.state.skill_admin_state import SkillAdminState
 
 
-def _skill_table_row(skill: SkillModel) -> rx.Component:
+def _nowrap_cell(*children: rx.Component) -> rx.Component:
+    return mn.table.td(*children, width="1%", style={"whiteSpace": "nowrap"})
+
+
+def _skill_table_row(skill: SkillRow) -> rx.Component:
     """Render a single skill row."""
     return mn.table.tr(
         mn.table.td(
-            mn.text(skill.name, size="sm", fw="500", style={"whiteSpace": "nowrap"}),
+            mn.group(
+                mn.text(
+                    skill.name, size="sm", fw="500", style={"whiteSpace": "nowrap"}
+                ),
+                rx.cond(
+                    SkillAdminState.updating_skill_name == skill.name,
+                    rx.spinner(size="1"),
+                ),
+                align="center",
+                gap="xs",
+                wrap="nowrap",
+            ),
             min_width="200px",
         ),
         mn.table.td(
@@ -27,74 +42,44 @@ def _skill_table_row(skill: SkillModel) -> rx.Component:
                 title=skill.description,
             ),
         ),
-        mn.table.td(
-            mn.group(
-                mn.select(
-                    value=skill.required_role,
-                    data=SkillAdminState.available_roles,
-                    placeholder="nicht eingeschränkt",
-                    size="xs",
-                    clearable=True,
-                    check_icon_position="right",
-                    on_change=lambda val: SkillAdminState.update_skill_role(
-                        skill.id, val
+        rx.foreach(
+            SkillAdminState.model_columns,
+            lambda model: _nowrap_cell(
+                mn.checkbox(
+                    checked=skill.model_ids.contains(model["value"]),
+                    on_change=lambda checked: SkillAdminState.set_skill_model(
+                        skill.name, model["value"], checked
                     ),
-                    w="160px",
-                ),
-                mn.box(
-                    rx.cond(
-                        SkillAdminState.updating_role_skill_id == skill.id,
-                        rx.spinner(size="1"),
-                    ),
-                    width="16px",
-                    display="flex",
-                    align_items="center",
-                    justify_content="center",
-                    flex_shrink="0",
-                ),
-                align="center",
-                gap="xs",
-                wrap="nowrap",
-            ),
-            width="1%",
-            style={"whiteSpace": "nowrap"},
-        ),
-        mn.table.td(
-            mn.group(
-                mn.switch(
-                    checked=skill.active,
-                    on_change=lambda checked: SkillAdminState.toggle_skill_active(
-                        skill.id, checked
-                    ),
+                    disabled=SkillAdminState.updating_skill_name == skill.name,
                     size="sm",
-                ),
-                mn.box(
-                    rx.cond(
-                        SkillAdminState.updating_active_skill_id == skill.id,
-                        rx.spinner(size="1"),
-                    ),
-                    width="16px",
-                    display="flex",
-                    align_items="center",
-                    justify_content="center",
-                    flex_shrink="0",
-                ),
-                align="center",
-                gap="xs",
-                wrap="nowrap",
+                    aria_label=model["label"],
+                )
             ),
-            width="1%",
-            style={"whiteSpace": "nowrap"},
         ),
-        mn.table.td(
-            rx.hstack(
-                delete_skill_dialog(skill),
-                spacing="2",
-                align_items="center",
+        _nowrap_cell(
+            mn.select(
+                value=skill.required_role,
+                data=SkillAdminState.available_roles,
+                placeholder="nicht eingeschränkt",
+                size="xs",
+                clearable=True,
+                check_icon_position="right",
+                on_change=lambda val: SkillAdminState.update_skill_role(
+                    skill.name, val
+                ),
+                w="160px",
             ),
-            width="1%",
-            style={"whiteSpace": "nowrap"},
         ),
+        _nowrap_cell(
+            mn.switch(
+                checked=skill.active,
+                on_change=lambda checked: SkillAdminState.toggle_skill_active(
+                    skill.name, checked
+                ),
+                size="sm",
+            ),
+        ),
+        _nowrap_cell(delete_skill_dialog(skill)),
     )
 
 
@@ -103,7 +88,7 @@ def skills_table(
     available_roles: list[dict[str, str]] | None = None,
     load_on_mount: bool = False,
 ) -> rx.Component:
-    """Admin table for managing OpenAI skills.
+    """Admin table for managing skills.
 
     Args:
         role_labels: Mapping of role names to display labels.
@@ -135,14 +120,6 @@ def skills_table(
                 w="18rem",
             ),
             rx.spacer(),
-            mn.select(
-                data=SkillAdminState.skill_model_options,
-                value=SkillAdminState.selected_model_id,
-                on_change=SkillAdminState.set_selected_model,
-                placeholder="Modell auswählen...",
-                size="sm",
-                w="14rem",
-            ),
             mn.button(
                 "Synchronisieren",
                 left_section=rx.icon("refresh-cw", size=16),
@@ -168,6 +145,13 @@ def skills_table(
                     mn.table.tr(
                         mn.table.th(mn.text("Name", size="sm", fw="700")),
                         mn.table.th(mn.text("Beschreibung", size="sm", fw="700")),
+                        rx.foreach(
+                            SkillAdminState.model_columns,
+                            lambda model: mn.table.th(
+                                mn.text(model["label"], size="sm", fw="700"),
+                                style={"whiteSpace": "nowrap"},
+                            ),
+                        ),
                         mn.table.th(mn.text("Rolle", size="sm", fw="700")),
                         mn.table.th(mn.text("Aktiv", size="sm", fw="700")),
                         mn.table.th(mn.text("", size="sm")),

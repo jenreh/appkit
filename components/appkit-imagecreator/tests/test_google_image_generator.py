@@ -7,7 +7,9 @@ image generation, and image editing flows.
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+import base64
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -37,6 +39,24 @@ def _gen(
             model=models or _model(),
             api_key=api_key,
         )
+
+
+def _interaction(*blocks: SimpleNamespace, text: str | None = None) -> SimpleNamespace:
+    """Fake Interaction with one model_output step holding *blocks*."""
+    step = SimpleNamespace(type="model_output", content=list(blocks))
+    return SimpleNamespace(steps=[step], output_text=text)
+
+
+def _image_block(data: bytes, mime: str = "image/png") -> SimpleNamespace:
+    return SimpleNamespace(
+        type="image", data=base64.b64encode(data).decode(), mime_type=mime
+    )
+
+
+def _mock_create(gen: GoogleImageGenerator, result: object) -> AsyncMock:
+    create = AsyncMock(return_value=result)
+    gen.client.aio.interactions.create = create
+    return create
 
 
 # ============================================================================
@@ -95,29 +115,90 @@ class TestAspectRatio:
 
 
 class TestEnhancePrompt:
-    def test_success(self) -> None:
+    @pytest.mark.asyncio
+    async def test_success(self) -> None:
         gen = _gen()
-        mock_response = MagicMock()
-        mock_response.text = "Enhanced beautiful sunset"
-        gen.client.models.generate_content = MagicMock(return_value=mock_response)
-        result = gen._enhance_prompt(
+        create = _mock_create(gen, _interaction(text="Enhanced beautiful sunset"))
+        result = await gen._enhance_prompt(
             GenerationInput(prompt="sunset", enhance_prompt=True)
         )
         assert result == "Enhanced beautiful sunset"
+        kwargs = create.call_args.kwargs
+        assert kwargs["model"] == GoogleImageGenerator.ENHANCEMENT_MODEL
+        assert kwargs["store"] is False
 
-    def test_no_enhancement(self) -> None:
+    @pytest.mark.asyncio
+    async def test_no_enhancement(self) -> None:
         gen = _gen()
-        result = gen._enhance_prompt(
+        result = await gen._enhance_prompt(
             GenerationInput(prompt="original", enhance_prompt=False)
         )
         assert result == "original"
 
-    def test_error_fallback(self) -> None:
+    @pytest.mark.asyncio
+    async def test_error_fallback(self) -> None:
         gen = _gen()
-        gen.client.models.generate_content = MagicMock(side_effect=RuntimeError("fail"))
+        gen.client.aio.interactions.create = AsyncMock(side_effect=RuntimeError("x"))
         inp = GenerationInput(prompt="original", enhance_prompt=True)
-        result = gen._enhance_prompt(inp)
-        assert result == "original"
+        assert await gen._enhance_prompt(inp) == "original"
+
+
+# ============================================================================
+# _interactions_image
+# ============================================================================
+
+
+class TestInteractionsImage:
+    @pytest.mark.asyncio
+    async def test_collects_all_blocks_with_own_mime(self) -> None:
+        gen = _gen()
+        _mock_create(
+            gen,
+            _interaction(
+                _image_block(b"a", "image/jpeg"),
+                SimpleNamespace(type="text", text="hi"),
+                _image_block(b"b", "image/webp"),
+            ),
+        )
+        images = await gen._interactions_image("p")
+        assert [(i.image_bytes, i.content_type) for i in images] == [
+            (b"a", "image/jpeg"),
+            (b"b", "image/webp"),
+        ]
+
+    @pytest.mark.asyncio
+    async def test_request_shape(self) -> None:
+        gen = _gen()
+        create = _mock_create(gen, _interaction(_image_block(b"a")))
+        await gen._interactions_image(
+            "prompt",
+            [(b"ref", "image/png")],
+            response_format={"aspect_ratio": "1:1"},
+            generation_config={"seed": 1},
+        )
+        kwargs = create.call_args.kwargs
+        assert kwargs["input"][0] == {
+            "type": "image",
+            "data": base64.b64encode(b"ref").decode(),
+            "mime_type": "image/png",
+        }
+        assert kwargs["input"][-1] == {"type": "text", "text": "prompt"}
+        assert kwargs["response_format"] == {"type": "image", "aspect_ratio": "1:1"}
+        assert kwargs["generation_config"] == {"seed": 1}
+        assert kwargs["store"] is False
+
+    @pytest.mark.asyncio
+    async def test_skips_non_output_steps(self) -> None:
+        gen = _gen()
+        interaction = SimpleNamespace(
+            steps=[
+                SimpleNamespace(type="thought", content=None),
+                SimpleNamespace(type="model_output", content=[_image_block(b"a")]),
+            ],
+            output_text=None,
+        )
+        _mock_create(gen, interaction)
+        assert len(await gen._interactions_image("p")) == 1
 
 
 # ============================================================================
@@ -133,7 +214,7 @@ class TestPerformGeneration:
         mock_image.image.image_bytes = b"fake-image-data"
         mock_response = MagicMock()
         mock_response.generated_images = [mock_image]
-        gen.client.models.generate_images = MagicMock(return_value=mock_response)
+        gen.client.aio.models.generate_images = AsyncMock(return_value=mock_response)
         inp = GenerationInput(
             prompt="sunset", enhance_prompt=False, width=1024, height=768
         )
@@ -146,7 +227,7 @@ class TestPerformGeneration:
         gen = _gen()
         mock_response = MagicMock()
         mock_response.generated_images = None
-        gen.client.models.generate_images = MagicMock(return_value=mock_response)
+        gen.client.aio.models.generate_images = AsyncMock(return_value=mock_response)
         inp = GenerationInput(prompt="test", enhance_prompt=False)
         result = await gen._perform_generation(inp)
         assert result.state == ImageResponseState.FAILED
@@ -158,10 +239,8 @@ class TestPerformGeneration:
         mock_image.image.image_bytes = b"data"
         mock_response = MagicMock()
         mock_response.generated_images = [mock_image]
-        gen.client.models.generate_images = MagicMock(return_value=mock_response)
-        enhance_response = MagicMock()
-        enhance_response.text = "Better sunset"
-        gen.client.models.generate_content = MagicMock(return_value=enhance_response)
+        gen.client.aio.models.generate_images = AsyncMock(return_value=mock_response)
+        _mock_create(gen, _interaction(text="Better sunset"))
         inp = GenerationInput(prompt="sunset", enhance_prompt=True)
         result = await gen._perform_generation(inp)
         assert result.state == ImageResponseState.SUCCEEDED
@@ -170,7 +249,7 @@ class TestPerformGeneration:
     @pytest.mark.asyncio
     async def test_error(self) -> None:
         gen = _gen()
-        gen.client.models.generate_images = MagicMock(
+        gen.client.aio.models.generate_images = AsyncMock(
             side_effect=RuntimeError("API error")
         )
         inp = GenerationInput(prompt="test", enhance_prompt=False)
@@ -188,54 +267,38 @@ class TestPerformEdit:
     @pytest.mark.asyncio
     async def test_basic(self) -> None:
         gen = _gen()
-        mock_part = MagicMock()
-        mock_part.inline_data = MagicMock()
-        mock_part.inline_data.data = b"edited-image"
-        mock_part.inline_data.mime_type = "image/png"
-        mock_part.text = None
-        mock_response = MagicMock()
-        mock_response.candidates = [MagicMock(content=MagicMock(parts=[mock_part]))]
-        gen.client.models.generate_content = MagicMock(return_value=mock_response)
-
+        create = _mock_create(gen, _interaction(_image_block(b"edited-image")))
         inp = GenerationInput(prompt="edit this", enhance_prompt=False)
-        refs = [(b"src-image", "image/png")]
-        result = await gen._perform_edit(inp, refs)
+        result = await gen._perform_edit(inp, [(b"src-image", "image/png")])
         assert result.state == ImageResponseState.SUCCEEDED
         assert len(result.generated_images) == 1
+        assert create.call_args.kwargs["input"][0]["type"] == "image"
 
     @pytest.mark.asyncio
     async def test_error(self) -> None:
         gen = _gen()
-        gen.client.models.generate_content = MagicMock(
+        gen.client.aio.interactions.create = AsyncMock(
             side_effect=RuntimeError("edit fail")
         )
         inp = GenerationInput(prompt="edit", enhance_prompt=False)
-        refs = [(b"src", "image/png")]
-        result = await gen._perform_edit(inp, refs)
+        result = await gen._perform_edit(inp, [(b"src", "image/png")])
         assert result.state == ImageResponseState.FAILED
         assert "edit fail" in result.error
 
     @pytest.mark.asyncio
     async def test_text_response_no_images(self) -> None:
         gen = _gen()
-        mock_part = MagicMock()
-        mock_part.inline_data = None
-        mock_part.text = "I cannot edit that"
-        mock_response = MagicMock()
-        mock_response.candidates = [MagicMock(content=MagicMock(parts=[mock_part]))]
-        gen.client.models.generate_content = MagicMock(return_value=mock_response)
+        _mock_create(
+            gen, _interaction(SimpleNamespace(type="text", text="cannot edit"))
+        )
         inp = GenerationInput(prompt="edit", enhance_prompt=False)
-        refs = [(b"src", "image/png")]
-        result = await gen._perform_edit(inp, refs)
+        result = await gen._perform_edit(inp, [(b"src", "image/png")])
         assert result.state == ImageResponseState.FAILED
 
     @pytest.mark.asyncio
-    async def test_no_candidates(self) -> None:
+    async def test_no_steps(self) -> None:
         gen = _gen()
-        mock_response = MagicMock()
-        mock_response.candidates = []
-        gen.client.models.generate_content = MagicMock(return_value=mock_response)
+        _mock_create(gen, SimpleNamespace(steps=None, output_text=None))
         inp = GenerationInput(prompt="edit", enhance_prompt=False)
-        refs = [(b"src", "image/png")]
-        result = await gen._perform_edit(inp, refs)
+        result = await gen._perform_edit(inp, [(b"src", "image/png")])
         assert result.state == ImageResponseState.FAILED

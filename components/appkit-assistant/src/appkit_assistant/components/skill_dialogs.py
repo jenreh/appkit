@@ -3,10 +3,21 @@
 import reflex as rx
 
 import appkit_mantine as mn
-from appkit_assistant.backend.schemas import SkillModel
+from appkit_assistant.backend.services.skill_availability import SkillRow
 from appkit_assistant.state.skill_admin_state import SkillAdminState
 
 UPLOAD_ID = "skill_zip_upload"
+
+
+def _upload_model_checkbox(model: rx.Var[dict[str, str]]) -> rx.Component:
+    return mn.checkbox(
+        label=model["label"],
+        checked=SkillAdminState.upload_model_ids.contains(model["value"]),
+        on_change=lambda checked: SkillAdminState.toggle_upload_model(
+            model["value"], checked
+        ),
+        size="sm",
+    )
 
 
 def create_skill_modal() -> rx.Component:
@@ -56,6 +67,11 @@ def create_skill_modal() -> rx.Component:
                 width="100%",
                 cursor="pointer",
             ),
+            mn.stack(
+                mn.text("Verfügbar für", size="sm", fw="500"),
+                rx.foreach(SkillAdminState.model_columns, _upload_model_checkbox),
+                gap="xs",
+            ),
             mn.group(
                 mn.button(
                     "Abbrechen",
@@ -68,7 +84,8 @@ def create_skill_modal() -> rx.Component:
                         rx.upload_files(upload_id=UPLOAD_ID)
                     ),
                     loading=SkillAdminState.uploading,
-                    disabled=~rx.selected_files(UPLOAD_ID),
+                    disabled=~rx.selected_files(UPLOAD_ID).bool()
+                    | (SkillAdminState.upload_model_ids.length() == 0),
                 ),
                 w="100%",
                 gap="9px",
@@ -87,12 +104,12 @@ def create_skill_modal() -> rx.Component:
     )
 
 
-def delete_skill_dialog(skill: SkillModel) -> rx.Component:
+def delete_skill_dialog(skill: SkillRow) -> rx.Component:
     """Delete confirmation dialog for a skill."""
     return mn.delete_dialog(
         title="Skill löschen",
         content=skill.name,
-        on_click=lambda: SkillAdminState.delete_skill(skill.id),
+        on_click=lambda: SkillAdminState.delete_skill(skill.name),
         icon_button=True,
         variant="subtle",
         color="red",

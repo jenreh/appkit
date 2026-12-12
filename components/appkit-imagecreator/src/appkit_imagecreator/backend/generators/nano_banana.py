@@ -1,6 +1,6 @@
+import asyncio
 import logging
-
-from google import genai
+from typing import Any, Final
 
 from appkit_imagecreator.backend.generators.google import GoogleImageGenerator
 from appkit_imagecreator.backend.models import (
@@ -12,78 +12,76 @@ from appkit_imagecreator.backend.models import (
 
 logger = logging.getLogger(__name__)
 
+# model.config keys that belong into the Interactions ``response_format``
+_RESPONSE_FORMAT_KEYS: Final[frozenset[str]] = frozenset(
+    {"aspect_ratio", "image_size", "background", "mime_type"}
+)
+# Legacy config keys mapped onto their ``response_format`` name
+_LEGACY_KEY_ALIASES: Final[dict[str, str]] = {"output_mime_type": "mime_type"}
+# Fields of the Interactions ``generation_config`` accepted from model.config
+_GENERATION_CONFIG_KEYS: Final[frozenset[str]] = frozenset(
+    {
+        "temperature",
+        "top_p",
+        "seed",
+        "max_output_tokens",
+        "stop_sequences",
+        "thinking_level",
+        "thinking_summaries",
+        "tool_choice",
+    }
+)
+
 
 class NanoBananaImageGenerator(GoogleImageGenerator):
     """Generator for Google's Nano Banana image models.
 
-    Uses generate_content API with response_modalities=['IMAGE'].
-    Supports:
-    - Nano Banana: gemini-2.0-flash-exp
-    - Nano Banana alternatives: gemini-exp-1206
+    Uses the Interactions API with an image ``response_format``.
     """
+
+    def _split_config(
+        self, input_data: GenerationInput
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Split ``model.config`` into response_format and generation_config."""
+        response_format: dict[str, Any] = {}
+        generation_config: dict[str, Any] = {}
+
+        for raw_key, value in (self.model.config or {}).items():
+            key = _LEGACY_KEY_ALIASES.get(raw_key, raw_key)
+            if key in _RESPONSE_FORMAT_KEYS:
+                response_format[key] = value
+            elif key in _GENERATION_CONFIG_KEYS:
+                generation_config[key] = value
+            else:
+                logger.debug("Ignoring unsupported Nano Banana config key: %s", key)
+
+        response_format.setdefault(
+            "aspect_ratio", self._aspect_ratio(input_data.width, input_data.height)
+        )
+        return response_format, generation_config
 
     async def _perform_generation(
         self, input_data: GenerationInput
     ) -> ImageGeneratorResponse:
-        """Generate images using Nano Banana via generate_content API."""
-        prompt = self._enhance_prompt(input_data)
+        """Generate images using Nano Banana via the Interactions API."""
+        prompt = await self._enhance_prompt(input_data)
 
         try:
-            config_params = {"response_modalities": ["IMAGE"]}
-            image_config_params = {}
+            response_format, generation_config = self._split_config(input_data)
 
-            # Known fields for ImageConfig
-            image_config_fields = {
-                "aspect_ratio",
-                "image_size",
-                "person_generation",
-                "output_mime_type",
-                "output_compression_quality",
-            }
-
-            if self.model.config:
-                for key, value in self.model.config.items():
-                    if key in image_config_fields:
-                        image_config_params[key] = value
-                    else:
-                        config_params[key] = value
-
-            # Use requested aspect ratio if not forced by model config
-            if "aspect_ratio" not in image_config_params:
-                image_config_params["aspect_ratio"] = self._aspect_ratio(
-                    input_data.width, input_data.height
-                )
-
-            if image_config_params:
-                config_params["image_config"] = genai.types.ImageConfig(
-                    **image_config_params
-                )
-
-            config = genai.types.GenerateContentConfig(**config_params)
-
-            response = self.client.models.generate_content(
-                model=self.model.model,
-                contents=prompt,
-                config=config,
-            )
-
-            output_format = "png"
-            content_type = f"image/{output_format}"
-            generated_images: list[GeneratedImageData] = []
-
-            # Extract images from response
-            if response.candidates:
-                for candidate in response.candidates:
-                    if not (candidate.content and candidate.content.parts):
-                        continue
-
-                    generated_images.extend(
-                        self._create_generated_image_data(
-                            part.inline_data.data, content_type
-                        )
-                        for part in candidate.content.parts
-                        if hasattr(part, "inline_data") and part.inline_data
+            results = await asyncio.gather(
+                *(
+                    self._interactions_image(
+                        prompt,
+                        response_format=response_format,
+                        generation_config=generation_config,
                     )
+                    for _ in range(max(1, input_data.n))
+                )
+            )
+            generated_images: list[GeneratedImageData] = [
+                image for batch in results for image in batch
+            ]
 
             if not generated_images:
                 logger.warning(

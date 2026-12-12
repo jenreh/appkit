@@ -1,4 +1,4 @@
-"""Service for interacting with the OpenAI Skills API."""
+"""Skill service: provider strategies for OpenAI (remote) and Gemini (local)."""
 
 import hashlib
 import logging
@@ -12,6 +12,10 @@ from appkit_assistant.backend.database.repositories import (
     skill_repo,
     user_skill_repo,
 )
+from appkit_assistant.backend.services.gemini_skill_provider import (
+    GEMINI_PROVIDER,
+    GeminiSkillProvider,
+)
 from appkit_commons.ai.openai_client_service import (
     get_openai_client_service,
 )
@@ -24,8 +28,10 @@ def compute_api_key_hash(api_key: str) -> str:
     return hashlib.sha256(api_key.encode()).hexdigest()
 
 
-class SkillService:
+class OpenAISkillProvider:
     """Wraps OpenAI Skills API calls and local DB synchronisation."""
+
+    provider = "openai"
 
     def _get_client(
         self,
@@ -210,6 +216,17 @@ class SkillService:
             "latest_version": skill.latest_version,
         }
 
+    async def download_skill(
+        self,
+        openai_id: str,
+        api_key: str | None = None,
+        base_url: str | None = None,
+    ) -> bytes:
+        """Download the zip bundle of an OpenAI skill."""
+        client = self._get_client(api_key=api_key, base_url=base_url)
+        response = await client.skills.content.retrieve(openai_id)
+        return response.content
+
     async def delete_remote_skill(
         self,
         openai_id: str,
@@ -268,7 +285,11 @@ class SkillService:
         if key_hash:
             all_local = await skill_repo.find_all_by_api_key_hash(session, key_hash)
         else:
-            all_local = await skill_repo.find_all_ordered_by_name(session)
+            all_local = [
+                s
+                for s in await skill_repo.find_all_ordered_by_name(session)
+                if getattr(s, "provider", "openai") != GEMINI_PROVIDER
+            ]
 
         deactivated = 0
         for local in all_local:
@@ -360,6 +381,21 @@ class SkillService:
         await session.flush()
         await session.refresh(skill)
         return skill
+
+
+class SkillService(OpenAISkillProvider):
+    """Facade: the OpenAI provider plus access to the other providers."""
+
+    def __init__(self) -> None:
+        self.gemini = GeminiSkillProvider()
+
+    def provider_for(
+        self, processor_type: str | None
+    ) -> OpenAISkillProvider | GeminiSkillProvider:
+        """Return the skill provider for a model's ``processor_type``."""
+        if processor_type == GEMINI_PROVIDER:
+            return self.gemini
+        return self
 
 
 def get_skill_service() -> SkillService:

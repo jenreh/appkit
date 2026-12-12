@@ -34,8 +34,7 @@ tasks:
       - uv sync
 
       - echo "🔒 Installing pre-commit hooks..."
-      - uv tool list | grep -q pre-commit || uv tool install pre-commit
-      - uv run pre-commit install
+      - uvx pre-commit install --install-hooks
       - uv run alembic upgrade head
 
   sync:

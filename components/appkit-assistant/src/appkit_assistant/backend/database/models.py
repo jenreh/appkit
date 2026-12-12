@@ -2,7 +2,7 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import DateTime, Index, Integer, String, Text
+from sqlalchemy import DateTime, Index, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -199,7 +199,11 @@ class UserPrompt(Base):
 
 
 class Skill(Base):
-    """Model for OpenAI skill management."""
+    """Model for provider-neutral skill management (OpenAI and Gemini).
+
+    For ``provider == "gemini"`` the zip is stored in ``bundle`` and
+    ``openai_id`` holds a locally generated key (``gemini:<uuid4hex>``).
+    """
 
     __tablename__ = "assistant_skills"
 
@@ -215,6 +219,17 @@ class Skill(Base):
     required_role: Mapped[str | None] = mapped_column(default=None)
     api_key_hash: Mapped[str | None] = mapped_column(
         String(64), default=None, index=True
+    )
+    provider: Mapped[str] = mapped_column(
+        String(20), default="openai", server_default="openai", nullable=False
+    )
+    bundle: Mapped[bytes | None] = mapped_column(
+        LargeBinary, default=None, nullable=True, deferred=True
+    )
+    bundle_sha256: Mapped[str | None] = mapped_column(String(64), default=None)
+    # Models the skill is offered on; None means every model of its account.
+    model_ids: Mapped[list[str] | None] = mapped_column(
+        ArrayType(String), default=None, nullable=True
     )
     last_synced: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False

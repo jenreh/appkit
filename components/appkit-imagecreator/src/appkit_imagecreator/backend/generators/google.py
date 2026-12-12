@@ -1,5 +1,6 @@
+import base64
 import logging
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from google import genai
 from google.genai import types
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 class GoogleImageGenerator(ImageGenerator):
     """Generator for the Google Imagen API."""
 
-    ENHANCEMENT_MODEL: ClassVar[str] = "gemini-2.0-flash-001"
+    ENHANCEMENT_MODEL: ClassVar[str] = "gemini-flash-latest"
 
     def __init__(
         self,
@@ -56,7 +57,7 @@ class GoogleImageGenerator(ImageGenerator):
         )
         return ratio
 
-    def _enhance_prompt(self, input_data: GenerationInput) -> str:
+    async def _enhance_prompt(self, input_data: GenerationInput) -> str:
         """Format and optionally enhance the prompt."""
         prompt = self._format_prompt(input_data.prompt, input_data.negative_prompt)
 
@@ -71,29 +72,81 @@ class GoogleImageGenerator(ImageGenerator):
                 "optimized prompt without any additional text, headlines or questions."
             )
 
-            response = self.client.models.generate_content(
+            interaction = await self.client.aio.interactions.create(
                 model=self.ENHANCEMENT_MODEL,
-                contents=(
+                input=(
                     f"{instruction} Enhance this prompt for image "
                     f"generation or image editing: {prompt}"
                 ),
+                store=False,
             )
 
-            enhanced = (response.text or "").strip() or prompt
+            enhanced = (
+                getattr(interaction, "output_text", None) or ""
+            ).strip() or prompt
             logger.debug("Enhanced prompt: %s", enhanced)
             return enhanced
         except Exception as e:
             logger.error("Failed to enhance prompt: %s", e)
             return prompt
 
+    async def _interactions_image(
+        self,
+        prompt: str,
+        reference_images: list[tuple[bytes, str]] | None = None,
+        response_format: dict[str, Any] | None = None,
+        generation_config: dict[str, Any] | None = None,
+    ) -> list[GeneratedImageData]:
+        """Generate images through the Interactions API.
+
+        Collects every image block of every ``model_output`` step and keeps
+        each block's own MIME type.
+        """
+        blocks: list[dict[str, Any]] = [
+            {
+                "type": "image",
+                "data": base64.b64encode(data).decode("ascii"),
+                "mime_type": mime,
+            }
+            for data, mime in (reference_images or [])
+        ]
+        blocks.append({"type": "text", "text": prompt})
+
+        kwargs: dict[str, Any] = {
+            "model": self.model.model,
+            "input": blocks,
+            "response_format": {"type": "image", **(response_format or {})},
+            "store": False,
+        }
+        if generation_config:
+            kwargs["generation_config"] = generation_config
+
+        interaction = await self.client.aio.interactions.create(**kwargs)
+
+        images: list[GeneratedImageData] = []
+        for step in getattr(interaction, "steps", None) or []:
+            if getattr(step, "type", None) != "model_output":
+                continue
+            for block in getattr(step, "content", None) or []:
+                data = getattr(block, "data", None)
+                if getattr(block, "type", None) != "image" or not data:
+                    continue
+                raw = base64.b64decode(data) if isinstance(data, str) else data
+                images.append(
+                    self._create_generated_image_data(
+                        raw, getattr(block, "mime_type", None) or "image/png"
+                    )
+                )
+        return images
+
     async def _perform_generation(
         self, input_data: GenerationInput
     ) -> ImageGeneratorResponse:
-        prompt = self._enhance_prompt(input_data)
+        prompt = await self._enhance_prompt(input_data)
 
         try:
             # self.model is the ImageModel object; self.model.model is the ID string
-            response = self.client.models.generate_images(
+            response = await self.client.aio.models.generate_images(
                 model=self.model.model,
                 prompt=prompt,
                 config=types.GenerateImagesConfig(
@@ -132,8 +185,8 @@ class GoogleImageGenerator(ImageGenerator):
         input_data: GenerationInput,
         reference_images: list[tuple[bytes, str]],
     ) -> ImageGeneratorResponse:
-        """Edit images using Google's generate_content API with reference images."""
-        prompt = self._enhance_prompt(input_data)
+        """Edit images using the Interactions API with reference images."""
+        prompt = await self._enhance_prompt(input_data)
 
         logger.debug(
             "Editing with %d reference image(s) using model %s",
@@ -142,33 +195,7 @@ class GoogleImageGenerator(ImageGenerator):
         )
 
         try:
-            contents = [
-                types.Part.from_bytes(data=img, mime_type=mime)
-                for img, mime in reference_images
-            ]
-            contents.append(prompt)
-
-            response = self.client.models.generate_content(
-                model=self.model.model,
-                contents=contents,
-                config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
-            )
-
-            generated_images: list[GeneratedImageData] = []
-            content_type = "image/png"  # Edit mode typically returns PNG
-
-            if response.candidates:
-                for candidate in response.candidates:
-                    if not (candidate.content and candidate.content.parts):
-                        continue
-
-                    generated_images.extend(
-                        self._create_generated_image_data(
-                            part.inline_data.data, content_type
-                        )
-                        for part in candidate.content.parts
-                        if hasattr(part, "inline_data") and part.inline_data
-                    )
+            generated_images = await self._interactions_image(prompt, reference_images)
 
             if not generated_images:
                 logger.warning("No edited images generated by %s", self.model.id)

@@ -60,6 +60,8 @@ class UserPromptState(State):
     # Modal skill selection
     modal_available_skills: list[SkillModel] = []
     modal_selected_skill_ids: list[str] = []  # Strings for UI multiselect
+    # Maps every copy of a skill to the id offered in the multiselect
+    _skill_aliases: dict[int, int] = {}
     # Map version_id_str -> skill_ids for version switching
     modal_skill_map: dict[str, list[str]] = {}
 
@@ -209,12 +211,15 @@ class UserPromptState(State):
 
         async with get_asyncdb_session() as session:
             skills = await skill_repo.find_all_active_ordered_by_name(session)
-            filtered = [
-                SkillModel.model_validate(s)
-                for s in skills
-                if not s.required_role or s.required_role in user_roles
-            ]
-            self.modal_available_skills = filtered
+            by_name: dict[str, SkillModel] = {}
+            aliases: dict[int, int] = {}
+            for skill in skills:
+                if skill.required_role and skill.required_role not in user_roles:
+                    continue
+                model = SkillModel.model_validate(skill)
+                aliases[model.id] = by_name.setdefault(model.name, model).id
+            self.modal_available_skills = list(by_name.values())
+            self._skill_aliases = aliases
 
     @rx.event
     async def open_edit_modal(self, handle: str) -> None:
@@ -265,7 +270,10 @@ class UserPromptState(State):
 
                 # Map DB ID to skill IDs (convert ints to strings for UI)
                 self.modal_skill_map = {
-                    str(v.id): [str(sid) for sid in v.skill_ids] for v in versions_list
+                    str(v.id): [
+                        str(self._skill_aliases.get(sid, sid)) for sid in v.skill_ids
+                    ]
+                    for v in versions_list
                 }
 
                 # Get latest version
@@ -289,9 +297,9 @@ class UserPromptState(State):
                     ]
                     # Filter skills to only those available to current user
                     self.modal_selected_skill_ids = [
-                        str(sid)
-                        for sid in latest.skill_ids
-                        if sid in available_skill_ids
+                        sid
+                        for sid in self.modal_skill_map[str(latest.id)]
+                        if int(sid) in available_skill_ids
                     ]
                     self.modal_open = True
                 else:

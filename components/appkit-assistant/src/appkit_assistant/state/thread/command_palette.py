@@ -7,8 +7,12 @@ import logging
 import re
 
 import reflex as rx
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from appkit_assistant.backend.database.repositories import user_prompt_repo
+from appkit_assistant.backend.database.repositories import (
+    skill_repo,
+    user_prompt_repo,
+)
 from appkit_assistant.backend.schemas import CommandDefinition
 from appkit_commons.database.session import get_asyncdb_session
 
@@ -101,6 +105,8 @@ class CommandPaletteMixin:
                     for p in shared_prompts
                 ]
 
+                await self._expand_skill_ids(session)
+
                 logger.debug(
                     "Loaded %d commands (%d own, %d shared) for user %d",
                     len(self.available_commands),
@@ -111,6 +117,16 @@ class CommandPaletteMixin:
         except Exception as e:
             logger.error("Error loading user prompts as commands: %s", e)
             self.available_commands = []
+
+    async def _expand_skill_ids(self, session: AsyncSession) -> None:
+        """Let a prompt's skills match their copies on other providers."""
+        if not any(command.skill_ids for command in self.available_commands):
+            return
+        skills = await skill_repo.find_all_ordered_by_name(session)
+        names = {s.id: s.name for s in skills}
+        for command in self.available_commands:
+            wanted = {names.get(sid) for sid in command.skill_ids}
+            command.skill_ids = [s.id for s in skills if s.name in wanted]
 
     def _update_command_palette(self, prompt: str) -> None:
         """Update command palette state based on prompt content."""

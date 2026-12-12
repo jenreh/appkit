@@ -10,8 +10,9 @@ from appkit_assistant.backend.database.repositories import (
     skill_repo,
 )
 from appkit_assistant.backend.schemas import SkillModel
-from appkit_assistant.backend.services.skill_service import (
-    compute_api_key_hash,
+from appkit_assistant.backend.services.skill_availability import (
+    SKILL_PROVIDERS,
+    is_visible,
 )
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_user.authentication.states import UserSession
@@ -34,20 +35,15 @@ class SkillsMixin:
         user_roles: list[str] = user.roles if user else []
 
         async with get_asyncdb_session() as session:
-            api_key_hash: str | None = None
+            db_model = None
             if self.selected_model:
                 db_model = await ai_model_repo.find_by_model_id(
                     session, self.selected_model
                 )
-                if db_model and db_model.api_key:
-                    api_key_hash = compute_api_key_hash(db_model.api_key)
 
-            if api_key_hash:
-                skills = await skill_repo.find_all_active_by_api_key_hash(
-                    session, api_key_hash
-                )
-            else:
-                skills = await skill_repo.find_all_active_ordered_by_name(session)
+            skills = await skill_repo.find_all_active_ordered_by_name(session)
+            if db_model and db_model.processor_type in SKILL_PROVIDERS:
+                skills = [s for s in skills if is_visible(s, db_model)]
 
             filtered = [
                 SkillModel.model_validate(s)
@@ -55,6 +51,20 @@ class SkillsMixin:
                 if not s.required_role or s.required_role in user_roles
             ]
             self.available_skills_for_selection = filtered
+
+        self._remap_selected_skills()
+
+    def _remap_selected_skills(self) -> None:
+        """Keep the selection by name: each provider has its own skill ids."""
+        names = {skill.name for skill in self.selected_skills}
+        if not names:
+            return
+        self.selected_skills = [
+            s for s in self.available_skills_for_selection if s.name in names
+        ]
+        ids = [s.openai_id for s in self.selected_skills]
+        self.temp_selected_skill_ids = ids
+        self.skill_selection_state = dict.fromkeys(ids, True)
 
     def set_modal_active_tab(self, tab: str | list[str]) -> None:
         """Set the active tab in the tools modal."""

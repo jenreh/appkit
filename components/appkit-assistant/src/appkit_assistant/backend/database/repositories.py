@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import defer
+from sqlalchemy.orm import defer, undefer
 
 from appkit_assistant.backend.database.models import (
     AssistantAIModel,
@@ -712,6 +712,53 @@ class SkillRepository(BaseRepository[Skill, AsyncSession]):
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
+    async def find_all_by_provider(
+        self, session: AsyncSession, provider: str
+    ) -> list[Skill]:
+        """Retrieve all skills of a provider, ordered by name."""
+        stmt = select(Skill).where(Skill.provider == provider).order_by(Skill.name)
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def find_by_name_and_provider(
+        self, session: AsyncSession, name: str, provider: str
+    ) -> Skill | None:
+        """Find a skill by its name within one provider."""
+        stmt = select(Skill).where(Skill.name == name, Skill.provider == provider)
+        result = await session.execute(stmt)
+        return result.scalars().first()
+
+    async def find_all_by_name(self, session: AsyncSession, name: str) -> list[Skill]:
+        """Retrieve every account's copy of a skill, including the bundle."""
+        stmt = (
+            select(Skill)
+            .options(undefer(Skill.bundle))
+            .where(Skill.name == name)
+            .order_by(Skill.id)
+        )
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
+    async def find_active_with_bundle(
+        self, session: AsyncSession, keys: list[str], provider: str
+    ) -> list[Skill]:
+        """Retrieve active skills of a provider by key, including the bundle."""
+        if not keys:
+            return []
+        stmt = (
+            select(Skill)
+            .options(undefer(Skill.bundle))
+            .where(
+                Skill.openai_id.in_(keys),
+                Skill.provider == provider,
+                Skill.active == True,  # noqa: E712
+                Skill.bundle.is_not(None),
+            )
+            .order_by(Skill.name)
+        )
+        result = await session.execute(stmt)
+        return list(result.scalars().all())
+
 
 class UserSkillRepository(BaseRepository[UserSkillSelection, AsyncSession]):
     """Repository for user skill selection operations."""
@@ -828,12 +875,12 @@ class AIModelRepository(BaseRepository[AssistantAIModel, AsyncSession]):
     async def find_all_skill_capable(
         self, session: AsyncSession
     ) -> list[AssistantAIModel]:
-        """Retrieve all OpenAI models that support skills, ordered by text."""
+        """Retrieve all OpenAI and Gemini models that support skills."""
         stmt = (
             select(AssistantAIModel)
             .where(
                 AssistantAIModel.supports_skills == True,  # noqa: E712
-                AssistantAIModel.processor_type == "openai",
+                AssistantAIModel.processor_type.in_(("openai", "gemini")),
             )
             .order_by(AssistantAIModel.text)
         )
