@@ -7,6 +7,8 @@ vars:
   PROJECT: AppKit
   IMAGE_NAME: appkit
   RUNNER: uv run
+  # Public CA certificate of the host vault (appkit-vault writes it there)
+  VAULT_CA: "{{.HOME}}/.config/appkit/vault-certs/ca.pem"
 
 tasks:
   default:
@@ -148,18 +150,17 @@ tasks:
 
   vault:ca:
     desc: Show where the vault's CA certificate is for use on the host
-    cmds:
-      - |
-        [ -s "$HOME/.config/appkit/vault-certs/ca.pem" ] || { echo "Start the vault first, it writes ~/.config/appkit/vault-certs/ca.pem."; exit 1; }
-      - echo "APPKIT_VAULT_CA_BUNDLE=$HOME/.config/appkit/vault-certs/ca.pem"
+    preconditions: &vault-ca-exists
+      - sh: test -s "{{.VAULT_CA}}"
+        msg: Start the vault first, it writes {{.VAULT_CA}}.
+    cmd: echo "APPKIT_VAULT_CA_BUNDLE={{.VAULT_CA}}"
 
   vault:trust:
     desc: Trust the vault's CA in the macOS login keychain (run on the host)
     platforms: [darwin]
+    preconditions: *vault-ca-exists
     cmds:
-      - |
-        [ -s "$HOME/.config/appkit/vault-certs/ca.pem" ] || { echo "Start the vault first, it writes ~/.config/appkit/vault-certs/ca.pem."; exit 1; }
-      - security add-trusted-cert -r trustRoot -p ssl -k "$HOME/Library/Keychains/login.keychain-db" "$HOME/.config/appkit/vault-certs/ca.pem"
+      - security add-trusted-cert -r trustRoot -p ssl -k "{{.HOME}}/Library/Keychains/login.keychain-db" "{{.VAULT_CA}}"
       - echo "Trusted. Restart the browser and open https://localhost:8443/ui"
 
   secrets:seed:

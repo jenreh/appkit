@@ -1,7 +1,7 @@
 """Login to the local `appkit-vault`: host check, token cache and credential.
 
-`appkit-secrets login` stores the tokens of a vault in
-`~/.config/appkit/vault/credentials.json`; the CLI and the running app both use them.
+`appkit-secrets login` stores the tokens of a vault in `credentials.json` below
+`config_dir()`; the CLI and the running app both use them.
 """
 
 import json
@@ -29,6 +29,9 @@ AZURE_URL_ENV = "AZURE_KEY_VAULT_URL"
 CA_BUNDLE_ENV = "APPKIT_VAULT_CA_BUNDLE"
 AZURE_CA_BUNDLE_ENV = "AZURE_KEY_VAULT_CA_BUNDLE"
 DEFAULT_VAULT_URL = "https://localhost:8443"
+APPKIT_HOME = Path.home() / ".config" / "appkit"
+"""Root of every appkit setting and data folder on this machine."""
+DEFAULT_CONFIG_DIR = APPKIT_HOME / "vault"
 ALLOWED_HOSTS_ENV = "VAULT_ALLOWED_HOSTS"
 AZURE_SUFFIXES = (
     ".vault.azure.net",
@@ -124,15 +127,17 @@ def token_entry(data: dict[str, Any], now: float) -> dict[str, Any]:
     }
 
 
+def config_dir() -> Path:
+    """Folder of the token cache: `APPKIT_VAULT_CONFIG_DIR` or the appkit default."""
+    configured = os.environ.get(CONFIG_DIR_ENV)
+    return Path(configured) if configured else DEFAULT_CONFIG_DIR
+
+
 class TokenCache:
     """Tokens by vault URL in a file only the owner can read."""
 
     def __init__(self, directory: Path | None = None) -> None:
-        configured = os.environ.get(CONFIG_DIR_ENV)
-        default = (
-            Path(configured) if configured else Path.home() / ".config/appkit/vault"
-        )
-        self.directory = directory or default
+        self.directory = directory or config_dir()
         self.path = self.directory / "credentials.json"
 
     def load(self, url: str) -> dict[str, Any] | None:
