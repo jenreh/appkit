@@ -2,9 +2,9 @@ ARG VARIANT=3.14-bookworm
 FROM mcr.microsoft.com/devcontainers/python:${VARIANT} AS base
 
 ARG FZF_VERSION=0.75.0
-ARG ZOXIDE_VERSION=0.10.0
-ARG STARSHIP_VERSION=1.27.0
-ARG ANTIDOTE_VERSION=2.3.0
+ARG ZOXIDE_VERSION=0.11.0
+ARG STARSHIP_VERSION=1.28.0
+ARG ANTIDOTE_VERSION=2.4.0
 
 ENV PATH="/root/.local/bin/:$PATH" \
     DEBIAN_FRONTEND=noninteractive \
@@ -18,7 +18,6 @@ RUN rm -f /etc/apt/sources.list.d/yarn.list \
     && grep -rl 'dl.yarnpkg.com' /etc/apt/sources.list.d/ /etc/apt/sources.list 2>/dev/null | xargs -r rm -f
 
 # Stage 1: Install UV separately to optimize caching
-#RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 RUN sh -c "$(curl --location https://taskfile.dev/install.sh)" -- -d -b /usr/local/bin
 
 # Shell: antidote plugin manager, starship prompt, fzf and zoxide (Debian's are too

@@ -1,5 +1,5 @@
-// For format details, see https://aka.ms/devcontainer.json. For config options, see the
-// README at: https://github.com/devcontainers/templates/tree/main/src/python
+// For format details, see https://aka.ms. For config options, see the
+// README at: https://github.com
 {
 	"name": "appkit-App",
 	"dockerComposeFile": "docker-compose.yml",
@@ -8,8 +8,9 @@
 	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
 	"containerEnv": {
 		"WORKSPACE": "/workspaces/${localWorkspaceFolderBasename}",
-		"UV_PROJECT_ENVIRONMENT": ".venv",
-		// The uv cache volume and the workspace are different filesystems
+		// Keep the container's virtualenv inside the persisted volume outside /workspaces
+		"UV_PROJECT_ENVIRONMENT": "/home/vscode/.persist/.venv",
+		// The uv cache volume and the persisted volume are separate filesystems
 		"UV_LINK_MODE": "copy",
 		// Keep .claude.json inside the persisted ~/.claude volume
 		"CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
@@ -20,7 +21,7 @@
 	"customizations": {
 		"vscode": {
 			"settings": {
-				"python.defaultInterpreterPath": "/workspaces/${localWorkspaceFolderBasename}/.venv/bin/python",
+				"python.defaultInterpreterPath": "/home/vscode/.persist/.venv/bin/python",
 				// zsh-autoswitch-virtualenv activates .venv; the extension would
 				// also offer a host venv such as .venv.mac
 				"python-envs.terminal.autoActivationType": "off",
@@ -43,7 +44,6 @@
 				"GitHub.vscode-pull-request-github",
 				"humao.rest-client",
 				"ms-azuretools.vscode-azureterraform",
-				//"ms-azuretools.vscode-docker",
 				"ms-azuretools.vscode-containers",
 				"ms-ossdata.vscode-pgsql",
 				"ms-python.python",
@@ -67,7 +67,7 @@
 			"username": "vscode"
 		},
 		"ghcr.io/devcontainers/features/git:1.3.8": {},
-		// "ghcr.io/devcontainers/features/git-lfs:1.2.5": {},
+		"ghcr.io/devcontainers/features/git-lfs:1.2.6": {},
 		"ghcr.io/devcontainers/features/docker-outside-of-docker:1.10.3": {},
 		"ghcr.io/devcontainers/features/github-cli:1.1.3": {},
 		// "ghcr.io/devcontainers/features/azure-cli:1.2.8": {},

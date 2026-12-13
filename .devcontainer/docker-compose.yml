@@ -13,7 +13,8 @@ services:
     volumes:
       - ../..:/workspaces:rw,cached
       # Survives rebuilds: uv, pre-commit and antidote caches, uv-managed Python and
-      # tools, Claude Code and Copilot login and plugins (symlinked, see Dockerfile)
+      # tools, Claude Code and Copilot login and plugins (symlinked, see Dockerfile),
+      # and the container .venv outside /workspaces
       - dev-state:/home/vscode/.persist
     command: sleep infinity
     networks:
