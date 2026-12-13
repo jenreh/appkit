@@ -25,5 +25,9 @@
     "additionalDirectories": [
       "/Users/jens/Downloads"
     ]
+  },
+  "enabledPlugins": {
+    "playwright@anthropic-plugin-directory": true,
+    "engineering@anthropic-plugin-directory": true
   }
 }
