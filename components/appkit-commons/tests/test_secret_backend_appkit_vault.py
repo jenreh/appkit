@@ -161,7 +161,9 @@ class TestTokenCache:
     def test_default_location(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("APPKIT_VAULT_CONFIG_DIR")
 
-        assert TokenCache().path == Path.home() / ".appkit/vault/credentials.json"
+        assert (
+            TokenCache().path == Path.home() / ".config/appkit/vault/credentials.json"
+        )
 
 
 class TestCredential:

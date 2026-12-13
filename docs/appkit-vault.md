@@ -38,7 +38,7 @@ It asks for your password and turns off iCloud Private Relay while the rule
 exists. With OrbStack or Docker Desktop set `APPKIT_VAULT_URL` to
 `https://host.docker.internal:8443` in the shell that starts the devcontainer.
 
-The container mounts `~/.appkit/vault-certs` read only and sets
+The container mounts `~/.config/appkit/vault-certs` read only and sets
 `SECRET_PROVIDER`, `APPKIT_VAULT_URL` and `APPKIT_VAULT_CA_BUNDLE`. Sign in once:
 
 ```bash
@@ -56,11 +56,11 @@ overrides the environment.
 
 ```bash
 export SECRET_PROVIDER=appkit_vault
-export APPKIT_VAULT_CA_BUNDLE="$HOME/.appkit/vault-certs/ca.pem"
+export APPKIT_VAULT_CA_BUNDLE="$HOME/.config/appkit/vault-certs/ca.pem"
 ```
 
 Then sign in once on the host with `uv run appkit-secrets login`. The host keeps its
-own login in `~/.appkit/vault/`.
+own login in `~/.config/appkit/vault/`.
 
 ## Fill a fresh vault
 

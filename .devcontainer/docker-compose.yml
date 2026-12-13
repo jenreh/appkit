@@ -16,8 +16,8 @@ services:
       # tools, Claude Code and Copilot login and plugins (symlinked, see Dockerfile),
       # and the container .venv outside /workspaces
       - dev-state:/home/vscode/.persist
-      # Public CA certificate of the local vault (~/.appkit/vault-certs on the host)
-      - ${HOME:-${USERPROFILE}}/.appkit/vault-certs:/vault-certs:ro
+      # Public CA certificate of the local vault (~/.config/appkit/vault-certs on the host)
+      - ${HOME:-${USERPROFILE}}/.config/appkit/vault-certs:/vault-certs:ro
     environment:
       # `secret:` values come from appkit-vault running on the host
       # (`task vault:host-dns` once per restart of the Mac); sign in once with

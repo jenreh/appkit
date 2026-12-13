@@ -1,7 +1,7 @@
 """Login to the local `appkit-vault`: host check, token cache and credential.
 
 `appkit-secrets login` stores the tokens of a vault in
-`~/.appkit/vault/credentials.json`; the CLI and the running app both use them.
+`~/.config/appkit/vault/credentials.json`; the CLI and the running app both use them.
 """
 
 import json
@@ -129,7 +129,9 @@ class TokenCache:
 
     def __init__(self, directory: Path | None = None) -> None:
         configured = os.environ.get(CONFIG_DIR_ENV)
-        default = Path(configured) if configured else Path.home() / ".appkit/vault"
+        default = (
+            Path(configured) if configured else Path.home() / ".config/appkit/vault"
+        )
         self.directory = directory or default
         self.path = self.directory / "credentials.json"
 
