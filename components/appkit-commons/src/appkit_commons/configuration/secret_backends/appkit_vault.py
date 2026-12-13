@@ -188,6 +188,8 @@ class TokenCache:
         try:
             with os.fdopen(descriptor, "w") as handle:
                 json.dump(entries, handle)
+                handle.flush()
+                os.fsync(handle.fileno())
             temp.replace(self.path)
         finally:
             temp.unlink(missing_ok=True)

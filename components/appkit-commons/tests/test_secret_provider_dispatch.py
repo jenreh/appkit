@@ -213,8 +213,7 @@ class TestAzureBackend:
         assert azure_secret_name(name, namespace) == expected
 
     def test_resource_not_found_becomes_secret_not_found(self) -> None:
-        class ResourceNotFoundError(Exception):
-            pass
+        from azure.core.exceptions import ResourceNotFoundError  # noqa: PLC0415
 
         client = MagicMock()
         client.get_secret.side_effect = ResourceNotFoundError("gone")

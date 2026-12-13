@@ -66,14 +66,14 @@ class AzureKeyVaultBackend:
     def get(self, name: str) -> str:
         vault_name = azure_secret_name(name, self._namespace)
         logger.debug("Reading secret %s from Azure Key Vault", name)
+        from azure.core.exceptions import ResourceNotFoundError  # noqa: PLC0415
+
         try:
             secret = self._client.get_secret(vault_name)
-        except Exception as exc:
-            if type(exc).__name__ == "ResourceNotFoundError":
-                raise SecretNotFoundError(
-                    f"Secret '{name}' not found in Azure Key Vault"
-                ) from exc
-            raise
+        except ResourceNotFoundError as exc:
+            raise SecretNotFoundError(
+                f"Secret '{name}' not found in Azure Key Vault"
+            ) from exc
         if not secret.value:
             raise SecretNotFoundError(f"Secret '{name}' not found in Azure Key Vault")
         return str(secret.value)

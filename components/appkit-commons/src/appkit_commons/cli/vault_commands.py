@@ -107,6 +107,7 @@ def _login(url: str) -> str:
         address = flow["verification_uri"]
         typer.echo(f"Sign in with GitHub: {address}")
         typer.echo(f"Enter the code {flow['user_code']}")
+        typer.echo("Enter it only if you started this login yourself.")
         _open_browser(address)
         tokens = _poll(http, flow)
     cache = TokenCache()

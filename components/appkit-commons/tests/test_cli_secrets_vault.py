@@ -159,6 +159,7 @@ class TestLogin:
 
         assert result.exit_code == 0, result.output
         assert "ABCD-EFGH" in result.output
+        assert "only if you started" in result.output
         assert "Logged in as github:octocat" in result.output
         assert "refresh" not in result.output
         assert server.sleeps == [5, 5, 10]
