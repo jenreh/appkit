@@ -2,6 +2,7 @@ import logging
 from collections.abc import Callable
 
 import reflex as rx
+from reflex.components.component import Component
 
 import appkit_mantine as mn
 from appkit_assistant.backend.schemas import UploadedFile
@@ -279,7 +280,7 @@ def clear(show: bool = True) -> rx.Component | None:
     )
 
 
-def composer(*children, on_submit: Callable, **kwargs) -> rx.Component:
+def composer(*children, on_submit: Callable, **kwargs) -> Component:
     return rx.vstack(
         rx.form.root(
             *children,

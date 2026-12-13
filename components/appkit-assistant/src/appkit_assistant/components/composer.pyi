@@ -12,6 +12,7 @@ import reflex
 import logging
 from collections.abc import Callable
 import reflex as rx
+from reflex.components.component import Component
 import appkit_mantine as mn
 from appkit_assistant.backend.schemas import UploadedFile
 from appkit_assistant.components.command_palette import command_palette
@@ -44,7 +45,7 @@ def tools(show: bool=False) -> rx.Component:
 def clear(show: bool=True) -> rx.Component | None:
     ...
 
-def composer(*children, on_submit: Callable, **kwargs) -> rx.Component:
+def composer(*children, on_submit: Callable, **kwargs) -> Component:
     ...
 
 class ComposerComponent(rx.ComponentNamespace):
