@@ -136,6 +136,45 @@ tasks:
       - docker compose up --build --watch
 
   # ----------------------------------------------------------------------------
+  # Local Secret Store (appkit-vault runs on the host, docs/appkit-vault.md)
+  # ----------------------------------------------------------------------------
+
+  vault:host-dns:
+    desc: Let containers reach the host vault as host.container.internal (run on the macOS host, again after every restart)
+    platforms: [darwin]
+    cmds:
+      - sudo container system dns create host.container.internal --localhost 203.0.113.113
+      - echo "Containers now reach the vault at https://host.container.internal:8443. Run this again after a restart of the Mac."
+
+  vault:ca:
+    desc: Show where the vault's CA certificate is for use on the host
+    cmds:
+      - |
+        [ -s "$HOME/.appkit/vault-certs/ca.pem" ] || { echo "Start the vault first, it writes ~/.appkit/vault-certs/ca.pem."; exit 1; }
+      - echo "APPKIT_VAULT_CA_BUNDLE=$HOME/.appkit/vault-certs/ca.pem"
+
+  vault:trust:
+    desc: Trust the vault's CA in the macOS login keychain (run on the host)
+    platforms: [darwin]
+    cmds:
+      - |
+        [ -s "$HOME/.appkit/vault-certs/ca.pem" ] || { echo "Start the vault first, it writes ~/.appkit/vault-certs/ca.pem."; exit 1; }
+      - security add-trusted-cert -r trustRoot -p ssl -k "$HOME/Library/Keychains/login.keychain-db" "$HOME/.appkit/vault-certs/ca.pem"
+      - echo "Trusted. Restart the browser and open https://localhost:8443/ui"
+
+  secrets:seed:
+    desc: |
+      Create every `secret:` name in a fresh vault: values from
+      .devcontainer/vault-seed.env, `change-me` for the rest (never overwrites)
+    cmd: "{{.RUNNER}} appkit-secrets --provider appkit_vault import-env --env-file .devcontainer/vault-seed.env --placeholders {{.CLI_ARGS}}"
+
+  secrets:import:
+    desc: |
+      Import the secrets from .env into the vault (Usage: task secrets:import --
+      --dry-run | --prune)
+    cmd: "{{.RUNNER}} appkit-secrets --provider appkit_vault import-env {{.CLI_ARGS}}"
+
+  # ----------------------------------------------------------------------------
   # Release Commands
   # ----------------------------------------------------------------------------
 

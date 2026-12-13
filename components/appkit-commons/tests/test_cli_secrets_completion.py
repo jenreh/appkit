@@ -73,10 +73,19 @@ class TestCompletionValues:
             "env",
             "check",
             "completion",
+            "login",
+            "logout",
+            "whoami",
+            "import-env",
         ]
 
     def test_provider(self, opened: list[tuple[str, str]]) -> None:
-        assert complete("appkit-secrets -p ") == ["macos", "windows"]
+        assert complete("appkit-secrets -p ") == [
+            "appkit_vault",
+            "azure",
+            "macos",
+            "windows",
+        ]
         assert complete_provider("w") == ["windows"]
 
     def test_delete_completes_stored_names_from_options(

@@ -16,6 +16,17 @@ services:
       # tools, Claude Code and Copilot login and plugins (symlinked, see Dockerfile),
       # and the container .venv outside /workspaces
       - dev-state:/home/vscode/.persist
+      # Public CA certificate of the local vault (~/.appkit/vault-certs on the host)
+      - ${HOME:-${USERPROFILE}}/.appkit/vault-certs:/vault-certs:ro
+    environment:
+      # `secret:` values come from appkit-vault running on the host
+      # (`task vault:host-dns` once per restart of the Mac); sign in once with
+      # `appkit-secrets login`. A SECRET_PROVIDER in .env would override this.
+      # OrbStack / Docker Desktop: APPKIT_VAULT_URL=https://host.docker.internal:8443
+      SECRET_PROVIDER: appkit_vault
+      APPKIT_VAULT_URL: ${APPKIT_VAULT_URL:-https://host.container.internal:8443}
+      APPKIT_VAULT_CA_BUNDLE: /vault-certs/ca.pem
+      APPKIT_VAULT_CONFIG_DIR: /home/vscode/.persist/appkit-vault
     command: sleep infinity
     networks:
       - appkit-network

@@ -10,6 +10,9 @@ from appkit_commons.configuration.secret_backends import (
     create_local_store,
     settings,
 )
+from appkit_commons.configuration.secret_backends.appkit_vault import (
+    create_appkit_vault_client,
+)
 from appkit_commons.configuration.secret_backends.aws_ssm import (
     AwsSsmBackend,
     create_ssm_client,
@@ -37,6 +40,7 @@ __all__ = [
 
 class SecretProvider(StrEnum):
     AZURE = "azure"
+    APPKIT_VAULT = "appkit_vault"
     LOCAL = "local"
     AWS_SSM = "aws_ssm"
     MACOS = "macos"
@@ -49,12 +53,22 @@ def _get_azure_client() -> Any:
 
 
 @lru_cache(maxsize=1)
+def _get_appkit_vault_client() -> Any:
+    return create_appkit_vault_client()
+
+
+@lru_cache(maxsize=1)
 def _get_ssm_client() -> Any:
     return create_ssm_client()
 
 
 def _get_secret_from_azure(key: str) -> str:
     client = _get_azure_client()
+    return AzureKeyVaultBackend(client, settings.namespace()).get(key)
+
+
+def _get_secret_from_appkit_vault(key: str) -> str:
+    client = _get_appkit_vault_client()
     return AzureKeyVaultBackend(client, settings.namespace()).get(key)
 
 
@@ -90,6 +104,8 @@ def get_secret(key: str) -> str:
     match _resolve_provider():
         case SecretProvider.AZURE:
             return _get_secret_from_azure(key)
+        case SecretProvider.APPKIT_VAULT:
+            return _get_secret_from_appkit_vault(key)
         case SecretProvider.AWS_SSM:
             return _get_secret_from_aws_ssm(key)
         case SecretProvider.MACOS | SecretProvider.WINDOWS as provider:

@@ -26,3 +26,11 @@ echo "Initializing project"
 task init
 
 wait "$zsh_pid" || echo "zsh plugin setup failed; the first terminal retries it"
+
+# Only hints: the vault runs on the host, and signing in is interactive; neither
+# may block the container build
+if ! curl -fsS --max-time 3 --cacert /vault-certs/ca.pem "${APPKIT_VAULT_URL:-https://host.container.internal:8443}/healthz" >/dev/null 2>&1; then
+	echo "Hint: the secret store does not answer. On the Mac start appkit-vault and run 'task vault:host-dns'"
+elif [ ! -s "${APPKIT_VAULT_CONFIG_DIR:-$HOME/.appkit/vault}/credentials.json" ]; then
+	echo "Hint: run 'appkit-secrets login' to unlock the secret store"
+fi

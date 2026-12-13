@@ -79,15 +79,15 @@ class TestResolveProvider:
         assert resolve_provider("Windows") == "windows"
 
     def test_explicit_cloud_provider_is_rejected(self) -> None:
-        with pytest.raises(SecretStoreError, match="only manages local stores"):
-            resolve_provider("azure")
+        with pytest.raises(SecretStoreError, match="not 'aws_ssm'"):
+            resolve_provider("aws_ssm")
 
     def test_uses_local_secret_provider(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("SECRET_PROVIDER", "windows")
         assert resolve_provider(None, platform="darwin") == "windows"
 
     def test_falls_back_to_platform(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("SECRET_PROVIDER", "azure")
+        monkeypatch.setenv("SECRET_PROVIDER", "local")
         assert resolve_provider(None, platform="darwin") == "macos"
         assert resolve_provider(None, platform="win32") == "windows"
 
@@ -193,7 +193,7 @@ class TestCrudCommands:
     ) -> None:
         store.values = {"b": "value-b", "a": "value-a"}
 
-        result = invoke(runner, "list")
+        result = invoke(runner, "list", "--names-only")
 
         assert result.exit_code == 0
         assert result.output.splitlines() == ["a", "b"]
@@ -217,7 +217,7 @@ class TestCrudCommands:
         result = runner.invoke(app, ["--provider", "aws_ssm", "list"])
 
         assert result.exit_code == 1
-        assert "only manages local stores" in result.output
+        assert "not 'aws_ssm'" in result.output
 
     def test_store_errors_are_reported(
         self, runner: CliRunner, monkeypatch: pytest.MonkeyPatch

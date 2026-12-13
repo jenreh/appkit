@@ -28,9 +28,11 @@ def clean_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.delenv("SECRET_PROVIDER", raising=False)
     monkeypatch.delenv("SECRET_NAMESPACE", raising=False)
     secret_provider._get_azure_client.cache_clear()
+    secret_provider._get_appkit_vault_client.cache_clear()
     secret_provider._get_ssm_client.cache_clear()
     yield
     secret_provider._get_azure_client.cache_clear()
+    secret_provider._get_appkit_vault_client.cache_clear()
     secret_provider._get_ssm_client.cache_clear()
 
 
@@ -62,6 +64,7 @@ class TestProviderEnum:
     def test_all_values(self) -> None:
         assert [provider.value for provider in SecretProvider] == [
             "azure",
+            "appkit_vault",
             "local",
             "aws_ssm",
             "macos",
@@ -108,6 +111,23 @@ class TestGetSecretDispatch:
             get_secret("db-user")
 
         client.get_secret.assert_called_once_with("track-prod-db-user")
+
+    def test_appkit_vault(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("SECRET_PROVIDER", "appkit_vault")
+        monkeypatch.setenv("SECRET_NAMESPACE", "myapp")
+        client = MagicMock()
+        client.get_secret.return_value.value = "v"
+
+        with (
+            patch.object(
+                secret_provider, "_get_appkit_vault_client", return_value=client
+            ),
+            patch.object(secret_provider, "_get_azure_client") as azure_client,
+        ):
+            assert get_secret("db-user") == "v"
+
+        client.get_secret.assert_called_once_with("myapp-db-user")
+        azure_client.assert_not_called()
 
     def test_aws_ssm(self, monkeypatch: pytest.MonkeyPatch) -> None:
         # Arrange

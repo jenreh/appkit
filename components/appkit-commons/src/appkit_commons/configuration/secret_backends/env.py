@@ -3,6 +3,12 @@ import os
 from appkit_commons.configuration.secret_backends.base import SecretNotFoundError
 
 
+def env_candidates(name: str) -> tuple[str, ...]:
+    """The environment variable names a secret is looked up under, in order."""
+    transformed = name.replace("-", "_").upper()
+    return (name, name.upper(), transformed, transformed.lower())
+
+
 class EnvSecretBackend:
     """
     Read secrets from environment variables.
@@ -14,8 +20,7 @@ class EnvSecretBackend:
     """
 
     def get(self, name: str) -> str:
-        transformed = name.replace("-", "_").upper()
-        candidates = (name, name.upper(), transformed, transformed.lower())
+        candidates = env_candidates(name)
         for candidate in candidates:
             value = os.getenv(candidate)
             if value is not None:

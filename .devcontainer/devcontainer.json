@@ -5,6 +5,8 @@
 	"dockerComposeFile": "docker-compose.yml",
 	"service": "app",
 	"remoteUser": "vscode",
+	// Runs on the host: the host vault publishes its CA certificate to this folder
+	"initializeCommand": "mkdir -p \"$HOME/.appkit/vault-certs\"",
 	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
 	"containerEnv": {
 		"WORKSPACE": "/workspaces/${localWorkspaceFolderBasename}",

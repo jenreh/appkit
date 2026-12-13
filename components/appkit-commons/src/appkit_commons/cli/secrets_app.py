@@ -1,5 +1,8 @@
-"""`appkit-secrets`: manage secrets in the macOS Keychain or Windows Credential
-Manager so that `SECRET_PROVIDER=macos|windows` can resolve `secret:` values.
+"""`appkit-secrets`: manage the secrets behind `secret:` values.
+
+Stores: the macOS Keychain, the Windows Credential Manager (`SECRET_PROVIDER=
+macos|windows`), Azure Key Vault (`azure`) and the local appkit-vault
+(`appkit_vault`).
 """
 
 import os
@@ -14,6 +17,7 @@ from typing import Annotated
 
 import typer
 
+from appkit_commons.cli import import_env, vault_commands
 from appkit_commons.cli.secret_check import parse_profiles, required_secret_names
 from appkit_commons.configuration.secret_backends import (
     LOCAL_STORE_PROVIDERS,
@@ -23,9 +27,20 @@ from appkit_commons.configuration.secret_backends import (
     create_local_store,
     settings,
 )
+from appkit_commons.configuration.secret_backends.appkit_vault import (
+    create_appkit_vault_store,
+)
+from appkit_commons.configuration.secret_backends.azure import (
+    AzureKeyVaultStore,
+    create_azure_store,
+)
 
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,126}$")
 _PLATFORM_PROVIDERS = {"darwin": "macos", "win32": "windows"}
+
+CLI_PROVIDERS = LOCAL_STORE_PROVIDERS | {"azure", "appkit_vault"}
+_MASK = "••••••••"
+_SHOW_TAIL_FROM = 12
 
 PROG_NAME = "appkit-secrets"
 COMPLETE_VAR = "_APPKIT_SECRETS_COMPLETE"
@@ -33,8 +48,9 @@ COMPLETE_VAR = "_APPKIT_SECRETS_COMPLETE"
 app = typer.Typer(
     name=PROG_NAME,
     help=(
-        "Manage appkit secrets in the macOS Keychain or the Windows Credential "
-        "Manager. Values are never printed except by `env`."
+        "Manage appkit secrets in the macOS Keychain, the Windows Credential "
+        "Manager, Azure Key Vault or the local appkit-vault (log in with `login`). "
+        "Values are never printed except by `env`."
     ),
     no_args_is_help=True,
     add_completion=True,
@@ -55,22 +71,23 @@ class CompletionShell(StrEnum):
 
 
 def resolve_provider(explicit: str | None, platform: str = sys.platform) -> str:
-    """--provider, else a local SECRET_PROVIDER, else the platform's store."""
+    """--provider, else a managed SECRET_PROVIDER, else the platform's store."""
     if explicit:
         provider = explicit.strip().lower()
-        if provider not in LOCAL_STORE_PROVIDERS:
+        if provider not in CLI_PROVIDERS:
             raise SecretStoreError(
-                f"appkit-secrets only manages local stores (macos, windows), "
-                f"not '{provider}'. Manage cloud secrets with az / aws."
+                f"appkit-secrets manages appkit_vault, azure, macos and windows, not "
+                f"'{provider}'. Manage AWS secrets with aws."
             )
         return provider
     configured = settings.provider_name()
-    if configured in LOCAL_STORE_PROVIDERS:
+    if configured in CLI_PROVIDERS:
         return configured
     if platform in _PLATFORM_PROVIDERS:
         return _PLATFORM_PROVIDERS[platform]
     raise SecretStoreError(
-        "No local secret store on this platform; use --provider macos|windows."
+        "No local secret store on this platform; "
+        "use --provider appkit_vault|azure|macos|windows."
     )
 
 
@@ -110,9 +127,16 @@ def _validate_name(name: str) -> str:
 def _open_store(ctx: typer.Context) -> SecretStore:
     """Store from the global --provider/--namespace options, opened on demand."""
     params = ctx.find_root().params
+    provider = resolve_provider(params.get("provider"))
+    # The same names the application reads: no namespace unless one is set.
+    if provider == "azure":
+        return create_azure_store(params.get("namespace") or settings.namespace())
+    if provider == "appkit_vault":
+        return create_appkit_vault_store(
+            params.get("namespace") or settings.namespace()
+        )
     return create_local_store(
-        resolve_provider(params.get("provider")),
-        settings.local_namespace(params.get("namespace")),
+        provider, settings.local_namespace(params.get("namespace"))
     )
 
 
@@ -140,7 +164,7 @@ def _matching(candidates: Iterable[str], incomplete: str) -> list[str]:
 
 
 def complete_provider(incomplete: str) -> list[str]:
-    return _matching(LOCAL_STORE_PROVIDERS, incomplete)
+    return _matching(CLI_PROVIDERS, incomplete)
 
 
 def complete_stored_names(ctx: typer.Context, incomplete: str) -> list[str]:
@@ -191,7 +215,7 @@ def main(
         typer.Option(
             "--provider",
             "-p",
-            help="macos or windows (default: SECRET_PROVIDER or this platform).",
+            help="appkit_vault, azure, macos or windows (default: SECRET_PROVIDER).",
             autocompletion=complete_provider,
         ),
     ] = None,
@@ -201,7 +225,7 @@ def main(
             "--namespace",
             "-n",
             envvar=settings.SECRET_NAMESPACE_ENV,
-            help="Keychain account / credential prefix (default: appkit).",
+            help="Keychain account, credential or vault name prefix.",
         ),
     ] = None,
 ) -> None:
@@ -254,22 +278,64 @@ def delete(
     yes: Annotated[
         bool, typer.Option("--yes", "-y", help="Do not ask for confirmation.")
     ] = False,
+    purge: Annotated[
+        bool,
+        typer.Option("--purge", help="Key Vault: remove it for good."),
+    ] = False,
 ) -> None:
-    """Delete a secret."""
+    """Delete a secret. In a Key Vault it stays recoverable without --purge."""
     with _cli_errors():
         store = _open_store(ctx)
         if not yes:
             typer.confirm(f"Delete secret '{name}'?", abort=True)
-        store.delete(name)
+        if isinstance(store, AzureKeyVaultStore):
+            store.delete(name, purge=purge)
+        else:
+            store.delete(name)
         typer.echo(f"Deleted {name}")
 
 
+def mask(value: str) -> str:
+    """Hide a value; long ones keep four characters to tell them apart."""
+    return _MASK + value[-4:] if len(value) >= _SHOW_TAIL_FROM else _MASK
+
+
+def _table(store: SecretStore) -> list[tuple[str, str, str]]:
+    if isinstance(store, AzureKeyVaultStore):
+        entries = [(e.name, e.updated, e.enabled) for e in store.list_entries()]
+    else:
+        entries = [(name, None, True) for name in store.list_names()]
+    return [
+        (
+            name,
+            mask(store.get(name)) if enabled else "(disabled)",
+            updated.strftime("%Y-%m-%d %H:%M") if updated else "-",
+        )
+        for name, updated, enabled in entries
+    ]
+
+
 @app.command("list")
-def list_secrets(ctx: typer.Context) -> None:
-    """List the secret names in the namespace (never values)."""
+def list_secrets(
+    ctx: typer.Context,
+    names_only: Annotated[
+        bool, typer.Option("--names-only", help="Print the names only.")
+    ] = False,
+) -> None:
+    """List the secrets in the namespace with masked values."""
     with _cli_errors():
-        for name in _open_store(ctx).list_names():
-            typer.echo(name)
+        store = _open_store(ctx)
+        if names_only:
+            for name in store.list_names():
+                typer.echo(name)
+            return
+        rows = _table(store)
+        if not rows:
+            return
+        header = ("NAME", "VALUE", "UPDATED (UTC)")
+        widths = [max(len(row[i]) for row in [header, *rows]) for i in range(2)]
+        for name, value, updated in [header, *rows]:
+            typer.echo(f"{name:<{widths[0]}}  {value:<{widths[1]}}  {updated}")
 
 
 @app.command()
@@ -368,6 +434,10 @@ def completion(
                 prog_name=PROG_NAME, complete_var=COMPLETE_VAR, shell=chosen.value
             )
         )
+
+
+vault_commands.register(app, _cli_errors)
+import_env.register(app, _cli_errors, _open_store)
 
 
 def detect_completion_shell(
