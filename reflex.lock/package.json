@@ -6,7 +6,7 @@
     "export": "react-router build"
   },
   "dependencies": {
-    "@a2ui/web_core": "^0.15.0",
+    "@a2ui/web_core": "0.18.0",
     "@ag-ui/client": "1.0.5",
     "@copilotkit/a2ui-renderer": "1.91.0",
     "@copilotkit/react-core": "1.91.0",
@@ -55,7 +55,7 @@
     "react": "19.3.1",
     "react-debounce-input": "3.3.0",
     "react-dom": "19.3.1",
-    "react-dropzone": "20.2.1",
+    "react-dropzone": "17.0.0",
     "react-error-boundary": "6.1.6",
     "react-helmet": "6.1.0",
     "react-router": "8.5.3",
@@ -85,6 +85,7 @@
     "@react-router/node": "8.5.4",
     "@react-router/dev": "8.5.4",
     "@react-router/fs-routes": "8.5.4",
+    "react-dropzone": "20.2.2",
     "ws": "8.23.0"
   }
 }

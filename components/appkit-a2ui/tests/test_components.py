@@ -5,7 +5,11 @@ from pathlib import Path
 
 from appkit_a2ui import components
 from appkit_a2ui.catalogs import mantine_catalog_json
-from appkit_a2ui.components import a2ui_catalog_var, a2ui_surface
+from appkit_a2ui.components import (
+    A2UI_LIB_DEPENDENCIES,
+    a2ui_catalog_var,
+    a2ui_surface,
+)
 
 JSX = Path(components.__file__).with_name("a2ui_mantine.jsx").read_text()
 
@@ -33,3 +37,7 @@ def test_every_icon_has_a_jsx_import() -> None:
 def test_surface_component_renders_catalog() -> None:
     assert "AppkitA2uiSurface" in str(a2ui_surface("[]", "s", action_url="/x"))
     assert "catalogId" in str(a2ui_catalog_var())
+
+
+def test_surface_uses_a2ui_web_core_018() -> None:
+    assert "@a2ui/web_core@0.18.0" in A2UI_LIB_DEPENDENCIES

@@ -21,7 +21,7 @@ A2UI_LIBRARY = _JSX.importable_path
 
 A2UI_LIB_DEPENDENCIES: list[str] = [
     "@copilotkit/a2ui-renderer@1.91.0",
-    "@a2ui/web_core@^0.15.0",
+    "@a2ui/web_core@0.18.0",
     MANTINE_CHARTS_LIBRARY,
     RECHARTS_LIBRARY,
     "lucide-react",
