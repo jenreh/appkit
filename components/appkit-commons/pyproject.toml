@@ -36,7 +36,7 @@ apscheduler = [
     "apscheduler[psycopg]>=4.0.0a6",
 ]
 pgqueuer = [
-    "pgqueuer>=2.0.0",
+    "pgqueuer>=2.3.1",
 ]
 azure = [
     "azure-identity>=1.27.0",
