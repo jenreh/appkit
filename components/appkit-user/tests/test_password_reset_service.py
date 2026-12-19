@@ -17,7 +17,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from appkit_commons.testing import set_public_path_prefix
 from appkit_user.authentication.backend.services import password_reset_service
 from appkit_user.authentication.backend.services.password_reset_service import (
     ConfirmResetOutcome,
@@ -26,6 +25,7 @@ from appkit_user.authentication.backend.services.password_reset_service import (
     get_password_reset_service,
 )
 from appkit_user.configuration import AuthenticationConfiguration
+from appkit_user.testing import set_public_path_prefix
 
 _PATCH = "appkit_user.authentication.backend.services.password_reset_service"
 

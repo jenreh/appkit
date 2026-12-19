@@ -22,7 +22,6 @@ from reflex.state import (
     UpdateVarsInternalState,
 )
 
-from appkit_commons.testing import set_public_path_prefix
 from appkit_mantine.states import LoadingState
 from appkit_user.authentication.backend.models import User
 from appkit_user.authentication.password_reset_states import (
@@ -43,6 +42,7 @@ from appkit_user.authentication.states import (
     UserSession,
     _session_monitor_interval,
 )
+from appkit_user.testing import set_public_path_prefix
 from appkit_user.user_management.states.profile_states import ProfileState
 from appkit_user.user_management.states.user_states import UserState
 

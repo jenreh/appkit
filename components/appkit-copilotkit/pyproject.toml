@@ -23,7 +23,7 @@ classifiers = [
 dependencies = [
     "ag-ui-protocol>=1.0.0",
     "appkit-a2ui",
-    "appkit-commons",
+    "appkit-commons>=2.0.0",
     "appkit-mantine",
     "appkit-user",
     "fastapi>=0.167.0",

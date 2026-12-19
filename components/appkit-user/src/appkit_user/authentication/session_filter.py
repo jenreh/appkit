@@ -68,7 +68,6 @@ from reflex_base.constants import CompileVars
 from reflex_base.event import Event
 from reflex_base.registry import RegisteredEventHandler, RegistrationContext
 
-from appkit_commons.public_path import strip_public_prefix
 from appkit_user.authentication.access import is_admin_state, is_public_handler
 from appkit_user.authentication.session_validation import (
     LOGIN_ROUTE,
@@ -89,6 +88,7 @@ from appkit_user.authentication.states import (
     LoginState,
     UserSession,
 )
+from appkit_user.public_path import strip_public_prefix
 
 if TYPE_CHECKING:
     from reflex.app import App

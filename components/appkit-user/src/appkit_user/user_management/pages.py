@@ -3,7 +3,6 @@ from typing import Protocol
 
 import reflex as rx
 
-from appkit_commons.public_path import public_path
 from appkit_user.authentication.components import (
     login_form,
     password_reset_confirm_form,
@@ -16,6 +15,7 @@ from appkit_user.authentication.password_reset_states import (
 )
 from appkit_user.authentication.session_validation import welcome_route
 from appkit_user.authentication.states import LOGIN_ROUTE, LoginState
+from appkit_user.public_path import public_path
 
 ROLES: list[str] = []
 

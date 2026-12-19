@@ -22,7 +22,7 @@ from _auth_state_stubs import (
 )
 from reflex.utils.format import format_event
 
-from appkit_commons.testing import TEST_PASSWORD, set_public_path_prefix
+from appkit_commons.testing import TEST_PASSWORD
 from appkit_user.authentication.backend.database import OAuthUserResult
 from appkit_user.authentication.session_validation import (
     SessionStatus,
@@ -34,6 +34,7 @@ from appkit_user.authentication.states import (
     LoginState,
     _session_monitor_interval,
 )
+from appkit_user.testing import set_public_path_prefix
 
 # The cache is capped at this, so a revoked session is picked up within it.
 _MONITOR_INTERVAL = _session_monitor_interval()

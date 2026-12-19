@@ -5,10 +5,10 @@ import reflex as rx
 import appkit_mantine as mn
 from appkit_assistant.roles import ASSISTANT_ADMIN_ROLE
 from appkit_commons.configuration.configuration import Environment
-from appkit_commons.public_path import public_path
 from appkit_commons.registry import service_registry
 from appkit_imagecreator.roles import IMAGE_GEN_ADMIN_ROLE
 from appkit_user.authentication.components.components import requires_role
+from appkit_user.public_path import public_path
 
 from app.components.navbar_component import (
     admin_sidebar_item,

@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 import pytest
 
-from appkit_commons.testing import set_public_path_prefix
 from appkit_imagecreator.backend.models import (
     GeneratedImage,
     GeneratedImageData,
@@ -16,6 +15,7 @@ from appkit_imagecreator.backend.models import (
     ImageModel,
     ImageResponseState,
 )
+from appkit_user.testing import set_public_path_prefix
 
 
 class TestImageGeneratorModel:

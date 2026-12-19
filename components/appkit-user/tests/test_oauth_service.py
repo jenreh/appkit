@@ -7,7 +7,6 @@ from urllib.parse import urlparse
 
 import pytest
 
-from appkit_commons.testing import set_public_path_prefix
 from appkit_user.authentication.backend.services import (
     OAuthService,
     generate_pkce_pair,
@@ -18,6 +17,7 @@ from appkit_user.configuration import (
     GithubOAuthConfig,
     OAuthProvider,
 )
+from appkit_user.testing import set_public_path_prefix
 
 
 class TestGeneratePkcePair:

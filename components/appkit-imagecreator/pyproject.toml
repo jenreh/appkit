@@ -21,7 +21,7 @@ classifiers = [
     "Topic :: Software Development :: User Interfaces",
 ]
 dependencies = [
-    "appkit-commons",
+    "appkit-commons>=2.0.0",
     "appkit-user",
     "fastapi>=0.167.0",
     "google-genai>=3.9.0",

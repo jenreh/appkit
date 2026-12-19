@@ -2,7 +2,7 @@
 dependencies = [
     "anthropic>=2.20.0",
     "appkit-a2ui",
-    "appkit-commons",
+    "appkit-commons>=2.0.0",
     "appkit-mantine",
     "appkit-ui",
     "appkit-user",

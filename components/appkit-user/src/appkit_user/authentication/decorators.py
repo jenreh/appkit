@@ -17,7 +17,6 @@ from typing import Any, Final
 import reflex as rx
 from reflex.event import EventSpec
 
-from appkit_commons.public_path import strip_public_prefix
 from appkit_user.authentication.session_validation import (
     SessionStatus,
     SessionValidator,
@@ -26,6 +25,7 @@ from appkit_user.authentication.session_validation import (
     welcome_route,
 )
 from appkit_user.authentication.states import LoginState, UserSession
+from appkit_user.public_path import strip_public_prefix
 
 logger = logging.getLogger(__name__)
 

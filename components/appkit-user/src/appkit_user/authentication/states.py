@@ -12,7 +12,6 @@ from reflex.state import BaseState
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from appkit_commons.database.session import get_asyncdb_session
-from appkit_commons.public_path import strip_public_prefix
 from appkit_commons.registry import service_registry
 from appkit_user.authentication.access import public_event
 from appkit_user.authentication.backend.database import (
@@ -42,6 +41,7 @@ from appkit_user.authentication.session_validation import (
     welcome_route,
 )
 from appkit_user.configuration import AuthenticationConfiguration
+from appkit_user.public_path import strip_public_prefix
 
 logger = logging.getLogger(__name__)
 

@@ -18,7 +18,6 @@ from starlette.requests import Request
 from starlette.testclient import TestClient
 from starlette.types import Receive, Scope, Send
 
-from appkit_commons.testing import set_public_path_prefix
 from appkit_user.authentication import http_guard
 from appkit_user.authentication.backend.models import User
 from appkit_user.authentication.session_validation import (
@@ -26,6 +25,7 @@ from appkit_user.authentication.session_validation import (
     SessionValidationResult,
 )
 from appkit_user.configuration import AuthenticationConfiguration
+from appkit_user.testing import set_public_path_prefix
 
 _VALIDATION = "appkit_user.authentication.session_validation"
 

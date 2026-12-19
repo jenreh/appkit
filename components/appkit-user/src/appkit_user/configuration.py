@@ -7,7 +7,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings
 
 from appkit_commons.configuration.base import BaseConfig
-from appkit_commons.public_path import (
+from appkit_user.public_path import (
     app_slug,
     default_session_cookie_name,
     public_url,

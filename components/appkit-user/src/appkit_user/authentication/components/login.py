@@ -4,10 +4,10 @@ from typing import Any
 import reflex as rx
 
 import appkit_mantine as mn
-from appkit_commons.public_path import public_path
 from appkit_user.authentication.components.components import themed_logo
 from appkit_user.authentication.states import LoginState
 from appkit_user.configuration import OAuthProvider
+from appkit_user.public_path import public_path
 
 logger = logging.getLogger(__name__)
 

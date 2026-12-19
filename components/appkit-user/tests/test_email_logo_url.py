@@ -4,9 +4,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from appkit_commons.testing import set_public_path_prefix
 from appkit_user.authentication.backend.services import MockEmailProvider
 from appkit_user.configuration import AuthenticationConfiguration, MockEmailConfig
+from appkit_user.testing import set_public_path_prefix
 
 _SERVICE = "appkit_user.authentication.backend.services.email_service"
 

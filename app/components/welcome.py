@@ -3,9 +3,9 @@
 import reflex as rx
 
 import appkit_mantine as mn
-from appkit_commons.public_path import public_path
 from appkit_user.authentication.components import logout_button, themed_logo
 from appkit_user.authentication.states import UserSession
+from appkit_user.public_path import public_path
 
 
 def _step(icon: str, text: str) -> rx.Component:

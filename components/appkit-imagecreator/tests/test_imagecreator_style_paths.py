@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from appkit_commons.testing import set_public_path_prefix
 from appkit_imagecreator.configuration import prefixed_styles, styles_preset
 from appkit_imagecreator.state import ImageGalleryState
+from appkit_user.testing import set_public_path_prefix
 
 _CV = ImageGalleryState.__dict__
 

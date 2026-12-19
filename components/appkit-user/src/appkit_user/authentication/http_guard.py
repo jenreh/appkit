@@ -33,7 +33,6 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from appkit_commons.public_path import public_path, strip_public_prefix
 from appkit_user.authentication.backend.models import User
 from appkit_user.authentication.session_validation import (
     LOGIN_ROUTE,
@@ -45,6 +44,7 @@ from appkit_user.authentication.session_validation import (
     session_cookie_name,
     welcome_route,
 )
+from appkit_user.public_path import public_path, strip_public_prefix
 
 logger = logging.getLogger(__name__)
 

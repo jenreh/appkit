@@ -3,9 +3,9 @@
 import reflex as rx
 
 import appkit_mantine as mn
-from appkit_commons.public_path import public_path
 from appkit_user.authentication.components.components import themed_logo
 from appkit_user.authentication.states import LoginState, UserSession
+from appkit_user.public_path import public_path
 
 DEFAULT_WELCOME_MESSAGE = (
     "Ihr Konto wurde angelegt. Ein Administrator muss es noch freigeben, "

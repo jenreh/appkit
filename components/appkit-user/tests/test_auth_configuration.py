@@ -9,9 +9,9 @@ import pytest
 from pydantic import BaseModel, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from appkit_commons.testing import set_public_path_prefix
 from appkit_user.authentication.states import storage_key
 from appkit_user.configuration import AuthenticationConfiguration
+from appkit_user.testing import set_public_path_prefix
 
 
 def _auth(server_url: str = "http://x", server_port: int = 0, **kwargs: object):

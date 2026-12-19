@@ -8,7 +8,7 @@ dependencies = [
     "alembic>=1.20.1",
     "appkit-a2ui",
     "appkit-assistant",
-    "appkit-commons[apscheduler,pgqueuer,azure,cli]",
+    "appkit-commons[apscheduler,pgqueuer,azure,cli]>=2.0.0",
     "appkit-copilotkit",
     "appkit-imagecreator",
     "appkit-mantine",
@@ -39,7 +39,7 @@ dev = [
     "betterleaks==2.0.0rc21",
     # optional extras that ty needs to resolve all imports
     "appkit-a2ui[fastmcp]",
-    "appkit-commons[aws]",
+    "appkit-commons[aws]>=2.0.0",
 ]
 
 [tool.setuptools.packages.find]
@@ -75,9 +75,6 @@ exclude = ["**/__pycache__"]
 [tool.uv.sources]
 appkit-a2ui = { workspace = true }
 appkit-assistant = { workspace = true }
-# Lives in https://github.com/jenreh/appkit-commons. Built from the sibling checkout
-# until its first release there; then remove this line and require that version.
-appkit-commons = { path = "../appkit-commons", editable = true }
 appkit-copilotkit = { workspace = true }
 appkit-imagecreator = { workspace = true }
 appkit-mantine = { workspace = true }
