@@ -16,7 +16,7 @@ from appkit_assistant.backend.services.gemini_skill_provider import (
     GEMINI_PROVIDER,
     GeminiSkillProvider,
 )
-from appkit_commons.ai.openai_client_service import (
+from appkit_assistant.backend.services.openai_client_service import (
     get_openai_client_service,
 )
 

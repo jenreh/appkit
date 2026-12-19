@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import openai
 import pytest
 
-from appkit_commons.ai.openai_client_service import (
+from appkit_assistant.backend.services.openai_client_service import (
     AiModelCredentials,
     AiModelResolver,
     OpenAIClientService,
@@ -170,7 +170,7 @@ class TestGetOpenaiClientService:
     def test_returns_service_from_registry(self) -> None:
         svc = OpenAIClientService(api_key="sk-test")
         with patch(
-            "appkit_commons.ai.openai_client_service.service_registry"
+            "appkit_assistant.backend.services.openai_client_service.service_registry"
         ) as mock_reg:
             mock_reg.return_value.get.return_value = svc
             result = get_openai_client_service()
@@ -178,7 +178,7 @@ class TestGetOpenaiClientService:
 
     def test_returns_default_when_not_registered(self) -> None:
         with patch(
-            "appkit_commons.ai.openai_client_service.service_registry"
+            "appkit_assistant.backend.services.openai_client_service.service_registry"
         ) as mock_reg:
             mock_reg.return_value.get.side_effect = KeyError
             result = get_openai_client_service()

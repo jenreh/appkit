@@ -21,12 +21,12 @@ from appkit_assistant.backend.processors import (
     PerplexityProcessor,
 )
 from appkit_assistant.backend.processors.processor_base import ProcessorBase
-from appkit_assistant.configuration import AssistantConfig
-from appkit_commons.ai.openai_client_service import (
+from appkit_assistant.backend.services.openai_client_service import (
     AiModelCredentials,
     AiModelResolver,
     OpenAIClientService,
 )
+from appkit_assistant.configuration import AssistantConfig
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_commons.registry import service_registry
 
@@ -118,9 +118,8 @@ def _register_openai_client_service(
 class DbAiModelResolver:
     """Resolve model credentials from the assistant AI-model DB table.
 
-    Registered in the service registry so appkit-commons' ``OpenAIClientService``
-    can build per-model clients without importing appkit-assistant (dependency
-    inversion of the previous appkit-commons -> appkit-assistant coupling).
+    Registered in the service registry so ``OpenAIClientService`` can build
+    per-model clients without importing the model table.
     """
 
     async def resolve_model_credentials(

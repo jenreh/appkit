@@ -24,9 +24,8 @@ class AiModelCredentials:
 class AiModelResolver(Protocol):
     """Resolves a model id to its client credentials.
 
-    Implemented by the owning higher-level package (e.g. appkit-assistant) and
-    registered in the service registry, so appkit-commons does not import it.
-    This inverts the previous appkit-commons -> appkit-assistant dependency.
+    Implemented by ``ai_model_registry`` and registered in the service registry,
+    so this service does not depend on the model table.
     """
 
     async def resolve_model_credentials(
