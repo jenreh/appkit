@@ -61,7 +61,8 @@ Small previews are shown below. See the [full-size screenshot gallery](./docs/SC
 | [`appkit-user`](./components/appkit-user) | Authentication, sessions, RBAC, profile management, password reset, and user admin. |
 | [`appkit-assistant`](./components/appkit-assistant) | AI assistant UI and backend services with model registry, MCP integration, and file cleanup. |
 | [`appkit-imagecreator`](./components/appkit-imagecreator) | Image generation workflows, galleries, generator registry, and generated-image cleanup. |
-| [`appkit-commons`](./components/appkit-commons) | Configuration, registry, database entities, repositories, encryption helpers, middleware, and scheduler support. |
+| [`appkit-commons`](https://github.com/jenreh/appkit-commons) (own repository) | Configuration, registry, database entities, repositories, encryption helpers, middleware, and scheduler support. |
+| [`appkit-vault`](https://github.com/jenreh/appkit-vault) (own repository) | Local, Azure Key Vault compatible secret store for development. See [setup with AppKit](./docs/appkit-vault.md). |
 
 ## Getting Started
 
