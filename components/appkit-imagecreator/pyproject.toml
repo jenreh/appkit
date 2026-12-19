@@ -25,7 +25,7 @@ dependencies = [
     "appkit-user",
     "fastapi>=0.167.0",
     "google-genai>=3.9.0",
-    "httpx>=0.29.0",
+    "httpx2>=2.18.1",
     "openai>=3.66.0",
     "pillow>=13.0.0",
     "reflex>=0.12.0",

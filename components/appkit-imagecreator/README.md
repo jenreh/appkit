@@ -53,7 +53,7 @@ uv add appkit-imagecreator
 ### Dependencies
 
 - `google-genai>=1.26.0` (Google Gemini API)
-- `httpx>=0.28.1` (HTTP client)
+- `httpx2>=2.18.1` (HTTP client)
 - `appkit-commons` (shared utilities)
 - `openai>=2.3.0` (OpenAI API)
 

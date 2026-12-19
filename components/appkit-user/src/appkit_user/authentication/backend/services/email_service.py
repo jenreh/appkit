@@ -143,7 +143,7 @@ class ResendEmailProvider(EmailProviderBase):
 
     async def send_email(self, to_email: str, subject: str, html_body: str) -> bool:
         try:
-            import httpx  # noqa: PLC0415
+            import httpx2  # noqa: PLC0415
 
             url = "https://api.resend.com/emails"
             headers = {
@@ -157,7 +157,7 @@ class ResendEmailProvider(EmailProviderBase):
                 "html": html_body,
             }
 
-            async with httpx.AsyncClient() as client:
+            async with httpx2.AsyncClient() as client:
                 response = await client.post(
                     url, headers=headers, json=payload, timeout=30.0
                 )
@@ -174,7 +174,7 @@ class ResendEmailProvider(EmailProviderBase):
                 return False
 
         except ImportError:
-            logger.error("httpx is required for Resend provider but not installed.")
+            logger.error("httpx2 is required for Resend provider but not installed.")
             return False
         except Exception as e:
             logger.exception("Error sending email via Resend: %s", e)

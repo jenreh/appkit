@@ -74,6 +74,10 @@ loggers:
     level: WARNING
     handlers: [console]
     propagate: 0
+  httpx2:
+    level: WARNING
+    handlers: [console]
+    propagate: 0
   watchfiles:
     level: WARNING
     handlers: [console]

@@ -17,7 +17,7 @@ from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from urllib.parse import urlencode, urlparse
 
-import httpx
+import httpx2
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -107,12 +107,12 @@ class MCPAuthService:
             redirect_uri: The OAuth redirect URI for the callback endpoint.
         """
         self.redirect_uri = redirect_uri
-        self._http_client: httpx.AsyncClient | None = None
+        self._http_client: httpx2.AsyncClient | None = None
 
-    async def _get_client(self) -> httpx.AsyncClient:
+    async def _get_client(self) -> httpx2.AsyncClient:
         """Get or create the HTTP client."""
         if self._http_client is None:
-            self._http_client = httpx.AsyncClient(timeout=30.0)
+            self._http_client = httpx2.AsyncClient(timeout=30.0)
         return self._http_client
 
     async def close(self) -> None:
@@ -151,7 +151,7 @@ class MCPAuthService:
                         registration_endpoint=data.get("registration_endpoint"),
                         scopes_supported=data.get("scopes_supported"),
                     )
-            except httpx.RequestError as e:
+            except httpx2.RequestError as e:
                 logger.debug("Discovery failed at %s: %s", discovery_url, str(e))
                 continue
             except Exception as e:
@@ -238,7 +238,7 @@ class MCPAuthService:
                     error_description=f"HTTP {response.status_code}: {response.text}",
                 )
 
-        except httpx.RequestError as e:
+        except httpx2.RequestError as e:
             logger.error("Client registration request failed: %s", str(e))
             return ClientRegistrationResult(
                 error="request_failed",
@@ -541,7 +541,7 @@ class MCPAuthService:
                     error_description=f"HTTP {response.status_code}",
                 )
 
-        except httpx.RequestError as e:
+        except httpx2.RequestError as e:
             logger.error("Token exchange request failed: %s", str(e))
             return TokenResult(
                 error="request_failed",
@@ -611,7 +611,7 @@ class MCPAuthService:
                     error_description=f"HTTP {response.status_code}",
                 )
 
-        except httpx.RequestError as e:
+        except httpx2.RequestError as e:
             logger.error("Token refresh request failed: %s", str(e))
             return TokenResult(
                 error="request_failed",

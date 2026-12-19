@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from appkit_assistant.backend.services.mcp_auth_service import (
@@ -158,7 +158,7 @@ class TestDiscoverOAuthConfig:
     async def test_request_error(self) -> None:
         svc = MCPAuthService(redirect_uri="https://app.test/callback")
         mock_client = AsyncMock()
-        mock_client.get = AsyncMock(side_effect=httpx.RequestError("timeout"))
+        mock_client.get = AsyncMock(side_effect=httpx2.RequestError("timeout"))
         svc._http_client = mock_client  # noqa: SLF001
 
         result = await svc.discover_oauth_config("https://mcp.test")
@@ -212,7 +212,7 @@ class TestRegisterClient:
     async def test_request_error(self) -> None:
         svc = MCPAuthService(redirect_uri="https://app.test/callback")
         mock_client = AsyncMock()
-        mock_client.post = AsyncMock(side_effect=httpx.RequestError("fail"))
+        mock_client.post = AsyncMock(side_effect=httpx2.RequestError("fail"))
         svc._http_client = mock_client  # noqa: SLF001
 
         result = await svc.register_client("https://auth.test/register")
@@ -369,7 +369,7 @@ class TestExchangeCodeForTokens:
         server.name = "Test"
 
         mock_client = AsyncMock()
-        mock_client.post = AsyncMock(side_effect=httpx.RequestError("timeout"))
+        mock_client.post = AsyncMock(side_effect=httpx2.RequestError("timeout"))
         svc._http_client = mock_client  # noqa: SLF001
 
         result = await svc.exchange_code_for_tokens(server, "code")
@@ -633,7 +633,7 @@ class TestUpdateServerOAuthConfig:
 class TestDiscoverOAuthConfigEdgeCases:
     @pytest.mark.asyncio
     async def test_unexpected_error_continues(self) -> None:
-        """Non-httpx exception is caught and next path is tried."""
+        """Non-httpx2 exception is caught and next path is tried."""
         svc = MCPAuthService(redirect_uri="https://app.test/callback")
         mock_client = AsyncMock()
         mock_client.get = AsyncMock(side_effect=ValueError("parse fail"))
@@ -644,10 +644,10 @@ class TestDiscoverOAuthConfigEdgeCases:
 
     @pytest.mark.asyncio
     async def test_httpx_request_error_continues(self) -> None:
-        """httpx.RequestError on first path tries remaining paths."""
+        """httpx2.RequestError on first path tries remaining paths."""
         svc = MCPAuthService(redirect_uri="https://app.test/callback")
         mock_client = AsyncMock()
-        mock_client.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
+        mock_client.get = AsyncMock(side_effect=httpx2.ConnectError("refused"))
         svc._http_client = mock_client  # noqa: SLF001
 
         result = await svc.discover_oauth_config("https://mcp.test")
@@ -1092,7 +1092,7 @@ class TestRefreshAccessTokenEdgeCases:
 
     @pytest.mark.asyncio
     async def test_request_error(self) -> None:
-        """httpx.RequestError during refresh."""
+        """httpx2.RequestError during refresh."""
         svc = MCPAuthService(redirect_uri="https://app.test/callback")
         server = MagicMock()
         server.oauth_token_url = "https://auth.test/token"
@@ -1100,7 +1100,7 @@ class TestRefreshAccessTokenEdgeCases:
         server.oauth_client_secret = None
 
         mock_client = AsyncMock()
-        mock_client.post = AsyncMock(side_effect=httpx.RequestError("net fail"))
+        mock_client.post = AsyncMock(side_effect=httpx2.RequestError("net fail"))
         svc._http_client = mock_client  # noqa: SLF001
 
         result = await svc.refresh_access_token(server, "rt-1")

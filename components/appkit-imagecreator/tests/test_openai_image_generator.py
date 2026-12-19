@@ -157,7 +157,7 @@ class TestProcessResponseImages:
                 "appkit_imagecreator.backend.generators.openai.assert_public_http_url",
                 new=AsyncMock(),
             ),
-            patch("httpx.AsyncClient") as mock_client_cls,
+            patch("httpx2.AsyncClient") as mock_client_cls,
         ):
             ctx = AsyncMock()
             ctx.get = AsyncMock(return_value=mock_resp)
@@ -172,7 +172,7 @@ class TestProcessResponseImages:
         gen = _gen()
         img = SimpleNamespace(b64_json=None, url="http://169.254.169.254/latest")
 
-        with patch("httpx.AsyncClient") as mock_client_cls:
+        with patch("httpx2.AsyncClient") as mock_client_cls:
             result = await gen._process_response_images([img], "image/png")
 
         assert result == []

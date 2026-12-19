@@ -2,7 +2,7 @@ import base64
 import logging
 from typing import Literal
 
-import httpx
+import httpx2
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 
 from appkit_commons.net import UnsafeURLError, assert_public_http_url
@@ -102,7 +102,7 @@ class OpenAIImageGenerator(ImageGenerator):
             elif img.url:
                 try:
                     await assert_public_http_url(img.url)
-                    async with httpx.AsyncClient(follow_redirects=False) as client:
+                    async with httpx2.AsyncClient(follow_redirects=False) as client:
                         resp = await client.get(img.url, timeout=60.0)
                         resp.raise_for_status()
                         generated_images.append(
@@ -110,7 +110,7 @@ class OpenAIImageGenerator(ImageGenerator):
                                 resp.content, content_type
                             )
                         )
-                except (httpx.HTTPError, UnsafeURLError) as e:
+                except (httpx2.HTTPError, UnsafeURLError) as e:
                     logger.warning("Failed to fetch image from URL %s: %s", img.url, e)
             else:
                 logger.warning("Image data from OpenAI is neither b64_json nor a URL.")

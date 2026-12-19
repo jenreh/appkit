@@ -26,7 +26,7 @@ This test suite provides comprehensive coverage (≥80%) for the AppKit backend 
 ### Mocking Strategy
 
 - **Database**: SQLite in-memory (`:memory:`) for fast, isolated tests
-- **External APIs**: HTTP-level mocking with `responses` library or `httpx` MockTransport
+- **External APIs**: HTTP-level mocking with `responses` library or `httpx2` MockTransport
 - **Secrets**: Local environment variables (no real Azure Key Vault calls)
 
 ### Coverage Focus

@@ -11,7 +11,7 @@ import logging
 import math
 import re
 
-import httpx
+import httpx2
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -128,7 +128,7 @@ def _osrm_url(stops: list[Place]) -> str:
 
 
 async def _fetch_road_route(
-    stops: list[Place], client: httpx.AsyncClient
+    stops: list[Place], client: httpx2.AsyncClient
 ) -> tuple[list[list[float]], float, float]:
     response = await client.get(
         _osrm_url(stops),
@@ -146,12 +146,12 @@ def _straight_route(stops: list[Place]) -> tuple[list[list[float]], float, float
     return [[stop.lng, stop.lat] for stop in stops], distance, duration
 
 
-def routing_client() -> httpx.AsyncClient:
-    return httpx.AsyncClient(timeout=ROUTING_TIMEOUT_S)
+def routing_client() -> httpx2.AsyncClient:
+    return httpx2.AsyncClient(timeout=ROUTING_TIMEOUT_S)
 
 
 async def update_route(
-    trip: TripState, client: httpx.AsyncClient | None = None
+    trip: TripState, client: httpx2.AsyncClient | None = None
 ) -> TripState:
     """Recompute ``path``, distance and duration of ``trip`` from its stops."""
     if len(trip.stops) < 2:  # noqa: PLR2004
@@ -165,7 +165,7 @@ async def update_route(
         else:
             route = await _fetch_road_route(trip.stops, client)
         trip.estimated = False
-    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+    except (httpx2.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
         logger.warning("Routing failed, using straight lines: %s", exc)
         route = _straight_route(trip.stops)
         trip.estimated = True

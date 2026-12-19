@@ -171,7 +171,7 @@ dependencies = [
     { name = "appkit-mantine" },
     { name = "appkit-ui" },
     { name = "appkit-user", extra = ["azure", "resend"] },
-    { name = "httpx" },
+    { name = "httpx2" },
     { name = "psycopg" },
     { name = "psycopg-binary" },
     { name = "reflex", extra = ["db"] },
@@ -185,14 +185,12 @@ dev = [
     { name = "betterleaks" },
     { name = "bump-my-version" },
     { name = "faker" },
-    { name = "httpx" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "pytest-timeout" },
     { name = "pytest-xdist" },
     { name = "responses" },
-    { name = "respx" },
     { name = "ruff" },
     { name = "ty" },
     { name = "types-pyyaml" },
@@ -209,7 +207,7 @@ requires-dist = [
     { name = "appkit-mantine", editable = "components/appkit-mantine" },
     { name = "appkit-ui", editable = "components/appkit-ui" },
     { name = "appkit-user", extras = ["azure", "resend"], editable = "components/appkit-user" },
-    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "httpx2", specifier = ">=2.18.1" },
     { name = "psycopg", specifier = "==3.3.10" },
     { name = "psycopg-binary", specifier = "==3.3.10" },
     { name = "reflex", extras = ["db"], specifier = ">=0.12.0" },
@@ -223,14 +221,12 @@ dev = [
     { name = "betterleaks", specifier = "==2.0.0rc21" },
     { name = "bump-my-version", specifier = "==1.8.8" },
     { name = "faker", specifier = "==40.69.0" },
-    { name = "httpx", specifier = "==0.29.0" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.5.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-timeout", specifier = "==2.4.0" },
     { name = "pytest-xdist", specifier = "==3.9.0" },
     { name = "responses", specifier = "==0.26.3" },
-    { name = "respx", specifier = ">=0.23.1" },
     { name = "ruff", specifier = "==0.17.7" },
     { name = "ty", specifier = "==1.4.0" },
     { name = "types-pyyaml", specifier = "==6.0.12.20261206" },
@@ -282,7 +278,6 @@ dependencies = [
     { name = "appkit-ui" },
     { name = "appkit-user" },
     { name = "google-genai" },
-    { name = "httpx" },
     { name = "httpx2" },
     { name = "mcp" },
     { name = "openai" },
@@ -299,8 +294,7 @@ requires-dist = [
     { name = "appkit-ui", editable = "components/appkit-ui" },
     { name = "appkit-user", editable = "components/appkit-user" },
     { name = "google-genai", specifier = ">=3.9.0" },
-    { name = "httpx", specifier = ">=0.28.1" },
-    { name = "httpx2", specifier = ">=2.16.0" },
+    { name = "httpx2", specifier = ">=2.18.1" },
     { name = "mcp", specifier = ">=2.3.0" },
     { name = "openai", specifier = ">=3.42.1" },
     { name = "python-multipart", specifier = ">=0.0.33" },
@@ -383,7 +377,7 @@ dependencies = [
     { name = "appkit-user" },
     { name = "fastapi" },
     { name = "google-genai" },
-    { name = "httpx" },
+    { name = "httpx2" },
     { name = "openai" },
     { name = "pillow" },
     { name = "pyasn1" },
@@ -396,7 +390,7 @@ requires-dist = [
     { name = "appkit-user", editable = "components/appkit-user" },
     { name = "fastapi", specifier = ">=0.167.0" },
     { name = "google-genai", specifier = ">=3.9.0" },
-    { name = "httpx", specifier = ">=0.29.0" },
+    { name = "httpx2", specifier = ">=2.18.1" },
     { name = "openai", specifier = ">=3.66.0" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pyasn1", specifier = ">=0.6.5" },
@@ -446,7 +440,7 @@ azure = [
     { name = "azure-communication-email" },
 ]
 resend = [
-    { name = "httpx" },
+    { name = "httpx2" },
     { name = "resend" },
 ]
 
@@ -458,7 +452,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=51.0.1" },
     { name = "fastapi", specifier = ">=0.167.0" },
     { name = "greenlet", specifier = ">=3.5.6" },
-    { name = "httpx", marker = "extra == 'resend'", specifier = ">=0.29.0" },
+    { name = "httpx2", marker = "extra == 'resend'", specifier = ">=2.18.1" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "requests-oauthlib", specifier = ">=2.0.0" },
@@ -2905,18 +2899,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/9f/47/f216a33221db8eff328987661cf18371afee89c62a62b434b963d6b509c9/responses-0.26.3.tar.gz", hash = "sha256:b0c11ca8131b8b227b8d5108e6ed39772222bd5aab030ed430e8f99057c4c409", size = 86335, upload-time = "2026-08-26T19:17:24.373Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6d/86/ca7958de70cb0752350575e98229368a3a2f746a2942034b3364e17312bb/responses-0.26.3-py3-none-any.whl", hash = "sha256:74474f799334ac4f37d93b6437ecc3bb1bb5c77a8d31780a338643be2dce0af8", size = 36289, upload-time = "2026-08-26T19:17:23.176Z" },
-]
-
-[[package]]
-name = "respx"
-version = "0.23.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "httpx" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/43/98/4e55c9c486404ec12373708d015ebce157966965a5ebe7f28ff2c784d41b/respx-0.23.1.tar.gz", hash = "sha256:242dcc6ce6b5b9bf621f5870c82a63997e8e82bc7c947f9ffe272b8f3dd5a780", size = 29243, upload-time = "2026-04-08T14:37:16.008Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1d/4a/221da6ca167db45693d8d26c7dc79ccfc978a440251bf6721c9aaf251ac0/respx-0.23.1-py2.py3-none-any.whl", hash = "sha256:b18004b029935384bccfa6d7d9d74b4ec9af73a081cc28600fffc0447f4b8c1a", size = 25557, upload-time = "2026-04-08T14:37:14.613Z" },
 ]
 
 [[package]]

@@ -18,7 +18,7 @@ from collections.abc import AsyncGenerator, Generator
 from datetime import date
 from typing import Any
 
-import httpx
+import httpx2
 import reflex as rx
 from PIL import Image
 
@@ -560,11 +560,11 @@ class ImageGalleryState(rx.State):
         if img_data.external_url:
             try:
                 await assert_public_http_url(img_data.external_url)
-                async with httpx.AsyncClient(follow_redirects=False) as client:
+                async with httpx2.AsyncClient(follow_redirects=False) as client:
                     resp = await client.get(img_data.external_url, timeout=60.0)
                     resp.raise_for_status()
                     return resp.content
-            except (httpx.HTTPError, UnsafeURLError) as e:
+            except (httpx2.HTTPError, UnsafeURLError) as e:
                 logger.error("Failed to fetch image from URL: %s", e)
                 return None
 

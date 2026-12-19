@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from types import SimpleNamespace
 from typing import Any
 
-import httpx
+import httpx2
 import pytest
 from _route_test_support import ROAD_PATH
 from fastapi import FastAPI
@@ -137,7 +137,7 @@ class TestStateChange:
 
 class TestLocalEdits:
     async def test_remove_stop_reroutes(
-        self, state: _Stub, road_routing: list[httpx.Request]
+        self, state: _Stub, road_routing: list[httpx2.Request]
     ) -> None:
         state.stops = [_stop("hamburg"), _stop("leipzig"), _stop("munich")]
         await _drain(_handler("remove_stop"), state, 1)
@@ -151,7 +151,7 @@ class TestLocalEdits:
         assert len(state.stops) == 1
 
     async def test_reverse_route(
-        self, state: _Stub, road_routing: list[httpx.Request]
+        self, state: _Stub, road_routing: list[httpx2.Request]
     ) -> None:
         state.stops = [_stop("kiel"), _stop("rostock")]
         state.bounds = [[1.0, 1.0], [2.0, 2.0]]
@@ -283,7 +283,7 @@ class TestScript:
 # The route agent behind the runtime router
 # ---------------------------------------------------------------------------
 @pytest.fixture
-def client(road_routing: list[httpx.Request]) -> Iterator[TestClient]:
+def client(road_routing: list[httpx2.Request]) -> Iterator[TestClient]:
     registry = AgentRegistry()
     register_route_agent(registry)
     app = FastAPI()

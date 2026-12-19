@@ -36,7 +36,7 @@ dependencies = [
 azure = ["azure-communication-email>=1.1.0"]
 resend = [
     "resend>=2.57.1",
-    "httpx>=0.29.0",
+    "httpx2>=2.18.1",
 ]
 
 [project.scripts]

@@ -14,7 +14,7 @@ from datetime import date as date_type
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
+import httpx2
 import pytest
 
 from appkit_imagecreator.backend.models import (
@@ -729,7 +729,7 @@ class TestGetImageBytes:
         assert result is None
 
     @pytest.mark.asyncio
-    @patch("appkit_imagecreator.state.httpx.AsyncClient")
+    @patch("appkit_imagecreator.state.httpx2.AsyncClient")
     async def test_fetches_from_url(self, mock_client_cls) -> None:
         s = _StubImageGallery()
         mock_resp = MagicMock()
@@ -750,11 +750,11 @@ class TestGetImageBytes:
         assert result == b"fetched-bytes"
 
     @pytest.mark.asyncio
-    @patch("appkit_imagecreator.state.httpx.AsyncClient")
+    @patch("appkit_imagecreator.state.httpx2.AsyncClient")
     async def test_fetch_url_error(self, mock_client_cls) -> None:
         s = _StubImageGallery()
         mock_client = AsyncMock()
-        mock_client.get = AsyncMock(side_effect=httpx.HTTPError("fail"))
+        mock_client.get = AsyncMock(side_effect=httpx2.HTTPError("fail"))
         mock_client.__aenter__ = AsyncMock(return_value=mock_client)
         mock_client.__aexit__ = AsyncMock(return_value=False)
         mock_client_cls.return_value = mock_client

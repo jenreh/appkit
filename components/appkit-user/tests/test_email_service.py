@@ -177,7 +177,7 @@ class TestResendEmailProvider:
         self, resend_provider: ResendEmailProvider
     ) -> None:
         """send_email sends email via Resend API successfully."""
-        with patch("httpx.AsyncClient") as mock_client_class:
+        with patch("httpx2.AsyncClient") as mock_client_class:
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_async_client = AsyncMock()
@@ -202,7 +202,7 @@ class TestResendEmailProvider:
         self, resend_provider: ResendEmailProvider
     ) -> None:
         """send_email returns False on non-200 status code."""
-        with patch("httpx.AsyncClient") as mock_client_class:
+        with patch("httpx2.AsyncClient") as mock_client_class:
             mock_response = MagicMock()
             mock_response.status_code = 400
             mock_response.text = "Bad request"
@@ -224,9 +224,9 @@ class TestResendEmailProvider:
     async def test_send_email_httpx_import_error(
         self, resend_provider: ResendEmailProvider, caplog: Any
     ) -> None:
-        """send_email returns False when httpx is not installed."""
+        """send_email returns False when httpx2 is not installed."""
         with patch(
-            "builtins.__import__", side_effect=ImportError("No module named httpx")
+            "builtins.__import__", side_effect=ImportError("No module named httpx2")
         ):
             with caplog.at_level(logging.ERROR):
                 result = await resend_provider.send_email(
@@ -236,14 +236,14 @@ class TestResendEmailProvider:
                 )
 
             assert result is False
-            assert "httpx is required" in caplog.text
+            assert "httpx2 is required" in caplog.text
 
     @pytest.mark.asyncio
     async def test_send_email_exception(
         self, resend_provider: ResendEmailProvider, caplog: Any
     ) -> None:
         """send_email returns False on exception."""
-        with patch("httpx.AsyncClient") as mock_client_class:
+        with patch("httpx2.AsyncClient") as mock_client_class:
             mock_async_client = AsyncMock()
             mock_async_client.post.side_effect = Exception("Connection error")
             mock_async_client.__aenter__.return_value = mock_async_client
@@ -295,7 +295,7 @@ class TestResendEmailProvider:
                 else object.__getattribute__(service_registry(), "get")(cls)
             )
 
-            with patch("httpx.AsyncClient") as mock_client_class:
+            with patch("httpx2.AsyncClient") as mock_client_class:
                 mock_response = MagicMock()
                 mock_response.status_code = 200
                 mock_async_client = AsyncMock()

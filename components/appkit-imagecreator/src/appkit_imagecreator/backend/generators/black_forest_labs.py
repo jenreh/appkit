@@ -2,7 +2,7 @@ import asyncio
 import base64
 import logging
 
-import httpx
+import httpx2
 from openai import AsyncAzureOpenAI, AsyncOpenAI
 
 from appkit_commons.configuration import get_secret
@@ -83,7 +83,7 @@ class BlackForestLabsImageGenerator(ImageGenerator):
 
         return payload
 
-    async def _poll_result(self, client: httpx.AsyncClient, polling_url: str) -> dict:
+    async def _poll_result(self, client: httpx2.AsyncClient, polling_url: str) -> dict:
         """Poll BFL native API for result."""
         headers = {
             "accept": "application/json",
@@ -107,7 +107,7 @@ class BlackForestLabsImageGenerator(ImageGenerator):
         """Execute the initial API request and poll if necessary."""
         url, headers = self._get_api_params()
 
-        async with httpx.AsyncClient(timeout=120.0) as client:
+        async with httpx2.AsyncClient(timeout=120.0) as client:
             response = await client.post(url, headers=headers, json=payload)
             response.raise_for_status()
             data = response.json()

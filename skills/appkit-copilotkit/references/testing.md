@@ -219,14 +219,14 @@ def test_clear_after_approval(client):
 
 ### External services in tools
 
-Patch a client factory, not `httpx` globally (the `TestClient` uses httpx too):
+Patch a client factory, not `httpx2` globally (the `TestClient` uses httpx2 too):
 
 ```python
-# module: def routing_client() -> httpx.AsyncClient: return httpx.AsyncClient(timeout=8)
+# module: def routing_client() -> httpx2.AsyncClient: return httpx2.AsyncClient(timeout=8)
 monkeypatch.setattr(
     route_planner,
     "routing_client",
-    lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    lambda: httpx2.AsyncClient(transport=httpx2.MockTransport(handler)),
 )
 ```
 

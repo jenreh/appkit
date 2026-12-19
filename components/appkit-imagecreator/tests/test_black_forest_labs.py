@@ -195,7 +195,7 @@ class TestMakeRequest:
         mock_resp.json.return_value = {"data": [{"b64_json": "abc"}]}
         mock_resp.raise_for_status = MagicMock()
 
-        with patch("httpx.AsyncClient") as mock_client_cls:
+        with patch("httpx2.AsyncClient") as mock_client_cls:
             ctx = AsyncMock()
             ctx.post = AsyncMock(return_value=mock_resp)
             mock_client_cls.return_value.__aenter__ = AsyncMock(return_value=ctx)
@@ -212,7 +212,7 @@ class TestMakeRequest:
         mock_resp.raise_for_status = MagicMock()
 
         with (
-            patch("httpx.AsyncClient") as mock_client_cls,
+            patch("httpx2.AsyncClient") as mock_client_cls,
             patch.object(
                 gen,
                 "_poll_result",

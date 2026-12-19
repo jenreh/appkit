@@ -1,6 +1,6 @@
 """Route planner: gazetteer, routing with fallback, summaries and map view."""
 
-import httpx
+import httpx2
 import pytest
 from _route_test_support import ROAD_PATH
 
@@ -63,7 +63,7 @@ class TestGazetteer:
 
 
 class TestUpdateRoute:
-    async def test_road_route(self, road_routing: list[httpx.Request]) -> None:
+    async def test_road_route(self, road_routing: list[httpx2.Request]) -> None:
         trip = await update_route(_trip("hamburg", "munich"))
         assert trip.path == ROAD_PATH
         assert (trip.distance_km, trip.duration_min) == (600, 360)
@@ -74,7 +74,7 @@ class TestUpdateRoute:
         assert url.params["geometries"] == "geojson"
 
     async def test_falls_back_to_straight_lines(
-        self, broken_routing: list[httpx.Request]
+        self, broken_routing: list[httpx2.Request]
     ) -> None:
         trip = await update_route(_trip("berlin", "hamburg", "bremen"))
         assert broken_routing
@@ -84,8 +84,8 @@ class TestUpdateRoute:
         assert trip.duration_min == pytest.approx(trip.distance_km / 80 * 60)
 
     async def test_bad_payload_falls_back(self) -> None:
-        transport = httpx.MockTransport(lambda _r: httpx.Response(200, json={}))
-        async with httpx.AsyncClient(transport=transport) as client:
+        transport = httpx2.MockTransport(lambda _r: httpx2.Response(200, json={}))
+        async with httpx2.AsyncClient(transport=transport) as client:
             trip = await update_route(_trip("kiel", "rostock"), client)
         assert trip.estimated is True
 
