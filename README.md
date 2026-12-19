@@ -25,7 +25,7 @@ enterprise authentication, AI assistants, image generation, and MCP integration.
 
 ## Overview
 
-AppKit is a modular Python workspace for building authenticated, AI-enabled Reflex applications. The repository contains both a runnable application and reusable packages for Mantine-based UI, user management, assistants, image generation, shared infrastructure, and shared infrastructure.
+AppKit is a modular Python workspace for building authenticated, AI-enabled Reflex applications. The repository contains both a runnable application and reusable packages for Mantine-based UI, user management, assistants, image generation, and shared infrastructure.
 
 The current app combines:
 
@@ -68,7 +68,7 @@ Small previews are shown below. See the [full-size screenshot gallery](./docs/SC
 
 ### Prerequisites
 
-- Python 3.13 or newer
+- Python 3.14 or newer
 - [uv](https://docs.astral.sh/uv/)
 - [Task](https://taskfile.dev/)
 - PostgreSQL for the full application
