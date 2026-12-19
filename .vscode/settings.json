@@ -62,7 +62,6 @@
   "python.testing.pytestArgs": [
     "tests",
     "components/appkit-assistant/tests",
-    "components/appkit-commons/tests",
     "components/appkit-imagecreator/tests",
     "components/appkit-user/tests",
   ],

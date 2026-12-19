@@ -46,7 +46,6 @@ dev = [
 where = [
     "components/appkit-a2ui/src",
     "components/appkit-assistant/src",
-    "components/appkit-commons/src",
     "components/appkit-copilotkit/src",
     "components/appkit-imagecreator/src",
     "components/appkit-mantine/src",
@@ -59,7 +58,6 @@ packages = [
     "app",
     "appkit_a2ui",
     "appkit_assistant",
-    "appkit_commons",
     "appkit_copilotkit",
     "appkit_imagecreator",
     "appkit_mantine",
@@ -77,7 +75,9 @@ exclude = ["**/__pycache__"]
 [tool.uv.sources]
 appkit-a2ui = { workspace = true }
 appkit-assistant = { workspace = true }
-appkit-commons = { workspace = true }
+# Lives in https://github.com/jenreh/appkit-commons. Built from the sibling checkout
+# until its first release there; then remove this line and require that version.
+appkit-commons = { path = "../appkit-commons", editable = true }
 appkit-copilotkit = { workspace = true }
 appkit-imagecreator = { workspace = true }
 appkit-mantine = { workspace = true }
@@ -102,11 +102,6 @@ replace = 'version: {new_version}'
 
 [[tool.bumpversion.files]]
 filename = "components/appkit-assistant/pyproject.toml"
-search = 'version = "{current_version}"'
-replace = 'version = "{new_version}"'
-
-[[tool.bumpversion.files]]
-filename = "components/appkit-commons/pyproject.toml"
 search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
@@ -218,7 +213,6 @@ asyncio_mode = "auto"
 cache_dir = ".cache/pytest"
 norecursedirs = [".cache", "__pycache__", ".venv*", "node_modules"]
 testpaths = [
-    "components/appkit-commons/tests",
     "components/appkit-assistant/tests",
     "components/appkit-copilotkit/tests",
     "components/appkit-imagecreator/tests",
@@ -354,7 +348,6 @@ omit = [
     "*/app.py",
 ]
 source = [
-    "components/appkit-commons/src/appkit_commons",
     "components/appkit-user/src/appkit_user",
     "components/appkit-imagecreator/src/appkit_imagecreator",
     "components/appkit-assistant/src/appkit_assistant",

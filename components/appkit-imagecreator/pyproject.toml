@@ -42,7 +42,6 @@ Issues = "https://github.com/jenreh/appkit/issues"
 where = ["src"]
 
 [tool.uv.sources]
-appkit-commons = { workspace = true }
 appkit-user = { workspace = true }
 
 [tool.pytest.ini_options]

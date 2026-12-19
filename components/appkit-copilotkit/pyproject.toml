@@ -39,7 +39,6 @@ Issues = "https://github.com/jenreh/appkit/issues"
 
 [tool.uv.sources]
 appkit-a2ui = { workspace = true }
-appkit-commons = { workspace = true }
 appkit-mantine = { workspace = true }
 appkit-user = { workspace = true }
 
