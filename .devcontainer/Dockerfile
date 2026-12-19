@@ -1,4 +1,4 @@
-ARG VARIANT=3.14-bookworm
+ARG VARIANT=3.14-trixie
 FROM mcr.microsoft.com/devcontainers/python:${VARIANT} AS base
 
 ARG FZF_VERSION=0.75.0

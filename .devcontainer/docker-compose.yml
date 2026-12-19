@@ -9,7 +9,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        VARIANT: 3.14-bookworm
+        VARIANT: 3.14-trixie
     volumes:
       - ../..:/workspaces:rw,cached
       # Survives rebuilds: uv, pre-commit and antidote caches, uv-managed Python and
@@ -35,10 +35,14 @@ services:
     container_name: appkit-db
     mem_limit: 3g
     cpus: 2
-    image: pgvector/pgvector:pg15
+    image: pgvector/pgvector:1.0.0-pg19-trixie
     restart: unless-stopped
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # PostgreSQL 18+ images keep their data in a versioned subdirectory of this path
+      # and refuse a volume of another major version, so the volume name carries it.
+      - postgres-data:/var/lib/postgresql
+      # Enables pgvector when the volume is created
+      - ./initdb:/docker-entrypoint-initdb.d:ro
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: appkit-db
@@ -50,7 +54,7 @@ services:
 
 volumes:
   postgres-data:
-    name: appkit-postgres-data
+    name: appkit-postgres19-data
   dev-state:
     name: appkit-dev-state
 
