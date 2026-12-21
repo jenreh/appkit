@@ -17,8 +17,10 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx2
 import pytest
 from google.genai import interactions
+from google.genai._interactions_errors import APIStatusError
 
 from appkit_assistant.backend.processors.gemini import processor as proc_mod
 from appkit_assistant.backend.processors.gemini.mcp_tools import MCPToolContext
@@ -185,6 +187,16 @@ class TestInit:
 
     def test_no_api_key(self) -> None:
         assert _make_processor(api_key=None).client is None
+
+    def test_sdk_retries_disabled(self) -> None:
+        # 503 "high demand" carries Retry-After: 30, which the SDK honours on
+        # every attempt; with retries the chat would hang for minutes.
+        with patch(f"{_PATCH}.genai.Client") as client:
+            GeminiResponsesProcessor(
+                models={"m": _model()}, api_key="k", oauth_redirect_uri="https://t/cb"
+            )
+        http_options = client.call_args.kwargs["http_options"]
+        assert http_options["retry_options"] == {"attempts": 1}
 
     def test_client_creation_error(self) -> None:
         with patch(f"{_PATCH}.genai.Client", side_effect=RuntimeError("bad")):
@@ -406,6 +418,29 @@ class TestStreaming:
 
         assert [c.type for c in chunks] == [ChunkType.ERROR]
         assert "API error" in chunks[0].text
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("status", "error_type", "phrase"),
+        [
+            (503, "service_unavailable", "überlastet"),
+            (429, "rate_limited", "Anfragelimit"),
+        ],
+    )
+    async def test_overload_status_gets_german_message(
+        self, status: int, error_type: str, phrase: str
+    ) -> None:
+        proc = _make_processor()
+        response = httpx2.Response(status, request=httpx2.Request("POST", "https://x"))
+        error = APIStatusError.generate(status, {"error": {}}, None, response)
+        proc.client.aio.interactions.create = AsyncMock(side_effect=error)
+
+        chunks = await _collect(proc)
+
+        assert [c.type for c in chunks] == [ChunkType.ERROR]
+        assert phrase in chunks[0].text
+        assert "Error code" not in chunks[0].text
+        assert chunks[0].chunk_metadata["error_type"] == error_type
 
     @pytest.mark.asyncio
     async def test_non_streaming(self) -> None:

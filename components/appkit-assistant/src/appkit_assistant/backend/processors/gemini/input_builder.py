@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 # Office formats Gemini cannot read natively (no converter on purpose)
 UNSUPPORTED_EXTENSIONS: Final[frozenset[str]] = frozenset({"docx", "xlsx", "pptx"})
 TEXT_EXTENSIONS: Final[frozenset[str]] = frozenset({"md", "csv", "txt"})
+CONTENT_STEP_TYPES: Final[frozenset[str]] = frozenset({"user_input", "model_output"})
 
 
 @dataclass
@@ -117,3 +118,39 @@ def prepend_to_last_user_step(
             step["content"] = [*blocks, *step.get("content", [])]
             return
     steps.append({"type": "user_input", "content": list(blocks)})
+
+
+def drop_empty_text(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Remove blank text blocks and the content steps they leave empty.
+
+    The API rejects a text block without text ("Missing text in content of
+    type text"). They come from empty history messages, attachment-only turns
+    and streamed model steps that never received a text delta.
+    """
+    cleaned: list[dict[str, Any]] = []
+    for raw in steps:
+        step = _without_blank_text(_without_blank_text(raw, "content"), "summary")
+        if step.get("type") in CONTENT_STEP_TYPES and not step.get("content"):
+            continue
+        cleaned.append(step)
+    return cleaned
+
+
+def _without_blank_text(step: dict[str, Any], key: str) -> dict[str, Any]:
+    blocks = step.get(key)
+    if not isinstance(blocks, list):
+        return step
+    kept = [b for b in blocks if not _is_blank_text(b)]
+    if len(kept) == len(blocks):
+        return step
+    if kept:
+        return {**step, key: kept}
+    return {k: v for k, v in step.items() if k != key}
+
+
+def _is_blank_text(block: Any) -> bool:
+    return (
+        isinstance(block, dict)
+        and block.get("type") == "text"
+        and not (block.get("text") or "").strip()
+    )

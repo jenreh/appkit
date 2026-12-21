@@ -24,6 +24,7 @@ from appkit_assistant.backend.processors.gemini.input_builder import (
     build_attachment_blocks,
     build_conversation,
     build_system_instruction,
+    drop_empty_text,
     prepend_to_last_user_step,
 )
 from appkit_assistant.backend.processors.gemini.mcp_tools import (
@@ -48,6 +49,12 @@ logger = logging.getLogger(__name__)
 default_oauth_redirect_uri: Final[str] = mcp_oauth_redirect_uri()
 
 MAX_TOOL_ROUNDS: Final[int] = 10
+# No SDK retries: a 503 "high demand" carries Retry-After: 30, which the SDK
+# honours on every attempt, so the chat would hang for minutes before failing.
+HTTP_OPTIONS: Final[dict[str, Any]] = {
+    "api_version": "v1beta",
+    "retry_options": {"attempts": 1},
+}
 
 # Payload keys that are internal and never reach the API
 INTERNAL_PAYLOAD_KEYS: Final[frozenset[str]] = frozenset(
@@ -63,6 +70,19 @@ GENERATION_CONFIG_FIELDS: Final[frozenset[str]] = frozenset(
     interactions.GenerationConfig.model_fields
 )
 _ERROR_PREFIXES: Final[tuple[str, ...]] = ("Error executing tool", "Tool ")
+# HTTP status -> (error_type, user-facing message) for expected overload errors
+_STATUS_ERRORS: Final[dict[int, tuple[str, str]]] = {
+    503: (
+        "service_unavailable",
+        "Gemini ist gerade überlastet. Bitte versuche es in ein paar Minuten "
+        "erneut oder wähle ein anderes Modell.",
+    ),
+    429: (
+        "rate_limited",
+        "Das Anfragelimit für Gemini ist erreicht. Bitte warte einen Moment "
+        "und versuche es dann erneut.",
+    ),
+}
 
 
 class GeminiResponsesProcessor(StreamingProcessorBase, MCPCapabilities, GeminiMCPMixin):
@@ -85,9 +105,7 @@ class GeminiResponsesProcessor(StreamingProcessorBase, MCPCapabilities, GeminiMC
 
         if api_key:
             try:
-                self.client = genai.Client(
-                    api_key=api_key, http_options={"api_version": "v1beta"}
-                )
+                self.client = genai.Client(api_key=api_key, http_options=HTTP_OPTIONS)
             except Exception as e:
                 logger.error("Failed to initialize Gemini client: %s", e)
         else:
@@ -187,8 +205,14 @@ class GeminiResponsesProcessor(StreamingProcessorBase, MCPCapabilities, GeminiMC
                 yield auth_chunk
 
         except Exception as e:
-            logger.exception("Error in Gemini processor: %s", str(e))
-            yield self.chunk_factory.error(f"Error: {e!s}")
+            status_error = _STATUS_ERRORS.get(getattr(e, "status_code", None))
+            if status_error:
+                error_type, message = status_error
+                logger.warning("Gemini request failed: %s", e)
+                yield self.chunk_factory.error(message, error_type=error_type)
+            else:
+                logger.exception("Error in Gemini processor: %s", str(e))
+                yield self.chunk_factory.error(f"Error: {e!s}")
 
     # ------------------------------------------------------------------
     # Request construction
@@ -383,7 +407,7 @@ class GeminiResponsesProcessor(StreamingProcessorBase, MCPCapabilities, GeminiMC
     ) -> AsyncGenerator[Chunk, None]:
         """One ``interactions.create`` call mapped to chunks."""
         client = self._require_client()
-        kwargs = {**request, "input": input_steps}
+        kwargs = {**request, "input": drop_empty_text(input_steps)}
         if not kwargs.get("tools"):
             kwargs.pop("tools", None)
 
