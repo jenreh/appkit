@@ -21,10 +21,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-fastmcp = ["fastmcp>=4.0,<5"]
+fastmcp = ["fastmcp>=4.2.10,<5"]
 
 [dependency-groups]
-dev = ["fastmcp>=4.0,<5"]
+dev = ["fastmcp>=4.2.10,<5"]
 
 [project.urls]
 Homepage = "https://github.com/jenreh/appkit"

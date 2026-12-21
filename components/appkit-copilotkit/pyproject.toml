@@ -26,7 +26,7 @@ dependencies = [
     "appkit-commons>=2.0.0",
     "appkit-mantine",
     "appkit-user",
-    "fastapi>=0.167.0",
+    "fastapi>=0.168.3",
     "pydantic-ai-slim[ag-ui]>=2.80.0",
     "reflex>=0.12.0",
 ]
