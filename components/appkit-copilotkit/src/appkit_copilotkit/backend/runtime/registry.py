@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from pydantic_ai.agent import AbstractAgent
 
-from appkit_user.authentication.backend.models import User
+from appkit_auth.users import User
 
 logger = logging.getLogger(__name__)
 

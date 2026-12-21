@@ -6,9 +6,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 
+from appkit_auth.fastapi import RequiredSession
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_imagecreator.backend.repository import image_repo
-from appkit_user.authentication.http_guard import RequiredSession
 
 logger = logging.getLogger(__name__)
 

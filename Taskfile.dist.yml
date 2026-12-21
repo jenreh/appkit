@@ -83,7 +83,7 @@ tasks:
     desc: |
       Regenerate .pyi component stubs for the Reflex component packages so
       downstream consumers get prop autocomplete and type checking. Optionally
-      pass package aliases (Usage: task pyi -- mantine ui).
+      pass package aliases (Usage: task pyi -- ui assistant).
     cmd: "{{.RUNNER}} python scripts/make_pyi.py {{.CLI_ARGS}}"
 
   clean:
@@ -211,10 +211,6 @@ tasks:
       - uv build --package appkit-copilotkit
       - echo "📦 Building and publishing appkit-imagecreator..."
       - uv build --package appkit-imagecreator
-      - echo "📦 Building and publishing appkit-mantine..."
-      - uv build --package appkit-mantine
-      - echo "📦 Building and publishing appkit-user..."
-      - uv build --package appkit-user
       - uv publish
       - rm -rf dist/
       - echo "✅ All modules published successfully"

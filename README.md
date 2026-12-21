@@ -25,11 +25,11 @@ enterprise authentication, AI assistants, image generation, and MCP integration.
 
 ## Overview
 
-AppKit is a modular Python workspace for building authenticated, AI-enabled Reflex applications. The repository contains both a runnable application and reusable packages for Mantine-based UI, user management, assistants, image generation, and shared infrastructure.
+AppKit is a modular Python workspace for building authenticated, AI-enabled Reflex applications. The repository contains both a runnable application and reusable packages for assistants, agent chats, image generation, and shared UI helpers. The Mantine components, user management, and shared infrastructure come from their own repositories.
 
 The current app combines:
 
-- **Mantine UI for Reflex** with typed components, examples, forms, tables, navigation, overlays, rich text editing, charts, and page templates.
+- **Mantine UI for Reflex** with typed components, forms, tables, navigation, overlays, rich text editing, charts, and page templates.
 - **Enterprise user management** with OAuth login, sessions, role-based access control, profile pages, password reset flows, and admin screens.
 - **AI assistant workflows** with model management, file upload support, MCP app integration, slash-command style prompts, and configurable providers.
 - **Image generation** with multiple generator backends, galleries, cleanup jobs, and admin-managed generator configuration.
@@ -37,7 +37,7 @@ The current app combines:
 - **Production infrastructure** with SQLAlchemy 2.0, Alembic migrations, Pydantic settings, encrypted configuration values, PostgreSQL scheduling via PGQueuer, Docker support, and structured logging.
 
 > [!NOTE]
-> AppKit is both an application and a set of reusable workspace packages. You can run the full app locally or depend on individual packages such as `appkit-mantine` in another Reflex project.
+> AppKit is both an application and a set of reusable workspace packages. You can run the full app locally or depend on individual packages such as `appkit-assistant` in another Reflex project.
 
 ## Screenshots
 
@@ -47,21 +47,19 @@ Small previews are shown below. See the [full-size screenshot gallery](./docs/SC
 | --- | --- | --- |
 | Assistant workspace | LLM model management | MCP server management |
 | [![AppKit assistant thumbnail](./docs/images/thumbnails/appkit-assistant.png)](./docs/SCREENSHOTS.md#assistant-workspace) | [![AppKit LLM model management thumbnail](./docs/images/thumbnails/appkit-llm-mgmt.png)](./docs/SCREENSHOTS.md#llm-model-management) | [![AppKit MCP management thumbnail](./docs/images/thumbnails/appkit-mcp-mgmt.png)](./docs/SCREENSHOTS.md#mcp-server-management) |
-| Image model management | User management modal | Mantine input examples |
-| [![AppKit image model management thumbnail](./docs/images/thumbnails/appkit-image-model-mgmt.png)](./docs/SCREENSHOTS.md#image-model-management) | [![AppKit user management modal thumbnail](./docs/images/thumbnails/appkit-user-mgmt-modal.png)](./docs/SCREENSHOTS.md#user-management-modal) | [![AppKit Mantine input examples thumbnail](./docs/images/thumbnails/appkit-inputs.png)](./docs/SCREENSHOTS.md#mantine-input-examples) |
-| Markdown preview example | Theme example | Image creator |
-| [![AppKit Markdown preview example thumbnail](./docs/images/thumbnails/appkit-markdown-example.png)](./docs/SCREENSHOTS.md#markdown-preview-example) | [![AppKit theme example thumbnail](./docs/images/thumbnails/appkit-theme-example.png)](./docs/SCREENSHOTS.md#theme-example) | [![AppKit image creator thumbnail](./docs/images/thumbnails/appkit-imagecreator.jpeg)](./docs/SCREENSHOTS.md#image-creator) |
+| Image model management | User management modal | Image creator |
+| [![AppKit image model management thumbnail](./docs/images/thumbnails/appkit-image-model-mgmt.png)](./docs/SCREENSHOTS.md#image-model-management) | [![AppKit user management modal thumbnail](./docs/images/thumbnails/appkit-user-mgmt-modal.png)](./docs/SCREENSHOTS.md#user-management-modal) | [![AppKit image creator thumbnail](./docs/images/thumbnails/appkit-imagecreator.jpeg)](./docs/SCREENSHOTS.md#image-creator) |
 
 ## Packages
 
 | Package | Purpose |
 | --- | --- |
-| [`appkit-mantine`](./components/appkit-mantine) | Mantine 9 components for Reflex with typed Python wrappers and example pages. |
 | [`appkit-ui`](./components/appkit-ui) | Shared layout, templates, and navigation helpers for AppKit-style applications. |
-| [`appkit-user`](./components/appkit-user) | Authentication, sessions, RBAC, profile management, password reset, and user admin. |
 | [`appkit-assistant`](./components/appkit-assistant) | AI assistant UI and backend services with model registry, MCP integration, and file cleanup. |
 | [`appkit-imagecreator`](./components/appkit-imagecreator) | Image generation workflows, galleries, generator registry, and generated-image cleanup. |
 | [`appkit-commons`](https://github.com/jenreh/appkit-commons) (own repository) | Configuration, registry, database entities, repositories, encryption helpers, middleware, and scheduler support. |
+| [`appkit-mantine`](https://github.com/jenreh/appkit-mantine) (own repository) | Mantine 9 components for Reflex with typed Python wrappers and an example gallery. |
+| [`appkit-user`](https://github.com/jenreh/appkit-user) (own repository) | Authentication, sessions, RBAC, profile management, password reset, and user admin. |
 | [`appkit-vault`](https://github.com/jenreh/appkit-vault) (own repository) | Local, Azure Key Vault compatible secret store for development. See [setup with AppKit](./docs/appkit-vault.md). |
 
 ## Getting Started
@@ -99,32 +97,10 @@ task run
 
 ### Use `appkit-mantine` Separately
 
+`appkit-mantine` is a package of its own on PyPI. Its [repository](https://github.com/jenreh/appkit-mantine) has the documentation and an example gallery with one page per component area.
+
 ```bash
 uv add appkit-mantine
-```
-
-```python
-import reflex as rx
-import appkit_mantine as mn
-
-
-class DemoState(rx.State):
-    value: str = ""
-
-
-def index() -> rx.Component:
-    return mn.container(
-        mn.input(
-            label="Prompt",
-            placeholder="Type something...",
-            value=DemoState.value,
-            on_change=DemoState.set_value,
-        ),
-    )
-
-
-app = rx.App()
-app.add_page(index)
 ```
 
 ## Configuration

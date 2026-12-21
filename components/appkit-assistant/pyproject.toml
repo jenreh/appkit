@@ -2,10 +2,11 @@
 dependencies = [
     "anthropic>=2.20.0",
     "appkit-a2ui",
+    "appkit-auth>=2.0.0",
     "appkit-commons>=2.0.0",
-    "appkit-mantine",
+    "appkit-mantine>=1.24.0",
     "appkit-ui",
-    "appkit-user",
+    "appkit-user>=2.0.0",
     "google-genai>=3.9.0",
     "httpx2>=2.18.1",
     "mcp>=2.3.0",

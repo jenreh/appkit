@@ -20,8 +20,8 @@ from appkit_assistant.backend.database.models import MCPServer
 from appkit_assistant.backend.services.a2ui_mcp_service import A2uiMcpService
 from appkit_assistant.backend.services.mcp_auth_service import MCPAuthService
 from appkit_assistant.backend.services.mcp_token_service import MCPTokenService
-from appkit_user.authentication.backend.models import User
-from appkit_user.authentication.http_guard import RequiredSession
+from appkit_auth.fastapi import RequiredSession
+from appkit_auth.users import User
 
 logger = logging.getLogger(__name__)
 

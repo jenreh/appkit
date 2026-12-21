@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic_ai.conversation_store import ConversationStore
 from pydantic_ai.ui.ag_ui import AGUIAdapter
 
+from appkit_auth.fastapi import RequiredSession
 from appkit_copilotkit.backend.runtime.a2ui_run import (
     filter_context,
     inject_user_action,
@@ -39,7 +40,6 @@ from appkit_copilotkit.backend.runtime.run_tracker import (
 )
 from appkit_copilotkit.backend.runtime.setup import agent_registry
 from appkit_copilotkit.configuration import copilotkit_config
-from appkit_user.authentication.http_guard import RequiredSession
 
 logger = logging.getLogger(__name__)
 

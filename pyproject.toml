@@ -11,9 +11,9 @@ dependencies = [
     "appkit-commons[apscheduler,pgqueuer,azure,cli]>=2.0.0",
     "appkit-copilotkit",
     "appkit-imagecreator",
-    "appkit-mantine",
+    "appkit-mantine>=1.24.0",
     "appkit-ui",
-    "appkit-user[azure,resend]",
+    "appkit-user[azure,resend]>=2.0.0",
     "httpx2>=2.18.1",
     "psycopg==3.3.10",
     "psycopg-binary==3.3.10",
@@ -33,7 +33,7 @@ dev = [
     "ruff==0.17.8",
     "bump-my-version==1.8.8",
     "ty==1.5.0",
-    "types-pyyaml==6.0.12.20261217",
+    "types-pyyaml==6.0.12.20261220",
     "betterleaks==2.0.3",
     # optional extras that ty needs to resolve all imports
     "appkit-a2ui[fastmcp]",
@@ -46,9 +46,7 @@ where = [
     "components/appkit-assistant/src",
     "components/appkit-copilotkit/src",
     "components/appkit-imagecreator/src",
-    "components/appkit-mantine/src",
     "components/appkit-ui/src",
-    "components/appkit-user/src",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -58,9 +56,7 @@ packages = [
     "appkit_assistant",
     "appkit_copilotkit",
     "appkit_imagecreator",
-    "appkit_mantine",
     "appkit_ui",
-    "appkit_user",
 ]
 
 [tool.uv]
@@ -75,9 +71,7 @@ appkit-a2ui = { workspace = true }
 appkit-assistant = { workspace = true }
 appkit-copilotkit = { workspace = true }
 appkit-imagecreator = { workspace = true }
-appkit-mantine = { workspace = true }
 appkit-ui = { workspace = true }
-appkit-user = { workspace = true }
 
 [tool.bumpversion]
 commit = false
@@ -106,17 +100,7 @@ search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
 [[tool.bumpversion.files]]
-filename = "components/appkit-mantine/pyproject.toml"
-search = 'version = "{current_version}"'
-replace = 'version = "{new_version}"'
-
-[[tool.bumpversion.files]]
 filename = "components/appkit-ui/pyproject.toml"
-search = 'version = "{current_version}"'
-replace = 'version = "{new_version}"'
-
-[[tool.bumpversion.files]]
-filename = "components/appkit-user/pyproject.toml"
 search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
@@ -211,7 +195,6 @@ testpaths = [
     "components/appkit-assistant/tests",
     "components/appkit-copilotkit/tests",
     "components/appkit-imagecreator/tests",
-    "components/appkit-user/tests",
     "tests/app",
 ]
 
@@ -332,10 +315,7 @@ omit = [
     # Reflex UI component rendering — not unit-testable
     "*/appkit_assistant/components/*.py",
     "*/appkit_imagecreator/components/*.py",
-    "*/appkit_mantine/*.py",
     "*/appkit_ui/components/*.py",
-    "*/appkit_user/authentication/components/*.py",
-    "*/appkit_user/user_management/components/*.py",
     # Route definitions & role constants
     "*/pages.py",
     "*/roles.py",
@@ -343,7 +323,6 @@ omit = [
     "*/app.py",
 ]
 source = [
-    "components/appkit-user/src/appkit_user",
     "components/appkit-imagecreator/src/appkit_imagecreator",
     "components/appkit-assistant/src/appkit_assistant",
     "components/appkit-copilotkit/src/appkit_copilotkit",

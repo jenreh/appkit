@@ -18,9 +18,10 @@ from appkit_assistant.backend.services.file_cleanup_service import run_cleanup
 from appkit_assistant.backend.services.openai_client_service import (
     OpenAIClientService,
 )
+from appkit_auth.users import UserNotFoundError
+from appkit_auth.wiring import get_user_service
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_user.authentication.access import admin_state
-from appkit_user.authentication.backend.database import user_repo
 from appkit_user.authentication.decorators import requires_admin
 
 logger = logging.getLogger(__name__)
@@ -83,6 +84,15 @@ def _format_unix_timestamp(timestamp: int | None) -> str:
         return dt.strftime("%d.%m.%Y %H:%M")
     except (ValueError, OSError, TypeError):
         return "-"
+
+
+async def _user_display_name(user_id: int) -> str:
+    """Name or email of a user, or a placeholder if the user is gone."""
+    try:
+        user = await get_user_service().get(user_id)
+    except UserNotFoundError:
+        return "Unbekannt"
+    return user.name or user.email
 
 
 class FileInfo(BaseModel):
@@ -535,9 +545,8 @@ class FileManagerState(rx.State):
                 for upload in file_uploads:
                     # Get user name from cache or database
                     if upload.user_id not in user_cache:
-                        user = await user_repo.find_by_id(session, upload.user_id)
-                        user_cache[upload.user_id] = (
-                            user.name or user.email if user else "Unbekannt"
+                        user_cache[upload.user_id] = await _user_display_name(
+                            upload.user_id
                         )
 
                     # Format file size for display

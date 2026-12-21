@@ -394,7 +394,7 @@ async def batch_generate(prompts: list[str]) -> list[str]:
 
 ## 📚 Related Components
 
-- **[appkit-mantine](./../appkit-mantine)** - UI components used in the image generator interface
-- **[appkit-user](./../appkit-user)** - User authentication for protected image generation
+- **[appkit-mantine](https://github.com/jenreh/appkit-mantine)** - UI components used in the image generator interface
+- **[appkit-user](https://github.com/jenreh/appkit-user)** - User authentication for protected image generation
 - **[appkit-commons](./../appkit-commons)** - Shared utilities and configuration
 - **[appkit-assistant](./../appkit-assistant)** - AI assistant that can integrate with image generation

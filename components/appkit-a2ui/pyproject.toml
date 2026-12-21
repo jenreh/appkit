@@ -15,7 +15,7 @@ classifiers = [
 ]
 dependencies = [
     "a2ui-agent-sdk~=0.14",
-    "appkit-mantine",
+    "appkit-mantine>=1.24.0",
     "pydantic>=2.11",
     "reflex>=0.12.0",
 ]
@@ -29,9 +29,6 @@ dev = ["fastmcp>=4.0,<5"]
 [project.urls]
 Homepage = "https://github.com/jenreh/appkit"
 Repository = "https://github.com/jenreh/appkit"
-
-[tool.uv.sources]
-appkit-mantine = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -17,6 +17,7 @@ from appkit_assistant.backend.api.mcp_apps_api import (
 )
 from appkit_assistant.backend.services.file_cleanup_service import FileCleanupService
 from appkit_assistant.pages import mcp_oauth_callback_page  # noqa: F401
+from appkit_auth.cleanup import SessionCleanupService
 from appkit_commons.middleware import (
     ForceHTTPSMiddleware,
     SecurityHeadersMiddleware,
@@ -36,9 +37,6 @@ from appkit_imagecreator.backend.services.image_cleanup_service import (
     ImageCleanupService,
 )
 from appkit_user.authentication import add_session_guard, install_session_filter
-from appkit_user.authentication.backend.services import (
-    SessionCleanupService,
-)
 from appkit_user.authentication.pages import (  # noqa: F401
     azure_oauth_callback_page,
     github_oauth_callback_page,
@@ -62,64 +60,9 @@ from app.copilotkit_route_demo import register_route_agent
 # Import pages to ensure they are registered
 from app.pages.assistant.admin_assistant import admin_assistant_page  # noqa: F401
 from app.pages.assistant.assistant import assistant_page  # noqa: F401
-from app.pages.examples.action_bar_examples import action_bar_examples  # noqa: F401
-from app.pages.examples.alert_dialog_examples import alert_dialog_examples  # noqa: F401
-from app.pages.examples.auto_scroll_examples import auto_scroll_examples  # noqa: F401
-from app.pages.examples.button_examples import button_examples  # noqa: F401
-from app.pages.examples.charts_examples import charts_examples  # noqa: F401
-from app.pages.examples.combobox_examples import combobox_examples  # noqa: F401
 from app.pages.examples.copilotkit_examples import (
     copilotkit_examples,  # noqa: F401
 )
-from app.pages.examples.data_display_examples import (
-    data_display_examples,  # noqa: F401
-)
-from app.pages.examples.data_list_examples import data_list_examples  # noqa: F401
-from app.pages.examples.date_examples import date_examples_page  # noqa: F401
-from app.pages.examples.effects_examples import effects_examples  # noqa: F401
-from app.pages.examples.empty_state_examples import empty_state_examples  # noqa: F401
-from app.pages.examples.extensions_examples import extensions_examples  # noqa: F401
-from app.pages.examples.feedback_examples import feedback_examples  # noqa: F401
-from app.pages.examples.input_examples import input_examples_page  # noqa: F401
-from app.pages.examples.inputs_advanced_examples import (
-    inputs_advanced_examples,  # noqa: F401
-)
-from app.pages.examples.layout_examples import layout_examples  # noqa: F401
-from app.pages.examples.lightbox_examples import lightbox_examples  # noqa: F401
-from app.pages.examples.map_examples import map_examples  # noqa: F401
-from app.pages.examples.markdown_preview_examples import (
-    markdown_preview_examples,  # noqa: F401
-)
-from app.pages.examples.menu_examples import menu_examples  # noqa: F401
-from app.pages.examples.modal_examples import modal_examples  # noqa: F401
-from app.pages.examples.nav_link_examples import nav_link_examples  # noqa: F401
-from app.pages.examples.navigation_examples import navigation_examples  # noqa: F401
-from app.pages.examples.notifications_examples import (
-    notifications_examples,  # noqa: F401
-)
-from app.pages.examples.nprogress_examples import nprogress_examples_page  # noqa: F401
-from app.pages.examples.number_formatter_examples import (
-    number_formatter_examples,  # noqa: F401
-)
-from app.pages.examples.overlay_examples import (
-    overlay_examples,  # noqa: F401
-)
-from app.pages.examples.page_template_examples import (  # noqa: F401
-    page_template_aside_example,
-    page_template_header_example,
-)
-from app.pages.examples.resources_schedule_examples import (
-    resources_schedule_examples,  # noqa: F401
-)
-from app.pages.examples.schedule_examples import schedule_examples  # noqa: F401
-from app.pages.examples.scroll_area_examples import scroll_area_examples  # noqa: F401
-from app.pages.examples.splitter_examples import splitter_examples  # noqa: F401
-from app.pages.examples.table_examples import table_examples  # noqa: F401
-from app.pages.examples.theme_examples import theme_examples  # noqa: F401
-from app.pages.examples.tiptap_examples import tiptap_page  # noqa: F401
-from app.pages.examples.toolbar_examples import toolbar_examples  # noqa: F401
-from app.pages.examples.tour_examples import tour_examples  # noqa: F401
-from app.pages.examples.typography_examples import typography_examples  # noqa: F401
 from app.pages.image_creator import image_gallery  # noqa: F401
 from app.pages.image_generators import image_generators_page  # noqa: F401
 from app.pages.index import index  # noqa: F401

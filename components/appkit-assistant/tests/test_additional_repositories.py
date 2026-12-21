@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from appkit_user.authentication.backend.database import UserEntity
+from appkit_auth.database import UserEntity
 
 
 class TestAIModelRepository:

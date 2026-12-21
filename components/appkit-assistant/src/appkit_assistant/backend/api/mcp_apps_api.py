@@ -27,8 +27,8 @@ from appkit_assistant.backend.services.mcp_auth_service import MCPAuthService
 from appkit_assistant.backend.services.mcp_token_service import (
     MCPTokenService,
 )
+from appkit_auth.fastapi import RequiredSession
 from appkit_commons.database.session import get_asyncdb_session
-from appkit_user.authentication.http_guard import RequiredSession
 
 logger = logging.getLogger(__name__)
 

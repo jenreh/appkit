@@ -2,6 +2,7 @@ from logging.config import fileConfig
 
 from sqlalchemy.sql.schema import SchemaItem
 
+from appkit_auth.database import is_app_object
 from appkit_commons.database.entities import Base
 
 from alembic import context
@@ -45,6 +46,10 @@ def include_object(
     reflected: bool,
     compare_to: SchemaItem | None,
 ) -> bool:
+    # The auth_* tables belong to appkit-auth, which migrates them itself
+    if not is_app_object(obj, name, type_, reflected, compare_to):
+        return False
+
     # Exclude specific tables
     if type_ == "table" and name in [
         "hours_employee_booking",

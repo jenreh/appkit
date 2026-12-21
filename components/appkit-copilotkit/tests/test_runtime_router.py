@@ -8,6 +8,8 @@ from _copilotkit_test_support import FRONTEND_TOOL, run_body, sse_events
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
+from appkit_auth.fastapi import require_session
+from appkit_auth.users import User
 from appkit_copilotkit.backend.runtime import (
     AgentRegistry,
     RunTracker,
@@ -16,8 +18,6 @@ from appkit_copilotkit.backend.runtime import (
 )
 from appkit_copilotkit.backend.runtime.router import context_instructions
 from appkit_copilotkit.constants import COPILOTKIT_VERSION
-from appkit_user.authentication.backend.models import User
-from appkit_user.authentication.http_guard import require_session
 
 FIXTURE = Path(__file__).parent / "fixtures" / "ts_runtime_info_1.91.0.json"
 CONNECT_URL = "/api/copilotkit/agent/default/connect"

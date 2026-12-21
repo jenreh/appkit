@@ -11,10 +11,10 @@ from fastapi.testclient import TestClient
 from pydantic_ai.messages import ToolReturnPart
 
 import appkit_mantine as mn
+from appkit_auth.fastapi import require_session
+from appkit_auth.users import User
 from appkit_copilotkit import card_payload, is_card
 from appkit_copilotkit.backend.runtime import AgentRegistry, create_copilotkit_router
-from appkit_user.authentication.backend.models import User
-from appkit_user.authentication.http_guard import require_session
 
 from app.copilotkit_dashboard_demo import (
     CARD_TOOL,

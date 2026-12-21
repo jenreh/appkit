@@ -28,7 +28,7 @@ from appkit_assistant.backend.database.models import (
 from appkit_assistant.backend.schemas import (
     MCPAuthType,
 )
-from appkit_user.authentication.backend.database import OAuthStateEntity
+from appkit_auth.database import OAuthStateEntity
 
 logger = logging.getLogger(__name__)
 

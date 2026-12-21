@@ -13,14 +13,14 @@ from pydantic_ai.conversation_store import (
     InMemoryConversationStore,
 )
 
+from appkit_auth.fastapi import require_session
+from appkit_auth.users import User
 from appkit_copilotkit.backend.runtime import (
     AgentRegistry,
     RunTracker,
     create_copilotkit_router,
     history_scope,
 )
-from appkit_user.authentication.backend.models import User
-from appkit_user.authentication.http_guard import require_session
 
 RUN_URL = "/api/copilotkit/agent/default/run"
 CONNECT_URL = "/api/copilotkit/agent/default/connect"

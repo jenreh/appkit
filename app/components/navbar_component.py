@@ -4,11 +4,11 @@ import reflex as rx
 
 import appkit_mantine as mn
 from appkit_assistant.state.thread_list_state import ThreadListState
+from appkit_auth.public_path import public_path
 from appkit_mantine.states import LoadingState
 from appkit_ui.components.header import SIDEBAR_WIDTH
 from appkit_user.authentication.components.components import requires_admin
 from appkit_user.authentication.states import LoginState, app_storage_key
-from appkit_user.public_path import public_path
 
 accent_bg_color = rx.color("accent", 3)
 gray_bg_color = rx.color("gray", 3)
@@ -392,6 +392,11 @@ def navbar(
                     label="Bildgenerator",
                     icon="image",
                     url="/image-gallery",
+                ),
+                sidebar_item(
+                    label="CopilotKit",
+                    icon="sparkles",
+                    url="/examples/copilotkit",
                 ),
                 align="start",
                 w="100%",

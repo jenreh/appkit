@@ -22,6 +22,7 @@ import httpx2
 import reflex as rx
 from PIL import Image
 
+from appkit_auth.public_path import public_path
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_commons.net import UnsafeURLError, assert_public_http_url
 from appkit_imagecreator.backend.generator_registry import generator_registry
@@ -36,7 +37,6 @@ from appkit_imagecreator.backend.models import (
 from appkit_imagecreator.backend.repository import image_repo
 from appkit_imagecreator.configuration import prefixed_styles, styles_preset
 from appkit_user.authentication.states import UserSession
-from appkit_user.public_path import public_path
 
 logger = logging.getLogger(__name__)
 

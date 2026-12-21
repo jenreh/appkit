@@ -7,14 +7,14 @@ from _copilotkit_test_support import make_agent
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from appkit_auth.fastapi import require_session
+from appkit_auth.users import User
 from appkit_copilotkit.backend.runtime import (
     AgentRegistration,
     AgentRegistry,
     RunTracker,
     create_copilotkit_router,
 )
-from appkit_user.authentication.backend.models import User
-from appkit_user.authentication.http_guard import require_session
 
 
 @pytest.fixture

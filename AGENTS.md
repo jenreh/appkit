@@ -130,7 +130,7 @@ Full rules in **reflex-state-and-architecture** skill. Appkit-specific:
 
 Full API in **appkit-mantine-reference** skill. Rules:
 
-- `import appkit_mantine as mn` — Mantine 9.7.3.
+- `import appkit_mantine as mn` — Mantine 9.9.0. PyPI package from its own repository, [appkit-mantine](https://github.com/jenreh/appkit-mantine); change components and find the example gallery there.
 - Never redeclare inherited props — `MantineComponentBase` → `MantineLayoutComponentBase` → `MantineInputComponentBase` provide ~40 common props.
 - `MantineProvider` auto-injected at priority 44 — no manual wrap.
 

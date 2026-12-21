@@ -329,6 +329,6 @@ class CustomProcessor(Processor):
 
 ## 📚 Related Components
 
-- **[appkit-mantine](./../appkit-mantine)** - UI components used in the assistant interface
-- **[appkit-user](./../appkit-user)** - User authentication and authorization
+- **[appkit-mantine](https://github.com/jenreh/appkit-mantine)** - UI components used in the assistant interface
+- **[appkit-user](https://github.com/jenreh/appkit-user)** - User authentication and authorization
 - **[appkit-commons](./../appkit-commons)** - Shared utilities and configuration

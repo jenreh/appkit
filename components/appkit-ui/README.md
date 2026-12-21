@@ -97,7 +97,7 @@ collapsible(
 
 ## 📚 Related Components
 
-- **[appkit-mantine](./../appkit-mantine)** - Mantine UI components used throughout appkit-ui
-- **[appkit-user](./../appkit-user)** - User authentication components
+- **[appkit-mantine](https://github.com/jenreh/appkit-mantine)** - Mantine UI components used throughout appkit-ui
+- **[appkit-user](https://github.com/jenreh/appkit-user)** - User authentication components
 - **[appkit-commons](./../appkit-commons)** - Shared utilities and configuration
 - **[appkit-assistant](./../appkit-assistant)** - AI assistant with UI components

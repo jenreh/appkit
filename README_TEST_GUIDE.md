@@ -5,7 +5,6 @@
 This test suite provides comprehensive coverage (≥80%) for the AppKit backend packages:
 
 - **appkit-commons**: Configuration, database, scheduler, registry, security
-- **appkit-user**: Authentication backend (OAuth, entities, repositories, session cleanup)
 - **appkit-imagecreator**: Image generation backend (registry, repositories, services)
 - **appkit-assistant**: AI assistant backend (processors, services, repositories, models)
 
@@ -55,9 +54,6 @@ pytest --cov -n auto
 ```bash
 # Test only appkit-commons
 pytest tests/appkit_commons/ --cov=appkit_commons
-
-# Test only appkit-user
-pytest tests/appkit_user/ --cov=appkit_user
 
 # Test only appkit-imagecreator
 pytest tests/appkit_imagecreator/ --cov=appkit_imagecreator
@@ -117,13 +113,6 @@ Each package has its own `conftest.py` with specialized fixtures:
 - Entity factories for config models
 - YAML config file factories
 - Repository instances pre-configured
-
-#### appkit-user (`tests/appkit_user/conftest.py`)
-
-- User entity factories
-- OAuth session mocks (GitHub, Azure)
-- User/session/OAuth state repositories
-- Mock OAuth provider responses
 
 #### appkit-imagecreator (`tests/appkit_imagecreator/conftest.py`)
 

@@ -23,9 +23,10 @@ classifiers = [
 dependencies = [
     "ag-ui-protocol>=1.0.0",
     "appkit-a2ui",
+    "appkit-auth>=2.0.0",
     "appkit-commons>=2.0.0",
-    "appkit-mantine",
-    "appkit-user",
+    "appkit-mantine>=1.24.0",
+    "appkit-user>=2.0.0",
     "fastapi>=0.167.0",
     "pydantic-ai-slim[ag-ui]>=2.80.0",
     "reflex>=0.12.0",
@@ -39,8 +40,6 @@ Issues = "https://github.com/jenreh/appkit/issues"
 
 [tool.uv.sources]
 appkit-a2ui = { workspace = true }
-appkit-mantine = { workspace = true }
-appkit-user = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

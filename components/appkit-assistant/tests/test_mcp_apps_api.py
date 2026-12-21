@@ -23,8 +23,8 @@ from appkit_assistant.backend.schemas import (
     McpAppToolInfo,
     McpAppViewData,
 )
-from appkit_user.authentication.backend.models import User
-from appkit_user.authentication.http_guard import RequiredSession
+from appkit_auth.fastapi import RequiredSession
+from appkit_auth.users import User
 
 # ============================================================================
 # Helpers

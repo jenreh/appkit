@@ -17,7 +17,7 @@ the CWD; we therefore spawn one subprocess per package.
 Usage::
 
     python scripts/make_pyi.py            # regenerate stubs for every package
-    python scripts/make_pyi.py mantine ui # regenerate stubs for named packages
+    python scripts/make_pyi.py ui a2ui # regenerate stubs for named packages
 """
 
 from __future__ import annotations
@@ -33,9 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # therefore benefit from generated stubs. Keyed by a short alias for CLI use;
 # the value is the importable top-level package name under ``components/<dist>/src``.
 COMPONENT_PACKAGES: dict[str, str] = {
-    "mantine": "appkit_mantine",
     "ui": "appkit_ui",
-    "user": "appkit_user",
     "assistant": "appkit_assistant",
     "imagecreator": "appkit_imagecreator",
     "copilotkit": "appkit_copilotkit",

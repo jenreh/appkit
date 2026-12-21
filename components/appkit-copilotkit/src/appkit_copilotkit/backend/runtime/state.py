@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from pydantic_ai import ToolReturn
 from pydantic_ai.ui import StateDeps
 
-from appkit_user.authentication.backend.models import User
+from appkit_auth.users import User
 
 
 def state_snapshot(state: BaseModel) -> StateSnapshotEvent:

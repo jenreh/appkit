@@ -21,7 +21,7 @@ classifiers = [
     "Topic :: Software Development :: User Interfaces",
 ]
 dependencies = [
-    "appkit-mantine",
+    "appkit-mantine>=1.24.0",
 ]
 
 [project.urls]

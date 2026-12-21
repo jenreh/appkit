@@ -50,6 +50,10 @@ loggers:
     level: DEBUG
     handlers: [console]
     propagate: 0
+  appkit_auth:
+    level: DEBUG
+    handlers: [console]
+    propagate: 0
   appkit_user:
     level: DEBUG
     handlers: [console]

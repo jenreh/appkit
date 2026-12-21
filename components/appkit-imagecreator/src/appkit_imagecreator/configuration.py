@@ -1,5 +1,5 @@
+from appkit_auth.public_path import public_path
 from appkit_commons.configuration.base import BaseConfig
-from appkit_user.public_path import public_path
 
 
 class ImageGeneratorConfig(BaseConfig):

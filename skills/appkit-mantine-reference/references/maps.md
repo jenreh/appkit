@@ -299,5 +299,5 @@ rx.box(
 ```
 
 > Reference implementation: [app/pages/examples/map_examples.py](../../../app/pages/examples/map_examples.py)
-> Source: [components/appkit-mantine/src/appkit_mantine/maps.py](../../../components/appkit-mantine/src/appkit_mantine/maps.py)
+> Source: [appkit_mantine/maps.py](https://github.com/jenreh/appkit-mantine/blob/main/appkit_mantine/maps.py)
 > Original design: [mapcn.dev](https://mapcn.dev)

@@ -28,6 +28,7 @@ jobs:
       MN_DB_PASSWORD: ci
       MN_DB_HOST: localhost
       MN_DB_NAME: ci
+      MN_DB_ENCRYPTION_KEY: ci
       MN_OAUTH_GITHUB_CLIENT_ID: ci
       MN_OAUTH_GITHUB_CLIENT_SECRET: ci
       MN_RESEND_API_KEY: ci

@@ -34,24 +34,6 @@ Title: Image model management
 
 Title: User management modal
 
-## Mantine Input Examples
-
-![AppKit Mantine input examples](./images/appkit-inputs.png)
-
-Title: Mantine input examples
-
-## Markdown Preview Example
-
-![AppKit Markdown preview example](./images/appkit-markdown-example.png)
-
-Title: Markdown preview example
-
-## Theme Example
-
-![AppKit theme example](./images/appkit-theme-example.png)
-
-Title: Theme example
-
 ## Image Creator
 
 ![AppKit image creator](./images/appkit-imagecreator.jpeg)

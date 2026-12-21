@@ -19,8 +19,8 @@ from appkit_assistant.backend.database.models import (
     UserPrompt,
     UserSkillSelection,
 )
+from appkit_auth.database import UserEntity
 from appkit_commons.database.base_repository import BaseRepository
-from appkit_user.authentication.backend.database import UserEntity
 
 logger = logging.getLogger(__name__)
 

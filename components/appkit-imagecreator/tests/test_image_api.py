@@ -13,9 +13,9 @@ import pytest
 from fastapi import FastAPI
 from httpx2 import ASGITransport, AsyncClient
 
+from appkit_auth.fastapi import require_session
+from appkit_auth.users import User
 from appkit_imagecreator.backend.image_api import router
-from appkit_user.authentication.backend.models import User
-from appkit_user.authentication.http_guard import require_session
 
 _PATCH = "appkit_imagecreator.backend.image_api"
 
@@ -205,5 +205,5 @@ class TestGetImageRequiresSession:
                 resp = await client.get("/api/images/1")
 
             assert resp.status_code == 401
-            assert resp.json()["detail"] == "Missing or invalid session."
+            assert resp.json()["detail"]["code"] == "not_authenticated"
             repo.find_image_data.assert_not_awaited()

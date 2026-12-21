@@ -63,7 +63,6 @@
     "tests",
     "components/appkit-assistant/tests",
     "components/appkit-imagecreator/tests",
-    "components/appkit-user/tests",
   ],
   "terminal.integrated.defaultProfile.linux": "zsh",
   "terminal.integrated.defaultProfile.osx": "zsh",

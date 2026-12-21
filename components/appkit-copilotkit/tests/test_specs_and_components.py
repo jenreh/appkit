@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from pydantic_ai.ui import StateDeps
 
 import appkit_copilotkit
+from appkit_auth.users import User
 from appkit_copilotkit import (
     CardRenderSpec,
     FrontendToolSpec,
@@ -22,7 +23,6 @@ from appkit_copilotkit.backend.runtime import (
     state_snapshot,
     with_state_snapshot,
 )
-from appkit_user.authentication.backend.models import User
 
 
 class Counter(BaseModel):

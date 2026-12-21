@@ -8,7 +8,7 @@ from fastapi import HTTPException
 import appkit_assistant.backend.api.mcp_a2ui_api as api
 from appkit_assistant.backend.schemas import MCPAuthType
 from appkit_assistant.backend.services.a2ui_mcp_service import A2uiMcpService
-from appkit_user.authentication.backend.models import User
+from appkit_auth.users import User
 
 from .test_a2ui_fixture_server import ACTIONS, serve
 

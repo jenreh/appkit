@@ -24,6 +24,7 @@ from appkit_assistant.state.file_manager_state import (
     _format_unix_timestamp,
     format_file_size_for_display,
 )
+from appkit_auth.users import UserNotFoundError
 
 _PATCH = "appkit_assistant.state.file_manager_state"
 
@@ -513,10 +514,10 @@ class TestLoadFiles:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.file_upload_repo") as fu_repo,
-            patch(f"{_PATCH}.user_repo") as u_repo,
+            patch(f"{_PATCH}.get_user_service") as user_service,
         ):
             fu_repo.find_by_vector_store = AsyncMock(return_value=[upload])
-            u_repo.find_by_id = AsyncMock(return_value=user)
+            user_service.return_value.get = AsyncMock(return_value=user)
             _ = [c async for c in state.load_files()]
 
         assert len(state.files) == 1
@@ -542,10 +543,10 @@ class TestLoadFiles:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.file_upload_repo") as fu_repo,
-            patch(f"{_PATCH}.user_repo") as u_repo,
+            patch(f"{_PATCH}.get_user_service") as user_service,
         ):
             fu_repo.find_by_vector_store = AsyncMock(return_value=[upload])
-            u_repo.find_by_id = AsyncMock(return_value=None)
+            user_service.return_value.get = AsyncMock(side_effect=UserNotFoundError(42))
             _ = [c async for c in state.load_files()]
         assert state.files[0].user_name == "Unbekannt"
 
@@ -945,7 +946,7 @@ class TestSelectVectorStore:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.file_upload_repo") as fu_repo,
-            patch(f"{_PATCH}.user_repo"),
+            patch(f"{_PATCH}.get_user_service"),
         ):
             fu_repo.find_by_vector_store = AsyncMock(return_value=[])
             _ = [c async for c in state.select_vector_store("vs-1", "S1")]
@@ -965,7 +966,7 @@ class TestSelectVectorStore:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.file_upload_repo") as fu_repo,
-            patch(f"{_PATCH}.user_repo"),
+            patch(f"{_PATCH}.get_user_service"),
         ):
             fu_repo.find_by_vector_store = AsyncMock(return_value=[])
             _ = [c async for c in state.select_vector_store("vs-1", "S1")]
