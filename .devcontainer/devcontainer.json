@@ -7,19 +7,17 @@
 	"remoteUser": "vscode",
 	// Runs on the host: the host vault publishes its CA certificate to this folder
 	"initializeCommand": "mkdir -p \"$HOME/.config/appkit/vault-certs\"",
-	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+	"workspaceFolder": "/workspaces/appkit",
 	"containerEnv": {
-		"WORKSPACE": "/workspaces/${localWorkspaceFolderBasename}",
+		"WORKSPACE": "/workspaces/appkit",
 		// Keep the container's virtualenv inside the persisted volume outside /workspaces
 		"UV_PROJECT_ENVIRONMENT": "/home/vscode/.persist/.venv",
+		"VIRTUAL_ENV": "/home/vscode/.persist/.venv",
 		// The uv cache volume and the persisted volume are separate filesystems
 		"UV_LINK_MODE": "copy",
 		// Keep .claude.json inside the persisted ~/.claude volume
 		"CLAUDE_CONFIG_DIR": "/home/vscode/.claude"
 	},
-	"mounts": [
-		"source=${localEnv:HOME}${env:USERPROFILE}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached"
-	],
 	"customizations": {
 		"vscode": {
 			"settings": {
@@ -71,18 +69,17 @@
 		"ghcr.io/devcontainers/features/git:1.3.8": {},
 		"ghcr.io/devcontainers/features/git-lfs:1.2.6": {},
 		// Debian trixie has no Moby packages, so use Docker CE
-		"ghcr.io/devcontainers/features/docker-outside-of-docker:1.10.3": { "moby": false },
+		"ghcr.io/devcontainers/features/docker-outside-of-docker:1.11.0": { "moby": false },
 		"ghcr.io/devcontainers/features/github-cli:1.1.3": {},
-		// "ghcr.io/devcontainers/features/azure-cli:1.2.8": {},
-		// "ghcr.io/devcontainers/features/terraform:1.4.2": {
+		// "ghcr.io/devcontainers/features/azure-cli:1.3.0": {},
+		// "ghcr.io/devcontainers/features/terraform:1.5.1": {
 		//    "installTerraformDocs": "true",
 		//	  "installTFsec": "true"
 		// },
 		"ghcr.io/devcontainers/features/copilot-cli:1.1.4": {},
 		"ghcr.io/anthropics/devcontainer-features/claude-code:1.0.5": {},
-		"ghcr.io/jsburckhardt/devcontainer-features/uv:1": {},
 		"ghcr.io/devcontainers/features/node:2.1.2": {
-			"version": "24"
+			"version": "26"
 		}
 	},
 	"postCreateCommand": {

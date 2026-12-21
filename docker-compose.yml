@@ -20,6 +20,10 @@ services:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
       - POSTGRES_DB=appkit-db
+    volumes:
+      # uv, npm and bun downloads, shared with the images that run as the same user
+      - uv-cache:/cache/uv
+      - npm-cache:/cache/npm
     ports:
       - "3030:3030"
       - "8080:8080"
@@ -49,10 +53,15 @@ services:
 
   db:
     container_name: appkit-db
-    image: pgvector/pgvector:pg15
+    image: pgvector/pgvector:1.0.0-pg19-trixie
     restart: unless-stopped
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # PostgreSQL 18+ images keep their data in a versioned subdirectory of this path
+      # and refuse a volume of another major version, so the volume name carries it.
+      - postgres-data:/var/lib/postgresql
+    configs:
+      - source: pgvector-init
+        target: /docker-entrypoint-initdb.d/01-pgvector.sql
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: appkit-db
@@ -64,9 +73,20 @@ services:
     networks:
       - appkit-network
 
+configs:
+  # Enables pgvector when the database volume is created
+  pgvector-init:
+    content: CREATE EXTENSION IF NOT EXISTS vector;
+
 volumes:
+  # One cache for all projects whose image runs as uid 10001. Compose warns that another
+  # project created these volumes; that is expected.
+  uv-cache:
+    name: app-uv-cache-uid10001
+  npm-cache:
+    name: app-npm-cache-uid10001
   postgres-data:
-    name: appkit-postgres-data
+    name: appkit-postgres19-data
 
 networks:
   appkit-network:

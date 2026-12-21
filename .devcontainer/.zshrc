@@ -1,4 +1,4 @@
-# ~/.zshrc in the dev container. Same setup as on the Mac: antidote loads the plugins
+# ~/.zshrc in the dev container. antidote loads the plugins
 # from ~/.zsh_plugins.txt (Zephyr for the basics, jenreh/zsh-utils for the rest) and
 # the prompt is starship with the transient prompt.
 
@@ -9,7 +9,7 @@ path=(~/bin ~/.local/bin $path)
 export AUTOSWITCH_SILENT=1    # zsh-autoswitch-virtualenv: no message when switching
 export ANTIDOTE_HOME=~/.cache/antidote
 # zsh-utils writes these completions to ~/.zfunc and refreshes them on tool updates
-zstyle ':zsh-utils:completion' generate 'ngrok completion' 'task --completion zsh'
+zstyle ':zsh-utils:completion' generate 'task --completion zsh'
 source /usr/local/share/antidote/antidote.zsh
 antidote load ~/.zsh_plugins.txt
 

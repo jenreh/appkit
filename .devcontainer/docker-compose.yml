@@ -11,14 +11,23 @@ services:
       args:
         VARIANT: 3.14-trixie
     volumes:
-      - ../..:/workspaces:rw,cached
-      # Survives rebuilds: uv, pre-commit and antidote caches, uv-managed Python and
-      # tools, Claude Code and Copilot login and plugins (symlinked, see Dockerfile),
+      # Only this project: other repos and their .env files stay out of reach of the
+      # tools and coding agents running in the container.
+      - ..:/workspaces/appkit:rw,cached
+      # Survives rebuilds: pre-commit and antidote caches, uv-managed Python and
+      # tools, Claude Code, Codex and Copilot logins and plugins (symlinked, see Dockerfile),
       # and the container .venv outside /workspaces
       - dev-state:/home/vscode/.persist
+      # uv, npm and bun downloads, shared by the dev containers of all projects
+      - uv-cache:/cache/uv
+      - npm-cache:/cache/npm
       # Public CA certificate of the local vault (~/.config/appkit/vault-certs on the host)
       - ${HOME:-${USERPROFILE}}/.config/appkit/vault-certs:/vault-certs:ro
     environment:
+      # Downloads go to the shared cache volumes
+      UV_CACHE_DIR: /cache/uv
+      npm_config_cache: /cache/npm
+      BUN_INSTALL_CACHE_DIR: /cache/npm/bun
       # `secret:` values come from appkit-vault running on the host
       # (`task vault:host-dns` once per restart of the Mac); sign in once with
       # `appkit-secrets login`. A SECRET_PROVIDER in .env would override this.
@@ -27,7 +36,12 @@ services:
       APPKIT_VAULT_URL: ${APPKIT_VAULT_URL:-https://host.container.internal:8443}
       APPKIT_VAULT_CA_BUNDLE: /vault-certs/ca.pem
       APPKIT_VAULT_CONFIG_DIR: /home/vscode/.persist/appkit-vault
-    command: sleep infinity
+    # VS Code connects before post-create.sh is done and needs these folders, which a
+    # volume from an older image lacks
+    command:
+      - bash
+      - -c
+      - install -d -o vscode -g vscode /home/vscode/.persist/vscode/{,extensions,profiles} && exec sleep infinity
     networks:
       - appkit-network
 
@@ -46,13 +60,20 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: appkit-db
+      # Development only: throwaway credentials, reachable from this machine alone.
       POSTGRES_PASSWORD: postgres
     ports:
-      - 5433:5432
+      - "127.0.0.1:5433:5432"
     networks:
       - appkit-network
 
 volumes:
+  # One cache for the dev containers of all projects. Compose warns that another
+  # project created these volumes; that is expected.
+  uv-cache:
+    name: dev-uv-cache
+  npm-cache:
+    name: dev-npm-cache
   postgres-data:
     name: appkit-postgres19-data
   dev-state:
