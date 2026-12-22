@@ -128,6 +128,65 @@ class TestBuild:
         assert payload["summary"] == "A text"
 
 
+class TestReactStyle:
+    """Small models often write children as React does."""
+
+    @pytest.mark.parametrize(
+        "spec",
+        [
+            {"type": "card", "props": {"children": [{"type": "text", "props": "Hi"}]}},
+            {"type": "card", "children": {"type": "text", "children": "Hi"}},
+            {"type": "card", "props": [{"type": "text", "props": ["Hi"]}]},
+        ],
+    )
+    def test_children_are_found(self, spec: dict[str, Any]) -> None:
+        expected = {"type": "card", "children": [{"type": "text", "children": ["Hi"]}]}
+        assert _tree(spec) == _tree(expected)
+
+    def test_other_props_stay(self) -> None:
+        node = UINode.model_validate(
+            {"type": "text", "props": {"size": "sm", "children": "Hi"}}
+        )
+        assert (node.props, node.children) == ({"size": "sm"}, ["Hi"])
+
+    def test_children_given_twice_are_not_lost(self) -> None:
+        spec = {"type": "card", "props": {"children": ["a"]}, "children": ["b"]}
+        with pytest.raises(UISpecError, match="unknown prop 'children'"):
+            build_component(spec)
+
+
+class TestMapStructure:
+    MARKER: dict[str, Any] = {
+        "type": "map.marker",
+        "props": {"longitude": 9.9, "latitude": 53.5},
+    }
+
+    def test_marker_outside_the_map(self) -> None:
+        spec = {"type": "box", "props": {"h": 260}, "children": [self.MARKER]}
+        with pytest.raises(UISpecError, match=r"'map\.marker' must be inside a 'map'"):
+            build_component(spec)
+
+    def test_tooltip_outside_a_marker(self) -> None:
+        tooltip = {"type": "marker.tooltip", "children": ["x"]}
+        spec = {"type": "map", "props": {"center": [9, 53]}, "children": [tooltip]}
+        with pytest.raises(UISpecError, match=r"must be inside a 'map\.marker'"):
+            build_component(spec)
+
+    @pytest.mark.parametrize("others", [[], [{"type": "marker.tooltip"}]])
+    def test_marker_without_content_gets_the_default_pin(
+        self, others: list[dict[str, Any]]
+    ) -> None:
+        pin = {"type": "marker.content"}
+        bare = MAP | {"children": [self.MARKER | {"children": others}]}
+        explicit = MAP | {"children": [self.MARKER | {"children": [pin, *others]}]}
+        assert _tree(bare) == _tree(explicit)
+
+    def test_nested_markers_build(self) -> None:
+        tooltip = {"type": "marker.tooltip", "children": ["x"]}
+        marker = self.MARKER | {"children": [tooltip]}
+        assert is_card(render_ui_card(MAP | {"children": [marker]}))
+
+
 class TestErrors:
     @pytest.mark.parametrize(
         ("spec", "message"),
@@ -183,5 +242,11 @@ class TestErrors:
     def test_every_catalog_component_can_be_a_card(self) -> None:
         catalog = default_catalog()
         for name in catalog.names():
-            if name != "icon":
-                render_ui_card({"type": name}, catalog=catalog)
+            if name == "icon":
+                continue
+            spec: dict[str, Any] = {"type": name}
+            if name.startswith("marker."):
+                spec = {"type": "map.marker", "children": [spec]}
+            if name.startswith(("map.", "marker.")):
+                spec = {"type": "map", "children": [spec]}
+            render_ui_card(spec, catalog=catalog)

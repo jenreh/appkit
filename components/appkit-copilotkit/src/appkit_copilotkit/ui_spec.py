@@ -13,7 +13,7 @@ import inspect
 from typing import Any
 
 import reflex as rx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from appkit_copilotkit.cards import (
     ACTION_ATTR,
@@ -28,6 +28,8 @@ MAX_NODES = 400
 MAX_DEPTH = 24
 _NODE_KEYS = frozenset({"type", "props", "children", "action"})
 _ALWAYS_ALLOWED = frozenset({"style", "key", "id"})
+_NEEDED_ANCESTOR = {"map": "map", "marker": "map.marker"}
+"""Name prefix of parts that draw nothing outside of their owner."""
 
 
 class UISpecError(ValueError):
@@ -62,6 +64,24 @@ class UINode(BaseModel):
         default=None, description="Only on buttons: what a click sends."
     )
 
+    @model_validator(mode="before")
+    @classmethod
+    def _children_like_react(cls, data: Any) -> Any:
+        """Accept children where React has them, as small models write them:
+        in ``props.children``, in place of the props, or without a list."""
+        if not isinstance(data, dict):
+            return data
+        props, children = data.get("props"), data.get("children")
+        if not children and isinstance(props, str | list):
+            props, children = {}, props
+        elif not children and isinstance(props, dict) and "children" in props:
+            children = props["children"]
+            props = {key: value for key, value in props.items() if key != "children"}
+        if isinstance(children, str | dict | UINode):
+            children = [children]
+        found = {"props": props, "children": children}
+        return data | {k: v for k, v in found.items() if v is not None}
+
 
 @functools.cache
 def _signature_params(factory: object) -> frozenset[str]:
@@ -89,10 +109,21 @@ def _suggest(word: str, options: list[str] | frozenset[str]) -> str:
     return f"; did you mean {', '.join(close)}?" if close else ""
 
 
+def _children(node: UINode) -> list["UINode | str"]:
+    """The children to build; a marker without content gets the default pin."""
+    if node.type != "map.marker" or any(
+        isinstance(child, UINode) and child.type == "marker.content"
+        for child in node.children
+    ):
+        return node.children
+    return [UINode(type="marker.content"), *node.children]
+
+
 class _Builder:
     def __init__(self, catalog: UICatalog) -> None:
         self.catalog = catalog
         self.count = 0
+        self.ancestors: list[str] = []
 
     def is_node(self, value: object) -> bool:
         # A dict is a node when it has a node's keys only and names a
@@ -140,6 +171,16 @@ class _Builder:
             props[key] = self.prop_value(value, f"{path}.props.{key}", depth)
         return props
 
+    def check_ancestor(self, node: UINode, path: str) -> None:
+        owner, dot, _ = node.type.partition(".")
+        needed = _NEEDED_ANCESTOR.get(owner) if dot else None
+        if needed is not None and needed not in self.ancestors:
+            msg = (
+                f"{path}: '{node.type}' must be inside a '{needed}': move it into "
+                f"the children of the '{needed}' node"
+            )
+            raise UISpecError(msg)
+
     def build(self, node: UINode, path: str = "root", depth: int = 0) -> rx.Component:
         self.count += 1
         if self.count > MAX_NODES or depth > MAX_DEPTH:
@@ -153,13 +194,16 @@ class _Builder:
             hint = _suggest(node.type, self.catalog.names())
             msg = f"{path}: unknown component '{node.type}'{hint}"
             raise UISpecError(msg)
+        self.check_ancestor(node, path)
         props = self.props(node, entry, path, depth)
+        self.ancestors.append(node.type)
         children = [
             child
             if isinstance(child, str)
             else self.build(child, f"{path}.children[{i}]", depth + 1)
-            for i, child in enumerate(node.children)
+            for i, child in enumerate(_children(node))
         ]
+        self.ancestors.pop()
         if node.action is not None:
             props["custom_attrs"] = {
                 **props.get("custom_attrs", {}),
