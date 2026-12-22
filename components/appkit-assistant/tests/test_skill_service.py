@@ -58,7 +58,7 @@ class TestComputeApiKeyHash:
 class TestGetClient:
     def test_with_api_key(self) -> None:
         svc = SkillService()
-        client = svc._get_client(api_key="sk-test")
+        client = svc._get_client(api_key="sk-test", base_url=None)
         assert client is not None
 
     def test_with_api_key_and_base_url(self) -> None:
@@ -66,24 +66,10 @@ class TestGetClient:
         client = svc._get_client(api_key="sk-test", base_url="https://custom.com")
         assert client is not None
 
-    def test_without_api_key_uses_global_service(self) -> None:
-        svc = SkillService()
-        mock_client = MagicMock()
-        with patch(
-            "appkit_assistant.backend.services.skill_service.get_openai_client_service"
-        ) as mock_get:
-            mock_get.return_value.create_client.return_value = mock_client
-            result = svc._get_client()
-            assert result is mock_client
-
-    def test_without_api_key_no_global_raises(self) -> None:
-        svc = SkillService()
-        with patch(
-            "appkit_assistant.backend.services.skill_service.get_openai_client_service"
-        ) as mock_get:
-            mock_get.return_value.create_client.return_value = None
-            with pytest.raises(RuntimeError, match="not available"):
-                svc._get_client()
+    @pytest.mark.parametrize("key", [None, ""])
+    def test_without_api_key_raises(self, key: str | None) -> None:
+        with pytest.raises(RuntimeError, match="API key missing"):
+            SkillService()._get_client(key, None)
 
 
 # ============================================================================
@@ -176,62 +162,6 @@ class TestCreateSkill:
 
         assert result["id"] == "sk-new"
         assert result["name"] == "New Skill"
-
-
-# ============================================================================
-# update_skill
-# ============================================================================
-
-
-class TestUpdateSkill:
-    @pytest.mark.asyncio
-    async def test_update_creates_new_and_deletes_old(self) -> None:
-        svc = SkillService()
-        new_data = {
-            "id": "sk-new",
-            "name": "Skill",
-            "description": "",
-            "default_version": "1",
-            "latest_version": "1",
-        }
-
-        with (
-            patch.object(
-                svc, "create_skill", new_callable=AsyncMock, return_value=new_data
-            ),
-            patch.object(
-                svc, "delete_remote_skill", new_callable=AsyncMock
-            ) as mock_delete,
-        ):
-            result = await svc.update_skill("sk-old", b"data", "f.zip")
-            assert result["id"] == "sk-new"
-            mock_delete.assert_awaited_once_with("sk-old")
-
-    @pytest.mark.asyncio
-    async def test_update_handles_delete_failure(self) -> None:
-        svc = SkillService()
-        new_data = {
-            "id": "sk-new",
-            "name": "Skill",
-            "description": "",
-            "default_version": "1",
-            "latest_version": "1",
-        }
-
-        with (
-            patch.object(
-                svc, "create_skill", new_callable=AsyncMock, return_value=new_data
-            ),
-            patch.object(
-                svc,
-                "delete_remote_skill",
-                new_callable=AsyncMock,
-                side_effect=RuntimeError("API error"),
-            ),
-        ):
-            # Should not raise even if delete fails
-            result = await svc.update_skill("sk-old", b"data", "f.zip")
-            assert result["id"] == "sk-new"
 
 
 # ============================================================================
@@ -449,3 +379,26 @@ class TestGetSkillService:
         svc = get_skill_service()
         assert isinstance(svc, SkillService)
         assert get_skill_service() is svc
+
+
+@pytest.mark.asyncio
+async def test_a_replaced_skill_is_deleted_in_the_same_account() -> None:
+    svc = SkillService()
+    remote = {"name": "a", "default_version": "1", "latest_version": "1"}
+    account = {"api_key": "sk-b", "base_url": "https://b.example/v1"}
+    with (
+        patch.object(
+            svc, "list_remote_skills", AsyncMock(return_value=[{**remote, "id": "old"}])
+        ),
+        patch.object(
+            svc, "create_skill", AsyncMock(return_value={**remote, "id": "n"})
+        ),
+        patch.object(svc, "delete_remote_skill", AsyncMock()) as delete,
+        patch(
+            "appkit_assistant.backend.services.skill_service.skill_repo"
+            ".find_by_openai_id",
+            AsyncMock(return_value=None),
+        ),
+    ):
+        await svc.create_or_update_skill(MagicMock(), b"zip", "a.zip", **account)
+    delete.assert_awaited_once_with("old", **account)

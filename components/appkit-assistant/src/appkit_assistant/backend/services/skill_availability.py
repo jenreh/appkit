@@ -72,7 +72,7 @@ def is_visible(skill: Any, model: Model) -> bool:
     """Whether users of *model* are offered this skill row."""
     if skill.provider != model.processor_type:
         return False
-    # An OpenAI model without its own key uses the global client.
+    # An OpenAI model without its own key is offered the skills of all accounts.
     keyless = model.processor_type != GEMINI and not model.api_key
     if not (keyless or _is_stored_for(skill, model)):
         return False
@@ -240,15 +240,15 @@ async def delete_everywhere(name: str, models: Sequence[Model]) -> None:
             (m for m in models if _account(m) == (provider, key_hash)),
             None,
         )
+        if key_hash is None and provider != GEMINI:
+            # Rows from before accounts were recorded: the first one with a key.
+            owner = next((m for m in models if _key_hash(m)), None)
         async with get_asyncdb_session() as session:
             if provider == GEMINI:
                 await service.gemini.delete_skill_full(session, skill_id)
-            elif owner or key_hash is None:
+            elif owner:
                 await service.delete_skill_full(
-                    session,
-                    skill_id,
-                    api_key=owner.api_key if owner else None,
-                    base_url=owner.base_url if owner else None,
+                    session, skill_id, api_key=owner.api_key, base_url=owner.base_url
                 )
             else:
                 logger.warning("No model for skill %s; deleting locally", openai_id)

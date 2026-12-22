@@ -25,17 +25,14 @@ from appkit_assistant.backend.database.models import (
 )
 from appkit_assistant.backend.database.repositories import (
     AIModelRepository,
-    FileUploadRepository,
     MCPServerRepository,
     SkillRepository,
     SystemPromptRepository,
-    ThreadRepository,
     UserPromptRepository,
     UserSkillRepository,
 )
 from appkit_assistant.backend.schemas import (
     MCPAuthType,
-    Message,
     MessageType,
     ThreadStatus,
 )
@@ -73,18 +70,6 @@ async def mcp_server_repo() -> MCPServerRepository:
 async def system_prompt_repo() -> SystemPromptRepository:
     """Provide SystemPromptRepository instance."""
     return SystemPromptRepository()
-
-
-@pytest_asyncio.fixture
-async def thread_repo() -> ThreadRepository:
-    """Provide ThreadRepository instance."""
-    return ThreadRepository()
-
-
-@pytest_asyncio.fixture
-async def file_upload_repo() -> FileUploadRepository:
-    """Provide FileUploadRepository instance."""
-    return FileUploadRepository()
 
 
 @pytest_asyncio.fixture
@@ -402,15 +387,3 @@ def sample_messages() -> list[dict[str, Any]]:
             "annotations": [],
         },
     ]
-
-
-@pytest.fixture
-def sample_message() -> Message:
-    """Provide a sample Message schema instance."""
-    return Message(
-        text="Test message",
-        type=MessageType.HUMAN,
-        done=True,
-        attachments=[],
-        annotations=[],
-    )

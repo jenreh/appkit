@@ -12,7 +12,6 @@ from appkit_assistant.backend.database.repositories import (
 )
 from appkit_assistant.backend.schemas import MCPServerConfigModel, SkillModel
 from appkit_assistant.backend.services.user_prompt_service import validate_handle
-from appkit_assistant.state.thread_state import ThreadState
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_user.authentication.states import UserSession
 
@@ -187,7 +186,7 @@ class UserPromptState(State):
     async def _load_modal_available_mcp_servers(self) -> None:
         """Load available MCP servers for the current user.
 
-        Filters by user roles similar to ThreadState.load_mcp_servers().
+        Filters by user roles.
         """
         user_session: UserSession = await self.get_state(UserSession)
         user = await user_session.authenticated_user
@@ -195,7 +194,7 @@ class UserPromptState(State):
 
         async with get_asyncdb_session() as session:
             servers = await mcp_server_repo.find_all_active_ordered_by_name(session)
-            # Filter servers by user roles (same logic as ThreadState)
+            # Filter servers by user roles
             filtered_servers = [
                 MCPServerConfigModel.model_validate(s)
                 for s in servers
@@ -465,7 +464,6 @@ class UserPromptState(State):
                     )
 
             self._reset_modal()
-            yield ThreadState.reload_commands
 
         except Exception as e:
             logger.error("Error saving prompt from modal: %s", e)
@@ -495,7 +493,6 @@ class UserPromptState(State):
                 await user_prompt_repo.delete_all_versions(session, user_id, handle)
 
             self._reset_modal()
-            yield ThreadState.reload_commands
 
         except Exception as e:
             logger.error("Error deleting prompt from modal: %s", e)

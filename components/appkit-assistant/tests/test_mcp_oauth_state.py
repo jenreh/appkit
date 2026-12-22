@@ -8,7 +8,9 @@ _get_current_user_id, _build_redirect_uri.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import re
 import subprocess
 import sys
 import textwrap
@@ -18,7 +20,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from appkit_assistant.state.mcp_oauth_state import MCPOAuthState
+from appkit_assistant.state.mcp_oauth_state import (
+    MCPOAuthState,
+    _oauth_success_script,
+)
 
 _PATCH = "appkit_assistant.state.mcp_oauth_state"
 
@@ -356,12 +361,9 @@ def test_oauth_result_storage_key_uses_app_prefix() -> None:
                 server_url="http://x", server_port=0, storage_key_prefix="knai_"
             )
         )
-        from appkit_assistant.state.thread.oauth import MCP_OAUTH_RESULT_STORAGE_KEY
-        from appkit_assistant.state.thread_state import ThreadState
+        from appkit_assistant.state.mcp_oauth_state import MCP_OAUTH_RESULT_STORAGE_KEY
 
-        field = ThreadState.get_fields()["oauth_result"]
         assert MCP_OAUTH_RESULT_STORAGE_KEY == "knai_mcp-oauth-result"
-        assert field.default.name == "knai_mcp-oauth-result"
         """
     )
     subprocess.run(  # noqa: S603
@@ -372,3 +374,15 @@ def test_oauth_result_storage_key_uses_app_prefix() -> None:
         env={**os.environ, "PYTHONWARNINGS": "ignore"},
         timeout=120,
     )
+
+
+def test_the_result_script_quotes_the_server_name() -> None:
+    script = _oauth_success_script(3, """O'Neil "x\"""", 7)
+    [value] = re.findall(r"setItem\(.*?, (\".*\")\);", script)
+    assert json.loads(json.loads(value)) | {"timestamp": 0} == {
+        "type": "mcp-oauth-success",
+        "serverId": "3",
+        "serverName": """O'Neil "x\"""",
+        "userId": "7",
+        "timestamp": 0,
+    }

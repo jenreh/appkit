@@ -7,12 +7,10 @@ from typing import Any
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import defer, undefer
+from sqlalchemy.orm import undefer
 
 from appkit_assistant.backend.database.models import (
     AssistantAIModel,
-    AssistantFileUpload,
-    AssistantThread,
     MCPServer,
     Skill,
     SystemPrompt,
@@ -106,223 +104,6 @@ class SystemPromptRepository(BaseRepository[SystemPrompt, AsyncSession]):
             user_id,
         )
         return system_prompt
-
-
-class ThreadRepository(BaseRepository[AssistantThread, AsyncSession]):
-    """Repository class for Thread database operations."""
-
-    @property
-    def model_class(self) -> type[AssistantThread]:
-        return AssistantThread
-
-    async def find_by_user(
-        self, session: AsyncSession, user_id: int
-    ) -> list[AssistantThread]:
-        """Retrieve all threads for a user."""
-        stmt = (
-            select(AssistantThread)
-            .where(AssistantThread.user_id == user_id)
-            .order_by(AssistantThread.updated_at.desc())
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def find_by_thread_id(
-        self, session: AsyncSession, thread_id: str
-    ) -> AssistantThread | None:
-        """Retrieve a thread by its thread_id."""
-        stmt = select(AssistantThread).where(AssistantThread.thread_id == thread_id)
-        result = await session.execute(stmt)
-        return result.scalars().first()
-
-    async def find_by_thread_id_and_user(
-        self, session: AsyncSession, thread_id: str, user_id: int
-    ) -> AssistantThread | None:
-        """Retrieve a thread by thread_id and user_id."""
-        stmt = select(AssistantThread).where(
-            AssistantThread.thread_id == thread_id,
-            AssistantThread.user_id == user_id,
-        )
-        result = await session.execute(stmt)
-        return result.scalars().first()
-
-    async def delete_by_thread_id_and_user(
-        self, session: AsyncSession, thread_id: str, user_id: int
-    ) -> bool:
-        """Delete a thread by thread_id and user_id."""
-        stmt = select(AssistantThread).where(
-            AssistantThread.thread_id == thread_id,
-            AssistantThread.user_id == user_id,
-        )
-        result = await session.execute(stmt)
-        thread = result.scalars().first()
-        if thread:
-            await session.delete(thread)
-            await session.flush()
-            return True
-        return False
-
-    async def find_summaries_by_user(
-        self, session: AsyncSession, user_id: int
-    ) -> list[AssistantThread]:
-        """Retrieve thread summaries (no messages) for a user."""
-        stmt = (
-            select(AssistantThread)
-            .where(AssistantThread.user_id == user_id)
-            .options(defer(AssistantThread.messages))
-            .order_by(AssistantThread.updated_at.desc())
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def find_unique_vector_store_ids(self, session: AsyncSession) -> list[str]:
-        """Get unique vector store IDs from all threads.
-
-        Returns:
-            List of unique vector store IDs (excluding None/empty).
-        """
-        stmt = select(AssistantThread.vector_store_id).distinct()
-        result = await session.execute(stmt)
-        return [row[0] for row in result.all() if row[0]]
-
-    async def clear_vector_store_id(
-        self, session: AsyncSession, vector_store_id: str
-    ) -> int:
-        """Clear vector_store_id from all threads referencing the given store.
-
-        Args:
-            vector_store_id: The vector store ID to clear from threads.
-
-        Returns:
-            Number of threads updated.
-        """
-        stmt = select(AssistantThread).where(
-            AssistantThread.vector_store_id == vector_store_id
-        )
-        result = await session.execute(stmt)
-        threads = list(result.scalars().all())
-
-        for thread in threads:
-            thread.vector_store_id = None
-            session.add(thread)
-
-        await session.flush()
-        return len(threads)
-
-
-class FileUploadRepository(BaseRepository[AssistantFileUpload, AsyncSession]):
-    """Repository class for file upload database operations."""
-
-    @property
-    def model_class(self) -> type[AssistantFileUpload]:
-        return AssistantFileUpload
-
-    async def find_unique_vector_stores(
-        self, session: AsyncSession
-    ) -> list[tuple[str, str]]:
-        """Get unique vector store IDs with names from all file uploads.
-
-        Returns:
-            List of tuples (vector_store_id, vector_store_name).
-        """
-        stmt = (
-            select(
-                AssistantFileUpload.vector_store_id,
-                AssistantFileUpload.vector_store_name,
-            )
-            .distinct()
-            .order_by(AssistantFileUpload.vector_store_id)
-        )
-        result = await session.execute(stmt)
-        return [(row[0], row[1] or "") for row in result.all()]
-
-    async def find_unique_vector_stores_by_ai_model(
-        self, session: AsyncSession, ai_model: str
-    ) -> list[tuple[str, str]]:
-        """Get unique vector store IDs with names for a specific AI model.
-
-        Args:
-            ai_model: The model_id string to filter by.
-
-        Returns:
-            List of tuples (vector_store_id, vector_store_name).
-        """
-        stmt = (
-            select(
-                AssistantFileUpload.vector_store_id,
-                AssistantFileUpload.vector_store_name,
-            )
-            .where(AssistantFileUpload.ai_model == ai_model)
-            .distinct()
-            .order_by(AssistantFileUpload.vector_store_id)
-        )
-        result = await session.execute(stmt)
-        return [(row[0], row[1] or "") for row in result.all()]
-
-    async def find_distinct_ai_models(self, session: AsyncSession) -> list[str]:
-        """Get distinct ai_model values from all file uploads.
-
-        Returns:
-            List of unique ai_model strings (excluding empty).
-        """
-        stmt = (
-            select(AssistantFileUpload.ai_model)
-            .distinct()
-            .order_by(AssistantFileUpload.ai_model)
-        )
-        result = await session.execute(stmt)
-        return [row[0] for row in result.all() if row[0]]
-
-    async def find_by_vector_store(
-        self, session: AsyncSession, vector_store_id: str
-    ) -> list[AssistantFileUpload]:
-        """Get all files for a specific vector store."""
-        stmt = (
-            select(AssistantFileUpload)
-            .where(AssistantFileUpload.vector_store_id == vector_store_id)
-            .order_by(AssistantFileUpload.created_at.desc())
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def find_by_thread(
-        self, session: AsyncSession, thread_id: int
-    ) -> list[AssistantFileUpload]:
-        """Get all files for a specific thread."""
-        stmt = (
-            select(AssistantFileUpload)
-            .where(AssistantFileUpload.thread_id == thread_id)
-            .order_by(AssistantFileUpload.created_at.desc())
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def delete_file(
-        self, session: AsyncSession, file_id: int
-    ) -> AssistantFileUpload | None:
-        """Delete a file upload by ID and return the deleted record."""
-        stmt = select(AssistantFileUpload).where(AssistantFileUpload.id == file_id)
-        result = await session.execute(stmt)
-        file_upload = result.scalars().first()
-        if file_upload:
-            await session.delete(file_upload)
-            await session.flush()
-            return file_upload
-        return None
-
-    async def delete_by_vector_store(
-        self, session: AsyncSession, vector_store_id: str
-    ) -> list[AssistantFileUpload]:
-        """Delete all files for a vector store and return the deleted records."""
-        stmt = select(AssistantFileUpload).where(
-            AssistantFileUpload.vector_store_id == vector_store_id
-        )
-        result = await session.execute(stmt)
-        files = list(result.scalars().all())
-        for file_upload in files:
-            await session.delete(file_upload)
-        await session.flush()
-        return files
 
 
 class UserPromptRepository(BaseRepository[UserPrompt, AsyncSession]):
@@ -576,69 +357,6 @@ class UserPromptRepository(BaseRepository[UserPrompt, AsyncSession]):
         await session.flush()
         return True
 
-    async def find_all_accessible_prompts_filtered(
-        self, session: AsyncSession, user_id: int, filter_text: str = ""
-    ) -> list[dict[str, Any]]:
-        """Find all prompts accessible to the user, filtered by handle.
-
-        Returns user's own prompts and shared prompts from others.
-        Filters by handle.startswith(filter_text) if provided.
-
-        Returns list of dicts with handle, description, prompt_text, mcp_server_ids,
-        is_own.
-        """
-        # Query own prompts
-        own_stmt = select(UserPrompt).where(
-            UserPrompt.user_id == user_id,
-            UserPrompt.is_latest == True,  # noqa: E712
-        )
-        if filter_text:
-            own_stmt = own_stmt.where(UserPrompt.handle.startswith(filter_text))
-        own_stmt = own_stmt.order_by(UserPrompt.handle)
-
-        own_result = await session.execute(own_stmt)
-        own_prompts = own_result.scalars().all()
-
-        # Query shared prompts from others
-        shared_stmt = select(UserPrompt).where(
-            UserPrompt.is_shared == True,  # noqa: E712
-            UserPrompt.user_id != user_id,
-            UserPrompt.is_latest == True,  # noqa: E712
-        )
-        if filter_text:
-            shared_stmt = shared_stmt.where(UserPrompt.handle.startswith(filter_text))
-        shared_stmt = shared_stmt.order_by(UserPrompt.handle)
-
-        shared_result = await session.execute(shared_stmt)
-        shared_prompts = shared_result.scalars().all()
-
-        # Combine and return as dicts
-        result: list[dict[str, Any]] = [
-            {
-                "handle": p.handle,
-                "description": p.description,
-                "prompt_text": p.prompt_text,
-                "mcp_server_ids": list(p.mcp_server_ids),
-                "skill_ids": list(p.skill_ids),
-                "is_own": True,
-            }
-            for p in own_prompts
-        ]
-
-        result.extend(
-            {
-                "handle": p.handle,
-                "description": p.description,
-                "prompt_text": p.prompt_text,
-                "mcp_server_ids": list(p.mcp_server_ids),
-                "skill_ids": list(p.skill_ids),
-                "is_own": False,
-            }
-            for p in shared_prompts
-        )
-
-        return result
-
 
 class SkillRepository(BaseRepository[Skill, AsyncSession]):
     """Repository for OpenAI skill database operations."""
@@ -646,20 +364,6 @@ class SkillRepository(BaseRepository[Skill, AsyncSession]):
     @property
     def model_class(self) -> type[Skill]:
         return Skill
-
-    async def update_required_role(
-        self, session: AsyncSession, skill_id: int, required_role: str | None
-    ) -> bool:
-        """Update the required role for a skill."""
-        skill = await session.get(Skill, skill_id)
-        if not skill:
-            return False
-
-        skill.required_role = required_role
-        session.add(skill)
-        await session.flush()
-        await session.refresh(skill)
-        return True
 
     async def find_all_ordered_by_name(self, session: AsyncSession) -> list[Skill]:
         """Retrieve all skills ordered by name."""
@@ -697,21 +401,6 @@ class SkillRepository(BaseRepository[Skill, AsyncSession]):
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
-    async def find_all_active_by_api_key_hash(
-        self, session: AsyncSession, api_key_hash: str
-    ) -> list[Skill]:
-        """Retrieve all active skills for a given API key hash."""
-        stmt = (
-            select(Skill)
-            .where(
-                Skill.api_key_hash == api_key_hash,
-                Skill.active == True,  # noqa: E712
-            )
-            .order_by(Skill.name)
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
     async def find_all_by_provider(
         self, session: AsyncSession, provider: str
     ) -> list[Skill]:
@@ -739,26 +428,6 @@ class SkillRepository(BaseRepository[Skill, AsyncSession]):
         result = await session.execute(stmt)
         return list(result.scalars().all())
 
-    async def find_active_with_bundle(
-        self, session: AsyncSession, keys: list[str], provider: str
-    ) -> list[Skill]:
-        """Retrieve active skills of a provider by key, including the bundle."""
-        if not keys:
-            return []
-        stmt = (
-            select(Skill)
-            .options(undefer(Skill.bundle))
-            .where(
-                Skill.openai_id.in_(keys),
-                Skill.provider == provider,
-                Skill.active == True,  # noqa: E712
-                Skill.bundle.is_not(None),
-            )
-            .order_by(Skill.name)
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
 
 class UserSkillRepository(BaseRepository[UserSkillSelection, AsyncSession]):
     """Repository for user skill selection operations."""
@@ -766,46 +435,6 @@ class UserSkillRepository(BaseRepository[UserSkillSelection, AsyncSession]):
     @property
     def model_class(self) -> type[UserSkillSelection]:
         return UserSkillSelection
-
-    async def find_by_user_id(
-        self, session: AsyncSession, user_id: int
-    ) -> list[UserSkillSelection]:
-        """Retrieve all skill selections for a user."""
-        stmt = select(UserSkillSelection).where(UserSkillSelection.user_id == user_id)
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def upsert(
-        self,
-        session: AsyncSession,
-        user_id: int,
-        skill_openai_id: str,
-        enabled: bool,
-    ) -> UserSkillSelection:
-        """Insert or update a user skill selection."""
-        stmt = select(UserSkillSelection).where(
-            UserSkillSelection.user_id == user_id,
-            UserSkillSelection.skill_openai_id == skill_openai_id,
-        )
-        result = await session.execute(stmt)
-        existing = result.scalars().first()
-
-        if existing:
-            existing.enabled = enabled
-            session.add(existing)
-            await session.flush()
-            await session.refresh(existing)
-            return existing
-
-        selection = UserSkillSelection(
-            user_id=user_id,
-            skill_openai_id=skill_openai_id,
-            enabled=enabled,
-        )
-        session.add(selection)
-        await session.flush()
-        await session.refresh(selection)
-        return selection
 
     async def delete_by_skill_openai_id(
         self, session: AsyncSession, skill_openai_id: str
@@ -857,21 +486,6 @@ class AIModelRepository(BaseRepository[AssistantAIModel, AsyncSession]):
         result = await session.execute(stmt)
         return result.scalars().first()
 
-    async def find_by_processor_type(
-        self, session: AsyncSession, processor_type: str
-    ) -> list[AssistantAIModel]:
-        """Find all active models for a given processor type."""
-        stmt = (
-            select(AssistantAIModel)
-            .where(
-                AssistantAIModel.processor_type == processor_type,
-                AssistantAIModel.active == True,  # noqa: E712
-            )
-            .order_by(AssistantAIModel.text)
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
     async def find_all_skill_capable(
         self, session: AsyncSession
     ) -> list[AssistantAIModel]:
@@ -881,21 +495,6 @@ class AIModelRepository(BaseRepository[AssistantAIModel, AsyncSession]):
             .where(
                 AssistantAIModel.supports_skills == True,  # noqa: E712
                 AssistantAIModel.processor_type.in_(("openai", "gemini")),
-            )
-            .order_by(AssistantAIModel.text)
-        )
-        result = await session.execute(stmt)
-        return list(result.scalars().all())
-
-    async def find_all_with_attachments(
-        self, session: AsyncSession
-    ) -> list[AssistantAIModel]:
-        """Retrieve all active models that support file attachments."""
-        stmt = (
-            select(AssistantAIModel)
-            .where(
-                AssistantAIModel.supports_attachments == True,  # noqa: E712
-                AssistantAIModel.active == True,  # noqa: E712
             )
             .order_by(AssistantAIModel.text)
         )
@@ -932,8 +531,6 @@ class AIModelRepository(BaseRepository[AssistantAIModel, AsyncSession]):
 # Export instances
 mcp_server_repo = MCPServerRepository()
 system_prompt_repo = SystemPromptRepository()
-thread_repo = ThreadRepository()
-file_upload_repo = FileUploadRepository()
 user_prompt_repo = UserPromptRepository()
 skill_repo = SkillRepository()
 user_skill_repo = UserSkillRepository()

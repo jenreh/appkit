@@ -6,7 +6,7 @@ from sqlalchemy import DateTime, Index, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
-from appkit_assistant.backend.schemas import AIModel, MCPAuthType, ThreadStatus
+from appkit_assistant.backend.schemas import MCPAuthType, ThreadStatus
 from appkit_commons.database.entities import ArrayType, Base, EncryptedString
 
 
@@ -262,23 +262,6 @@ class AssistantAIModel(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
-
-    def to_ai_model(self) -> AIModel:
-        """Convert DB record to runtime AIModel schema."""
-        return AIModel(
-            id=self.model_id,
-            text=self.text,
-            icon=self.icon,
-            model=self.model,
-            stream=self.stream,
-            temperature=self.temperature,
-            supports_tools=self.supports_tools,
-            supports_attachments=self.supports_attachments,
-            supports_search=self.supports_search,
-            supports_skills=self.supports_skills,
-            requires_role=self.requires_role,
-            active=self.active,
-        )
 
 
 class UserSkillSelection(Base):

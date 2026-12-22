@@ -8,14 +8,6 @@ from fastapi import FastAPI
 from starlette.types import ASGIApp
 
 import appkit_mantine as am
-from appkit_assistant.backend.ai_model_registry import ai_model_registry
-from appkit_assistant.backend.api.mcp_a2ui_api import (
-    router as mcp_a2ui_router,
-)
-from appkit_assistant.backend.api.mcp_apps_api import (
-    router as mcp_apps_router,
-)
-from appkit_assistant.backend.services.file_cleanup_service import FileCleanupService
 from appkit_assistant.pages import mcp_oauth_callback_page  # noqa: F401
 from appkit_auth.cleanup import SessionCleanupService
 from appkit_commons.middleware import (
@@ -31,6 +23,11 @@ from appkit_copilotkit.backend.runtime import (
     register_configured_agents,
 )
 from appkit_copilotkit.configuration import copilotkit_config
+from appkit_copilotkit_assistant.files.cleanup import ExpiredFilesCleanup
+from appkit_copilotkit_assistant.setup import (
+    assistant_files,
+    create_assistant_router,
+)
 from appkit_imagecreator.backend.generator_registry import generator_registry
 from appkit_imagecreator.backend.image_api import router as image_api_router
 from appkit_imagecreator.backend.services.image_cleanup_service import (
@@ -86,6 +83,7 @@ base_stylesheets = [
     "https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500;600;700;800&display=swap",
     "https://fonts.googleapis.com/css2?family=Audiowide&family=Honk:SHLN@5&family=Major+Mono+Display&display=swap",
     "css/appkit.css",
+    "css/copilotkit.css",
     "css/react-zoom.css",
 ]
 
@@ -126,12 +124,11 @@ am.set_app_theme(
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:  # noqa: ARG001
     """Handle application lifespan events (startup and shutdown)."""
     # Initialize registries
-    await ai_model_registry.initialize()
     await generator_registry.initialize()
 
     # Start job scheduler
     scheduler = PGQueuerScheduler()  # ty: ignore[not-callable]
-    scheduler.add_service(FileCleanupService())
+    scheduler.add_service(ExpiredFilesCleanup(assistant_files()))
     scheduler.add_service(SessionCleanupService(interval_minutes=30))
     scheduler.add_service(ImageCleanupService())
     await scheduler.start()
@@ -145,8 +142,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:  # noqa: ARG001
 # NOTE: Do NOT add CORSMiddleware here. See App._add_cors() in Reflex.
 api_app = FastAPI(title="AppKit API")
 api_app.include_router(image_api_router)
-api_app.include_router(mcp_apps_router)
-api_app.include_router(mcp_a2ui_router)
+api_app.include_router(create_assistant_router())
 
 copilotkit_settings = copilotkit_config()
 if copilotkit_settings.enabled:

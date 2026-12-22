@@ -9,7 +9,6 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from appkit_assistant.state.ai_model_admin_state import AIModelAdminState
-from appkit_assistant.state.file_manager_state import FileManagerState
 from appkit_assistant.state.mcp_server_state import MCPServerState
 from appkit_assistant.state.skill_admin_state import SkillAdminState
 from appkit_assistant.state.system_prompt_state import SystemPromptState
@@ -18,7 +17,6 @@ from appkit_user.authentication.decorators import GUARD_ATTRIBUTE
 
 ADMIN_STATES = [
     AIModelAdminState,
-    FileManagerState,
     MCPServerState,
     SkillAdminState,
     SystemPromptState,

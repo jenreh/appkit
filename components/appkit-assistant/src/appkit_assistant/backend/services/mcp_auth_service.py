@@ -29,8 +29,26 @@ from appkit_assistant.backend.schemas import (
     MCPAuthType,
 )
 from appkit_auth.database import OAuthStateEntity
+from appkit_auth.public_path import public_url
+from appkit_commons.configuration.configuration import ReflexConfig
+from appkit_commons.registry import service_registry
 
 logger = logging.getLogger(__name__)
+
+# Must match the route of the callback page.
+MCP_OAUTH_CALLBACK_PATH = "/assistant/mcp/callback"
+
+
+def mcp_oauth_redirect_uri() -> str:
+    """Public address of the page that MCP servers send users back to."""
+    config: ReflexConfig | None = service_registry().get(ReflexConfig)
+    base_url = "http://localhost:8080"
+    if config:
+        base_url = config.deploy_url or ""
+        if config.frontend_port and config.frontend_port not in (80, 443):
+            base_url = f"{base_url}:{config.frontend_port}"
+    return public_url(base_url, MCP_OAUTH_CALLBACK_PATH)
+
 
 # Discovery paths per RFC 8414
 WELL_KNOWN_PATHS = [
@@ -372,7 +390,6 @@ class MCPAuthService:
 
         if state is None:
             state = secrets.token_urlsafe(32)
-            logger.info("Generated new OAuth state: %s", state)
 
         if not server.oauth_client_id:
             msg = "Server has no client ID configured"
@@ -393,9 +410,8 @@ class MCPAuthService:
         # Store state in DB for CSRF protection, server mapping, and PKCE verifier
         if session:
             provider_key = f"mcp:{server.id}" if server.id else "mcp:unknown"
-            logger.info(
-                "Saving OAuth state to DB: state=%s, provider=%s, user_id=%s",
-                state,
+            logger.debug(
+                "Saving OAuth state: provider=%s, user_id=%s",
                 provider_key,
                 user_id,
             )
@@ -410,7 +426,6 @@ class MCPAuthService:
             session.add(oauth_state)
             try:
                 session.commit()
-                logger.info("OAuth state committed successfully: %s", state)
             except Exception as e:
                 logger.error("Failed to commit OAuth state: %s", e)
                 session.rollback()
@@ -424,11 +439,6 @@ class MCPAuthService:
             params["scope"] = server.oauth_scopes
 
         auth_url = f"{server.oauth_authorize_url}?{urlencode(params)}"
-        logger.debug(
-            "build_authorization_url: base=%s, result=%s",
-            server.oauth_authorize_url,
-            auth_url,
-        )
         return auth_url, state
 
     async def exchange_code_for_tokens(  # noqa: PLR0911
@@ -486,7 +496,7 @@ class MCPAuthService:
 
             if oauth_state:
                 if oauth_state.expires_at < datetime.now(UTC):
-                    logger.warning("OAuth state expired for state %s", state)
+                    logger.warning("OAuth state expired")
                     return TokenResult(
                         error="invalid_grant",
                         error_description="OAuth state expired or invalid",
@@ -499,7 +509,7 @@ class MCPAuthService:
                 session.delete(oauth_state)
                 session.commit()
             else:
-                logger.warning("No OAuth state found for state %s.", state)
+                logger.warning("No OAuth state found")
 
         # Add PKCE code_verifier if available (required by providers like Atlassian)
         if code_verifier:

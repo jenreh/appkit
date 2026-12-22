@@ -1,0 +1,175 @@
+# appkit-copilotkit-assistant
+
+The AI assistant of AppKit. It is a chat page with threads, tools, files and saved prompts for Reflex apps.
+
+It combines three parts:
+
+- [CopilotKit](https://www.copilotkit.ai/) draws the chat in the browser.
+- [pydantic-ai](https://ai.pydantic.dev/) runs the agent on the server, for every model provider.
+- [A2UI](https://a2ui.org/) lets a model or an MCP server show forms and dashboards in the chat.
+
+Administrators choose the models, MCP servers, skills and system prompt in the admin pages of [`appkit-assistant`](../appkit-assistant). A change there applies to the next message, without a restart.
+
+## Set it up
+
+1. Install the package:
+
+   ```bash
+   uv add appkit-copilotkit-assistant
+   ```
+
+2. Keep threads in the database, because the assistant lists them there:
+
+   ```yaml
+   app:
+     copilotkit:
+       conversation_store: database
+   ```
+
+3. Create the tables. Copy these migrations from the AppKit repository and adjust their `down_revision`:
+
+   - `2026_12_09_add_copilotkit_conversations.py`
+   - `2026_12_22_add_assistant_files.py`
+
+   The second one needs PostgreSQL with the [pgvector](https://github.com/pgvector/pgvector) extension. If the database user may not create extensions, let an administrator run `CREATE EXTENSION vector` first.
+
+4. Mount the routes and the cleanup job:
+
+   ```python
+   from appkit_assistant.pages import mcp_oauth_callback_page  # noqa: F401
+   from appkit_copilotkit_assistant.files.cleanup import ExpiredFilesCleanup
+   from appkit_copilotkit_assistant.setup import (
+       assistant_files,
+       create_assistant_router,
+   )
+
+   api_app.include_router(create_assistant_router())
+   scheduler.add_service(ExpiredFilesCleanup(assistant_files()))
+   ```
+
+5. Build the page:
+
+   ```python
+   from appkit_copilotkit_assistant.ui import (
+       assistant_chat,
+       load_assistant,
+       thread_list,
+   )
+
+
+   @authenticated(route="/assistant", title="Assistant", on_load=load_assistant())
+   def assistant_page() -> rx.Component:
+       return mn.group(
+           mn.box(thread_list(), w="248px"),
+           assistant_chat(welcome_message="Hallo!", flex="1"),
+           h="100vh",
+           wrap="nowrap",
+       )
+   ```
+
+   Add `*forget_assistant()` to the events of your logout button, so that nothing stays in the browser session. `files_admin_table()` lists the uploaded files of all users on an admin page.
+
+## Settings
+
+All settings are optional. These are the defaults:
+
+```yaml
+app:
+  copilotkit_assistant:
+    files:
+      max_file_size_mb: 50
+      max_files_per_thread: 10
+      retention_days: 30
+      cleanup_interval_minutes: 60
+      extraction_timeout_s: 60
+      max_text_chars: 2000000     # text kept of one file
+      native_max_mb: 20           # images and PDFs sent as they are, per request
+      native_pdf_max_pages: 30    # longer PDFs are searched instead
+      inline_max_chars: 20000     # file text put into a request in full
+```
+
+Without an embedding model, files are searched by words only. To search by meaning too, name any OpenAI-compatible embedding model:
+
+```yaml
+      embedding:
+        model: text-embedding-3-small
+        api_key: secret:openai-api-key
+        dimensions: 1024
+```
+
+After you change the embedding model, run `appkit-copilotkit-assistant reindex-files`.
+
+## How files work
+
+Files do not depend on the model provider. The server stores each file encrypted, extracts its text and builds a search index. Before each request it decides how the model gets to see a file:
+
+1. Images, and PDFs that the model can read, are sent as they are.
+2. Short text is put into the request.
+3. Longer text is announced by name. The model reads it with the tools `search_files` and `read_file`.
+
+This is why a file stays usable when the user switches the model. A model without tools gets as much text as fits, and the user is told when text was left out.
+
+The contents, names and text of files are encrypted. The columns for the search are not, because PostgreSQL must be able to read them. Someone with access to the database can learn which words a file contains.
+
+To keep file contents outside the database, implement the `BlobStore` protocol in `files/blob_store.py` and pass it as `create_assistant_router(blobs=...)`.
+
+## Count the usage
+
+```python
+from appkit_copilotkit_assistant.chat.usage import RunUsageReport
+
+
+async def count(report: RunUsageReport) -> None: ...
+
+
+create_assistant_router(usage_hook=count)
+```
+
+The hook is called after each run of a model that has tracking enabled in the admin page.
+
+## Commands
+
+Run them in the project folder, next to `.env` and `configuration/`.
+
+| Command | Purpose |
+| --- | --- |
+| `appkit-copilotkit-assistant migrate-threads` | Copies the threads of appkit-assistant 1.x |
+| `appkit-copilotkit-assistant delete-openai-files` | Deletes the files that 1.x uploaded to OpenAI |
+| `appkit-copilotkit-assistant reindex-files` | Embeds all files again |
+
+The first two accept `--dry-run`, which only counts.
+
+## Structure
+
+| Folder | Responsibility |
+| --- | --- |
+| `runtime/` | Runs an agent for the CopilotKit protocol: session, role, stop, reload |
+| `chat/` | Turns the user's selection into a checked run plan; providers, MCP, threads |
+| `files/` | Upload, text extraction, storage, search |
+| `state/`, `ui/`, `components/` | The page |
+
+`tests/test_architecture.py` enforces these rules:
+
+- Only `chat/providers/` imports the SDK of a provider.
+- `files/` does not know `chat/` or `runtime/`.
+- The backend does not import the page. It sends codes, and `texts.py` holds the German texts.
+
+To add a provider, write a module in `chat/providers/`, then add it to `PROVIDERS` there and to `PROVIDER_TYPES` in `chat/models.py`.
+
+## Limits
+
+- Running answers are tracked in memory. With several server processes, a user has to reach the same process each time (sticky sessions).
+- Scanned PDFs without text cannot be searched. A model that reads PDFs still sees them.
+- Skills work with OpenAI and Gemini models.
+
+## Tests
+
+```bash
+uv run pytest -c pyproject.toml components/appkit-copilotkit-assistant/tests
+```
+
+The tests of the search index need PostgreSQL with pgvector and are skipped without it. Name an empty database for them, because they drop and create the file tables:
+
+```bash
+export APPKIT_TEST_POSTGRES_URL='postgresql+psycopg://user:password@localhost/files_test'
+```

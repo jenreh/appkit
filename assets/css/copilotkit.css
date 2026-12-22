@@ -1,0 +1,151 @@
+/* Gives the plain CopilotKit chats below .copilotkit-demo the look of the
+   assistant (thread_chat.jsx). appkit-copilotkit itself stays unstyled. */
+.copilotkit-demo {
+    /* The primary color for text and icons, readable in both color schemes. */
+    --chat-accent: light-dark(var(--mantine-primary-color-5), var(--mantine-primary-color-2));
+}
+
+/* Doubled to win over CopilotKit's own ".dark [data-copilotkit]". */
+.copilotkit-demo [data-copilotkit][data-copilotkit] {
+    --background: var(--color-background, var(--mantine-color-body));
+    --primary: var(--mantine-primary-color-filled);
+    --primary-foreground: var(--mantine-primary-color-contrast);
+}
+
+/* Composer: the text on top, the buttons in a row below it. */
+.copilotkit-demo [data-testid="copilot-chat-input"] {
+    border: 1px solid var(--mantine-color-default-border);
+    border-radius: 1.25rem;
+    background: var(--mantine-color-default);
+    box-shadow: 0 4px 20px rgb(0 0 0 / 5%);
+    transition: border-color 150ms;
+}
+
+.copilotkit-demo [data-testid="copilot-chat-input"]:focus-within {
+    border-color: var(--chat-accent);
+}
+
+.copilotkit-demo [data-testid="copilot-chat-input"] > [data-layout] {
+    grid-template: auto auto / auto minmax(0, 1fr) auto;
+    gap: 0;
+    padding: 0;
+}
+
+.copilotkit-demo [data-testid="copilot-chat-input"] > [data-layout] > :nth-child(1) {
+    grid-area: 2 / 1;
+    padding: 0 0 0.625rem 0.625rem;
+}
+
+.copilotkit-demo [data-testid="copilot-chat-input"] > [data-layout] > :nth-child(2) {
+    grid-area: 1 / 1 / auto / -1;
+    min-height: 0;
+}
+
+.copilotkit-demo [data-testid="copilot-chat-input"] > [data-layout] > :nth-child(3) {
+    grid-area: 2 / 3;
+    padding: 0 0.625rem 0.625rem 0;
+}
+
+.copilotkit-demo [data-testid="copilot-chat-textarea"] {
+    display: block;
+    width: 100%;
+    padding: 1rem 1.25rem 0.5rem;
+    color: inherit;
+}
+
+.copilotkit-demo :is([data-testid="copilot-send-button"], [data-testid="copilot-add-menu-button"]) {
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    border-radius: var(--mantine-radius-md);
+}
+
+.copilotkit-demo :has(> [data-testid="copilot-send-button"]) {
+    margin: 0;
+}
+
+.copilotkit-demo [data-testid="copilot-send-button"] {
+    background: var(--mantine-primary-color-filled);
+    color: var(--mantine-primary-color-contrast);
+}
+
+.copilotkit-demo [data-testid="copilot-send-button"]:hover:not(:disabled) {
+    background: var(--mantine-primary-color-filled-hover);
+}
+
+.copilotkit-demo [data-testid="copilot-send-button"]:disabled {
+    opacity: 0.4;
+}
+
+.copilotkit-demo [data-testid="copilot-add-menu-button"] {
+    color: var(--chat-accent);
+}
+
+/* Nothing to add: the assistant shows no button then either. */
+.copilotkit-demo [data-testid="copilot-add-menu-button"]:disabled {
+    visibility: hidden;
+}
+
+/* Suggestions line up with the messages and look like Mantine's light buttons. */
+.copilotkit-demo [data-testid="copilot-suggestions"] {
+    gap: 0.75rem;
+    margin-inline: 0;
+}
+
+/* Before the first message they sit right above the composer. */
+.copilotkit-demo
+    [data-testid="copilot-chat"]:not(:has([data-message-id]))
+    :has(> [data-testid="copilot-scroll-content"]) {
+    position: absolute;
+    inset: auto 0 0;
+}
+
+.copilotkit-demo [data-testid="copilot-suggestion"] {
+    height: auto;
+    min-height: 36px;
+    padding: 6px 18px;
+    border: 0;
+    border-radius: var(--mantine-radius-md);
+    background: var(--mantine-primary-color-light);
+    color: var(--chat-accent);
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 600;
+}
+
+.copilotkit-demo [data-testid="copilot-suggestion"]:hover {
+    background: var(--mantine-primary-color-light-hover);
+}
+
+/* Message toolbars */
+.copilotkit-demo :is([data-testid="copilot-assistant-toolbar"], [data-testid="copilot-user-toolbar"]) {
+    margin: 0.25rem 0 0;
+}
+
+.copilotkit-demo [data-testid="copilot-assistant-toolbar"] {
+    margin-left: -6px;
+}
+
+.copilotkit-demo :is([data-testid="copilot-assistant-toolbar"], [data-testid="copilot-user-toolbar"]) > div {
+    gap: 2px;
+}
+
+.copilotkit-demo :is([data-testid="copilot-assistant-toolbar"], [data-testid="copilot-user-toolbar"]) button {
+    width: 28px;
+    height: 28px;
+    min-width: 0;
+    min-height: 0;
+    border-radius: var(--mantine-radius-sm);
+    background: transparent;
+    color: var(--mantine-color-dimmed);
+}
+
+.copilotkit-demo :is([data-testid="copilot-assistant-toolbar"], [data-testid="copilot-user-toolbar"]) button:hover {
+    background: var(--mantine-primary-color-light);
+    color: var(--chat-accent);
+}
+
+.copilotkit-demo :is([data-testid="copilot-assistant-toolbar"], [data-testid="copilot-user-toolbar"]) svg {
+    width: 16px;
+    height: 16px;
+    stroke-width: 1.75;
+}

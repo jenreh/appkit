@@ -10,6 +10,7 @@ dependencies = [
     "appkit-assistant",
     "appkit-commons[apscheduler,pgqueuer,azure,cli]>=2.0.0",
     "appkit-copilotkit",
+    "appkit-copilotkit-assistant",
     "appkit-imagecreator",
     "appkit-mantine>=1.24.0",
     "appkit-ui",
@@ -45,6 +46,7 @@ where = [
     "components/appkit-a2ui/src",
     "components/appkit-assistant/src",
     "components/appkit-copilotkit/src",
+    "components/appkit-copilotkit-assistant/src",
     "components/appkit-imagecreator/src",
     "components/appkit-ui/src",
 ]
@@ -55,6 +57,7 @@ packages = [
     "appkit_a2ui",
     "appkit_assistant",
     "appkit_copilotkit",
+    "appkit_copilotkit_assistant",
     "appkit_imagecreator",
     "appkit_ui",
 ]
@@ -70,6 +73,7 @@ exclude = ["**/__pycache__"]
 appkit-a2ui = { workspace = true }
 appkit-assistant = { workspace = true }
 appkit-copilotkit = { workspace = true }
+appkit-copilotkit-assistant = { workspace = true }
 appkit-imagecreator = { workspace = true }
 appkit-ui = { workspace = true }
 
@@ -194,6 +198,7 @@ norecursedirs = [".cache", "__pycache__", ".venv*", "node_modules"]
 testpaths = [
     "components/appkit-assistant/tests",
     "components/appkit-copilotkit/tests",
+    "components/appkit-copilotkit-assistant/tests",
     "components/appkit-imagecreator/tests",
     "tests/app",
 ]
@@ -326,6 +331,7 @@ source = [
     "components/appkit-imagecreator/src/appkit_imagecreator",
     "components/appkit-assistant/src/appkit_assistant",
     "components/appkit-copilotkit/src/appkit_copilotkit",
+    "components/appkit-copilotkit-assistant/src/appkit_copilotkit_assistant",
 ]
 
 [tool.coverage.report]

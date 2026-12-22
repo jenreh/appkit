@@ -320,11 +320,9 @@ class TestAddModel:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.ai_model_repo") as repo,
-            patch(f"{_PATCH}.ai_model_registry") as reg,
         ):
             repo.save = AsyncMock(return_value=saved)
             repo.find_all_ordered_by_text = AsyncMock(return_value=[])
-            reg.reload = AsyncMock()
             _ = [c async for c in state.add_model(form)]
         assert state.add_modal_open is False
         assert state.loading is False
@@ -345,11 +343,9 @@ class TestAddModel:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.ai_model_repo") as repo,
-            patch(f"{_PATCH}.ai_model_registry") as reg,
         ):
             repo.save = AsyncMock(return_value=saved)
             repo.find_all_ordered_by_text = AsyncMock(return_value=[])
-            reg.reload = AsyncMock()
             _ = [c async for c in state.add_model(form)]
         entity = repo.save.await_args.args[1]
         assert isinstance(entity, AssistantAIModel)
@@ -432,12 +428,10 @@ class TestModifyModel:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.ai_model_repo") as repo,
-            patch(f"{_PATCH}.ai_model_registry") as reg,
         ):
             repo.find_by_id = AsyncMock(return_value=existing)
             repo.save = AsyncMock(return_value=saved)
             repo.find_all_ordered_by_text = AsyncMock(return_value=[])
-            reg.reload = AsyncMock()
             _ = [c async for c in state.modify_model(form)]
         assert state.edit_modal_open is False
 
@@ -551,12 +545,10 @@ class TestDeleteModel:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.ai_model_repo") as repo,
-            patch(f"{_PATCH}.ai_model_registry") as reg,
         ):
             repo.find_by_id = AsyncMock(return_value=rec)
             repo.delete_by_id = AsyncMock(return_value=True)
             repo.find_all_ordered_by_text = AsyncMock(return_value=[])
-            reg.reload = AsyncMock()
             _ = [c async for c in state.delete_model(1)]
 
     @pytest.mark.asyncio
@@ -595,10 +587,8 @@ class TestToggleModelActive:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.ai_model_repo") as repo,
-            patch(f"{_PATCH}.ai_model_registry") as reg,
         ):
             repo.update_active = AsyncMock(return_value=rec)
-            reg.reload = AsyncMock()
             _ = [c async for c in state.toggle_model_active(1, False)]
         assert state.updating_active_model_id is None
 
@@ -663,10 +653,8 @@ class TestUpdateModelRole:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.ai_model_repo") as repo,
-            patch(f"{_PATCH}.ai_model_registry") as reg,
         ):
             repo.update_role = AsyncMock(return_value=rec)
-            reg.reload = AsyncMock()
             _ = [c async for c in state.update_model_role(1, "admin")]
         assert state.updating_role_model_id is None
 

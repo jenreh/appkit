@@ -53,25 +53,6 @@ class SystemPromptBuilder:
         # Format template with MCP prompts
         return system_prompt_template.format(mcp_prompts=mcp_section)
 
-    async def build_with_prefix(
-        self,
-        mcp_prompt: str = "",
-        prefix: str = "",
-    ) -> str:
-        """Build system prompt with optional prefix.
-
-        Args:
-            mcp_prompt: Optional MCP tool prompts
-            prefix: Optional prefix to prepend (e.g., for Gemini's leading newlines)
-
-        Returns:
-            Complete formatted system prompt with prefix
-        """
-        prompt = await self.build(mcp_prompt)
-        if prefix:
-            return f"{prefix}{prompt}"
-        return prompt
-
 
 # Singleton instance
 _system_prompt_builder: SystemPromptBuilder | None = None

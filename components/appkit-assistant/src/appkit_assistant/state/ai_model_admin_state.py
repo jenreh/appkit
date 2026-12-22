@@ -6,7 +6,6 @@ from typing import Any
 
 import reflex as rx
 
-from appkit_assistant.backend.ai_model_registry import ai_model_registry
 from appkit_assistant.backend.database.models import AssistantAIModel
 from appkit_assistant.backend.database.repositories import ai_model_repo
 from appkit_assistant.backend.schemas import AssistantAIModelConfigModel
@@ -163,7 +162,6 @@ class AIModelAdminState(rx.State):
                 saved_text = saved.text
             self.add_modal_open = False
             await self.load_models()
-            await ai_model_registry.reload()
             yield rx.toast.info(
                 f"KI-Modell {saved_text} wurde hinzugefügt.",
                 position="top-right",
@@ -257,7 +255,6 @@ class AIModelAdminState(rx.State):
             if updated_text:
                 self.edit_modal_open = False
                 await self.load_models()
-                await ai_model_registry.reload()
                 yield rx.toast.info(
                     f"KI-Modell {updated_text} wurde aktualisiert.",
                     position="top-right",
@@ -296,7 +293,6 @@ class AIModelAdminState(rx.State):
                 success = await ai_model_repo.delete_by_id(session, model_id)
             if success:
                 await self.load_models()
-                await ai_model_registry.reload()
                 yield rx.toast.info(
                     f"KI-Modell {rec_text} wurde gelöscht.",
                     position="top-right",
@@ -339,7 +335,6 @@ class AIModelAdminState(rx.State):
                     )
                     return
                 rec_text = rec.text
-            await ai_model_registry.reload()
             status = "aktiviert" if active else "deaktiviert"
             self.updating_active_model_id = None
             yield rx.toast.info(
@@ -380,7 +375,6 @@ class AIModelAdminState(rx.State):
                     )
                     return
                 rec_text = rec.text
-            await ai_model_registry.reload()
             self.updating_role_model_id = None
             yield rx.toast.info(
                 f"Rolle für {rec_text} aktualisiert.",

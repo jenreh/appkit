@@ -1,19 +1,11 @@
-"""Welcome to Reflex! This file outlines the steps to create a basic app."""
-
-import logging
+"""The assistant."""
 
 import reflex as rx
 
-from appkit_assistant.components import (
-    Suggestion,
-)
-from appkit_assistant.components.thread import Assistant
-from appkit_assistant.roles import (
-    ASSISTANT_USER_ROLE,
-)
-from appkit_assistant.state.thread_list_state import ThreadListState
-from appkit_assistant.state.thread_state import ThreadState
-from appkit_mantine import mermaid_zoom_script
+import appkit_mantine as mn
+from appkit_assistant.backend.schemas import Suggestion
+from appkit_assistant.roles import ASSISTANT_USER_ROLE
+from appkit_copilotkit_assistant.ui import assistant_chat, load_assistant, thread_list
 from appkit_ui.components.header import header
 from appkit_user.authentication.components.components import (
     default_fallback,
@@ -23,10 +15,7 @@ from appkit_user.authentication.components.components import (
 from app.components.navbar import app_navbar
 from app.components.templates import authenticated
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
-suggestions = [
+SUGGESTIONS = [
     Suggestion(prompt="Wie ist das Wetter in Gütersloh?", icon="cloud-sun"),
     Suggestion(prompt="Was ist die Hauptstadt von Frankreich?", icon="map-pin-house"),
     Suggestion(
@@ -34,6 +23,7 @@ suggestions = [
     ),
     Suggestion(prompt="Was ist der Sinn des Lebens?"),
 ]
+HEIGHT = "calc(100vh - 76px)"
 
 
 @authenticated(
@@ -41,56 +31,34 @@ suggestions = [
     title="Assistant",
     description="A demo page for the Assistant UI.",
     navbar=app_navbar(),
-    on_load=[
-        ThreadState.set_suggestions(suggestions),
-        ThreadState.initialize(),
-        ThreadListState.initialize(),
-    ],
+    on_load=load_assistant(),
 )
 def assistant_page() -> rx.Component:
-    assistant_styles = {
-        "height": "calc(100vh - 76px)",
-        "margin_bottom": "18px",
-    }
-
     return requires_role(
         header("Assistent"),
-        mermaid_zoom_script(),  # Enable image/diagram zooming
-        rx.flex(
-            rx.vstack(
-                Assistant.thread_list(
-                    width="100%",
-                    margin_top="6px",
-                    **assistant_styles,
-                ),
-                flex_shrink=0,
-                width="248px",
-                padding="0px 12px",
-                border_right=f"1px solid {rx.color('gray', 5)}",
-                background_color=rx.color("gray", 1),
+        mn.group(
+            mn.box(
+                thread_list(),
+                w="248px",
+                h="100%",
+                p="6px 12px",
+                style={
+                    "flexShrink": 0,
+                    "backgroundColor": rx.color("gray", 1),
+                    "borderRight": f"1px solid {rx.color('gray', 5)}",
+                },
             ),
-            rx.vstack(
-                rx.center(
-                    Assistant.thread(
-                        welcome_message=("👋 Hallo, wie kann ich Dir heute helfen?"),
-                        with_attachments=True,
-                        with_scroll_to_bottom=False,
-                        with_thread_list=True,
-                        with_tools=True,
-                        # styling
-                        padding="12px",
-                        border_radius="10px",
-                        direction="column",
-                        width="100%",
-                        **assistant_styles,
-                    ),
-                    width="100%",
-                ),
-                width="100%",
-                flex_shrink=1,
+            assistant_chat(
+                welcome_message="👋 Hallo, wie kann ich Dir heute helfen?",
+                suggestions=SUGGESTIONS,
+                flex="1",
+                miw=0,
             ),
-            display="column",
-            **assistant_styles,
+            h=HEIGHT,
+            w="100%",
+            gap=0,
+            align="stretch",
+            wrap="nowrap",
         ),
         role=ASSISTANT_USER_ROLE.name,
         fallback=default_fallback(),

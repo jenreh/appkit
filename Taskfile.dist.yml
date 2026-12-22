@@ -188,6 +188,7 @@ tasks:
       - uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
       - cd components/appkit-a2ui && uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
       - cd components/appkit-copilotkit && uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
+      - cd components/appkit-copilotkit-assistant && uvx bump-my-version bump {{.CLI_ARGS | default "patch"}}
       - uv sync
       - echo "🧩 Regenerating component stubs..."
       - "{{.RUNNER}} python scripts/make_pyi.py"
@@ -209,6 +210,8 @@ tasks:
       - uv build --package appkit-assistant
       - echo "📦 Building and publishing appkit-copilotkit..."
       - uv build --package appkit-copilotkit
+      - echo "📦 Building and publishing appkit-copilotkit-assistant..."
+      - uv build --package appkit-copilotkit-assistant
       - echo "📦 Building and publishing appkit-imagecreator..."
       - uv build --package appkit-imagecreator
       - uv publish

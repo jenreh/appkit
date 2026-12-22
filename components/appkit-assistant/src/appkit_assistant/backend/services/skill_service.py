@@ -16,9 +16,6 @@ from appkit_assistant.backend.services.gemini_skill_provider import (
     GEMINI_PROVIDER,
     GeminiSkillProvider,
 )
-from appkit_assistant.backend.services.openai_client_service import (
-    get_openai_client_service,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -33,26 +30,15 @@ class OpenAISkillProvider:
 
     provider = "openai"
 
-    def _get_client(
-        self,
-        api_key: str | None = None,
-        base_url: str | None = None,
-    ) -> AsyncOpenAI:
-        """Return an authenticated AsyncOpenAI client.
+    def _get_client(self, api_key: str | None, base_url: str | None) -> AsyncOpenAI:
+        """A client for the account that ``api_key`` belongs to.
 
-        When *api_key* is given it takes precedence over the global
-        OpenAIClientService.
+        Raises:
+            RuntimeError: If there is no key.
         """
-        if api_key:
-            kwargs: dict = {"api_key": api_key}
-            if base_url:
-                kwargs["base_url"] = base_url
-            return AsyncOpenAI(**kwargs)
-
-        client = get_openai_client_service().create_client()
-        if client is None:
+        if not api_key:
             raise RuntimeError("OpenAI client not available - API key missing.")
-        return client
+        return AsyncOpenAI(api_key=api_key, base_url=base_url or None)
 
     async def list_remote_skills(
         self,
@@ -60,10 +46,6 @@ class OpenAISkillProvider:
         base_url: str | None = None,
     ) -> list[dict]:
         """List all skills from the OpenAI API.
-
-        When *api_key* / *base_url* are provided they override the global
-        client configuration so that skills for a specific model can be
-        fetched.
 
         Returns a list of dicts with id, name, description,
         default_version, latest_version.
@@ -104,32 +86,6 @@ class OpenAISkillProvider:
             "default_version": skill.default_version,
             "latest_version": skill.latest_version,
         }
-
-    async def update_skill(
-        self, openai_id: str, file_bytes: bytes, filename: str
-    ) -> dict:
-        """Update an existing skill by creating a new version.
-
-        The OpenAI skills.update() only changes the default_version,
-        so to push new content we create a fresh skill and delete the
-        old one.
-
-        Returns a dict with the new skill metadata.
-        """
-        # Create new version with updated content
-        result = await self.create_skill(file_bytes, filename)
-        logger.info(
-            "Created new version of skill '%s' (%s -> %s)",
-            result["name"],
-            openai_id,
-            result["id"],
-        )
-        # Delete the old skill
-        try:
-            await self.delete_remote_skill(openai_id)
-        except Exception as e:
-            logger.warning("Could not delete old skill %s: %s", openai_id, e)
-        return result
 
     async def create_or_update_skill(
         self,
@@ -184,7 +140,9 @@ class OpenAISkillProvider:
 
             # Delete the old remote skill
             try:
-                await self.delete_remote_skill(old_id)
+                await self.delete_remote_skill(
+                    old_id, api_key=api_key, base_url=base_url
+                )
             except Exception as e:
                 logger.warning(
                     "Could not delete old skill %s: %s",

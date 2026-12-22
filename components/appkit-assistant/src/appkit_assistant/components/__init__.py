@@ -1,50 +1,13 @@
-from appkit_assistant.components.composer import composer
-from appkit_assistant.components.command_palette import command_palette
-from appkit_assistant.components.file_manager import file_manager
-from appkit_assistant.components.thread import Assistant
-from appkit_assistant.components.message import MessageComponent
-from appkit_assistant.backend.database.models import (
-    MCPServer,
-    ThreadStatus,
-)
-from appkit_assistant.backend.schemas import (
-    AIModel,
-    Chunk,
-    ChunkType,
-    CommandDefinition,
-    Message,
-    MessageType,
-    Suggestion,
-    ThreadModel,
-    UploadedFile,
-)
-from appkit_assistant.state.thread_list_state import ThreadListState
-from appkit_assistant.state.thread_state import ThreadState
 from appkit_assistant.components.ai_model_table import ai_models_table
 from appkit_assistant.components.mcp_server_table import mcp_servers_table
+from appkit_assistant.components.prompt_edit_modal import prompt_edit_modal
 from appkit_assistant.components.skill_table import skills_table
+from appkit_assistant.components.system_prompt_editor import system_prompt_editor
 
 __all__ = [
-    "AIModel",
-    "Assistant",
-    "Chunk",
-    "ChunkType",
-    "CommandDefinition",
-    "MCPServer",
-    "Message",
-    "MessageComponent",
-    "MessageType",
-    "Suggestion",
-    "ThreadList",
-    "ThreadListState",
-    "ThreadModel",
-    "ThreadState",
-    "ThreadStatus",
-    "UploadedFile",
     "ai_models_table",
-    "command_palette",
-    "composer",
-    "file_manager",
     "mcp_servers_table",
+    "prompt_edit_modal",
     "skills_table",
+    "system_prompt_editor",
 ]

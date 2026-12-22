@@ -52,28 +52,6 @@ class TestBuild:
             assert SystemPromptBuilder.MCP_SECTION_HEADER in result
 
 
-class TestBuildWithPrefix:
-    @pytest.mark.asyncio
-    async def test_no_prefix(self, builder: SystemPromptBuilder) -> None:
-        with patch(
-            "appkit_assistant.backend.services.system_prompt_builder.get_system_prompt",
-            new_callable=AsyncMock,
-            return_value="Prompt {mcp_prompts}",
-        ):
-            result = await builder.build_with_prefix()
-            assert result.startswith("Prompt")
-
-    @pytest.mark.asyncio
-    async def test_with_prefix(self, builder: SystemPromptBuilder) -> None:
-        with patch(
-            "appkit_assistant.backend.services.system_prompt_builder.get_system_prompt",
-            new_callable=AsyncMock,
-            return_value="Prompt {mcp_prompts}",
-        ):
-            result = await builder.build_with_prefix(prefix="\n\n")
-            assert result.startswith("\n\n")
-
-
 class TestGetSystemPromptBuilder:
     def test_returns_singleton(self) -> None:
         b1 = get_system_prompt_builder()

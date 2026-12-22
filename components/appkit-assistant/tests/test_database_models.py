@@ -530,24 +530,3 @@ class TestAssistantAIModel:
 
         assert model.on_azure is True
         assert model.base_url == "https://myazure.openai.azure.com"
-
-    @pytest.mark.asyncio
-    async def test_ai_model_to_ai_model_schema(
-        self, async_session: AsyncSession, ai_model_factory
-    ) -> None:
-        """AssistantAIModel converts to AIModel schema correctly."""
-        model = await ai_model_factory(
-            model_id="gpt-4",
-            text="GPT-4",
-            icon="openai",
-            supports_tools=True,
-            temperature=0.7,
-        )
-
-        ai_model = model.to_ai_model()
-
-        assert ai_model.id == "gpt-4"
-        assert ai_model.text == "GPT-4"
-        assert ai_model.icon == "openai"
-        assert ai_model.supports_tools is True
-        assert ai_model.temperature == 0.7

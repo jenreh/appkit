@@ -519,11 +519,9 @@ class TestSaveFromModal:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.user_prompt_repo") as repo,
-            patch(f"{_PATCH}.ThreadState") as ts,
         ):
             repo.validate_handle_unique = AsyncMock(return_value=True)
             repo.create_new_prompt = AsyncMock()
-            ts.reload_commands = MagicMock()
             [r async for r in state.save_from_modal()]
 
         assert state.modal_open is False
@@ -569,10 +567,8 @@ class TestSaveFromModal:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.user_prompt_repo") as repo,
-            patch(f"{_PATCH}.ThreadState") as ts,
         ):
             repo.create_next_version = AsyncMock()
-            ts.reload_commands = MagicMock()
             [r async for r in state.save_from_modal()]
 
         assert state.modal_open is False
@@ -595,12 +591,10 @@ class TestSaveFromModal:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.user_prompt_repo") as repo,
-            patch(f"{_PATCH}.ThreadState") as ts,
         ):
             repo.validate_handle_unique = AsyncMock(return_value=True)
             repo.update_handle = AsyncMock()
             repo.create_next_version = AsyncMock()
-            ts.reload_commands = MagicMock()
             [r async for r in state.save_from_modal()]
 
         assert state.modal_open is False
@@ -684,10 +678,8 @@ class TestDeleteFromModal:
                 return_value=_db_context(),
             ),
             patch(f"{_PATCH}.user_prompt_repo") as repo,
-            patch(f"{_PATCH}.ThreadState") as ts,
         ):
             repo.delete_all_versions = AsyncMock()
-            ts.reload_commands = MagicMock()
             [r async for r in state.delete_from_modal()]
 
         assert state.modal_open is False

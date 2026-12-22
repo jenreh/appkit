@@ -1,0 +1,81 @@
+[project]
+name = "appkit-copilotkit-assistant"
+version = "0.1.0"
+description = "Assistant built on appkit-copilotkit: models, tools, files and chat UI"
+readme = "README.md"
+authors = [{ name = "Jens Rehpöhler" }]
+requires-python = ">=3.13"
+license = { text = "MIT" }
+keywords = ["reflex", "copilotkit", "assistant", "pydantic-ai", "components"]
+classifiers = [
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development :: User Interfaces",
+]
+dependencies = [
+    "ag-ui-protocol>=1.0.0",
+    "appkit-assistant",
+    "appkit-auth>=2.0.0",
+    "appkit-commons>=2.0.0",
+    "appkit-copilotkit",
+    "appkit-mantine>=1.24.0",
+    "appkit-user>=2.0.0",
+    "cryptography>=51.0.1",
+    "fastapi>=0.167.0",
+    "openpyxl>=3.1.5",
+    "pydantic-ai-slim[ag-ui,anthropic,google,mcp,openai]>=2.80.0",
+    "pypdf>=7.4.2",
+    "python-docx>=1.2.0",
+    "python-multipart>=0.0.37",
+    "python-pptx>=1.0.2",
+    "python-dotenv>=1.2.0",
+    "reflex>=0.12.0",
+    "sqlalchemy>=2.0.0",
+]
+
+[project.scripts]
+appkit-copilotkit-assistant = "appkit_copilotkit_assistant.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/jenreh/appkit"
+Documentation = "https://github.com/jenreh/appkit/tree/main/docs"
+Repository = "https://github.com/jenreh/appkit"
+Issues = "https://github.com/jenreh/appkit/issues"
+
+[tool.uv.sources]
+appkit-assistant = { workspace = true }
+appkit-copilotkit = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = [".cache", "__pycache__"]
+
+[tool.coverage.run]
+branch = true
+source = ["src/appkit_copilotkit_assistant"]
+omit = ["*/tests/*", "*/components/*.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/appkit_copilotkit_assistant"]
+
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = false
+tag = false
+allow_dirty = true
+
+[[tool.bumpversion.files]]
+filename = "pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

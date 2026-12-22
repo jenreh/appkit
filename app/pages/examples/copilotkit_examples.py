@@ -376,6 +376,7 @@ def copilotkit_examples() -> rx.Component:
             ),
             gap="md",
         ),
+        class_name="copilotkit-demo",
         size="xl",
         w="100%",
         py="md",

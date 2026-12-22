@@ -6,6 +6,7 @@ Handles OAuth redirects from MCP server identity providers.
 import contextlib
 import json
 import logging
+import time
 from collections.abc import AsyncGenerator
 
 import reflex as rx
@@ -13,40 +14,36 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from appkit_assistant.backend.database.models import MCPServer
-from appkit_assistant.backend.processors.processor_base import mcp_oauth_redirect_uri
-from appkit_assistant.backend.services.mcp_auth_service import MCPAuthService
-from appkit_assistant.state.thread.oauth import MCP_OAUTH_RESULT_STORAGE_KEY
+from appkit_assistant.backend.services.mcp_auth_service import (
+    MCPAuthService,
+    mcp_oauth_redirect_uri,
+)
 from appkit_auth.database import OAuthStateEntity
 from appkit_commons.database.session import get_session_manager
-from appkit_user.authentication.states import UserSession
+from appkit_user.authentication.states import UserSession, app_storage_key
 
 logger = logging.getLogger(__name__)
 
+# The callback window writes its result here, the chat page listens to it.
+MCP_OAUTH_RESULT_STORAGE_KEY = app_storage_key("mcp-oauth-result")
 
-def _oauth_success_script(server_id: str, server_name: str, user_id: int) -> str:
-    """Notify the originating window and close the OAuth popup."""
-    return f"""
-                console.log('[OAuth] Setting localStorage for cross-window sync');
-                var data = JSON.stringify({{
-                    type: 'mcp-oauth-success',
-                    serverId: '{server_id}',
-                    serverName: '{server_name}',
-                    userId: '{user_id}',
-                    timestamp: Date.now()
-                }});
-                localStorage.setItem({json.dumps(MCP_OAUTH_RESULT_STORAGE_KEY)}, data);
-                console.log('[OAuth] localStorage set:', data);
-                // Also try postMessage for same-origin popups
-                if (window.opener) {{
-                    window.opener.postMessage({{
-                        type: 'mcp-oauth-success',
-                        serverId: '{server_id}',
-                        serverName: '{server_name}',
-                        userId: '{user_id}'
-                    }}, '*');
-                }}
-                setTimeout(function() {{ window.close(); }}, 500);
-            """
+
+def _oauth_success_script(server_id: int, server_name: str, user_id: int) -> str:
+    """Tell the chat page and close the window of the sign-in."""
+    result = {
+        "type": "mcp-oauth-success",
+        "serverId": str(server_id),
+        "serverName": server_name,
+        "userId": str(user_id),
+        # A second sign-in has to change the value, or the page sees no event.
+        "timestamp": time.time_ns(),
+    }
+    key = json.dumps(MCP_OAUTH_RESULT_STORAGE_KEY)
+    value = json.dumps(json.dumps(result))
+    return (
+        f"localStorage.setItem({key}, {value});"
+        "setTimeout(function() { window.close(); }, 500);"
+    )
 
 
 class MCPOAuthState(rx.State):
@@ -73,10 +70,9 @@ class MCPOAuthState(rx.State):
         server_id_str = params.get("server_id", "")
 
         logger.info(
-            "MCP OAuth callback - params: %s, code: '%s', state: '%s', server_id: '%s'",
-            params,
-            code[:20] if code else "None",
-            state,
+            "MCP OAuth callback - has code: %s, has state: %s, server_id: '%s'",
+            bool(code),
+            bool(state),
             server_id_str,
         )
 
@@ -191,17 +187,7 @@ class MCPOAuthState(rx.State):
 
             # Notify parent window via localStorage (works across windows)
             # Include user_id for security - prevents cross-user leakage
-            server_id_str = str(server.id)
-            logger.debug(
-                "OAuth success - notifying via localStorage: "
-                "server_id=%s, name=%s, user_id=%s",
-                server_id_str,
-                server.name,
-                user_id,
-            )
-            yield rx.call_script(
-                _oauth_success_script(server_id_str, server.name, user_id)
-            )
+            yield rx.call_script(_oauth_success_script(server.id, server.name, user_id))
 
         except Exception as e:
             logger.exception("Token exchange failed")

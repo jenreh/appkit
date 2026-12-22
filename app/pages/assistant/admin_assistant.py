@@ -6,7 +6,7 @@ from typing import Any
 import reflex as rx
 
 import appkit_mantine as mn
-from appkit_assistant.components import file_manager, mcp_servers_table
+from appkit_assistant.components import mcp_servers_table
 from appkit_assistant.components.ai_model_table import ai_models_table
 from appkit_assistant.components.skill_table import skills_table
 from appkit_assistant.components.system_prompt_editor import system_prompt_editor
@@ -18,10 +18,11 @@ from appkit_assistant.roles import (
     ASSISTANT_USER_ROLE,
 )
 from appkit_assistant.state.ai_model_admin_state import AIModelAdminState
-from appkit_assistant.state.file_manager_state import FileManagerState
 from appkit_assistant.state.mcp_server_state import MCPServerState
 from appkit_assistant.state.skill_admin_state import SkillAdminState
 from appkit_assistant.state.system_prompt_state import SystemPromptState
+from appkit_copilotkit_assistant.state import FilesAdminState
+from appkit_copilotkit_assistant.ui import files_admin_table
 from appkit_ui.components.header import header
 from appkit_user.authentication.access import admin_state
 from appkit_user.authentication.components.components import (
@@ -82,7 +83,6 @@ class AdminAssistantState(rx.State):
     skills_loaded: bool = False
     models_loaded: bool = False
     system_prompt_loaded: bool = False
-    file_manager_loaded: bool = False
 
     @requires_admin_event
     async def on_tab_change(self, value: str) -> AsyncGenerator[Any, Any]:
@@ -116,11 +116,8 @@ class AdminAssistantState(rx.State):
             self.system_prompt_loaded = True
 
         # File Manager
-        elif value == "file_manager" and not self.file_manager_loaded:
-            file_manager_state = await self.get_state(FileManagerState)
-            async for event in file_manager_state.load_vector_stores():
-                yield event
-            self.file_manager_loaded = True
+        elif value == "file_manager":
+            yield FilesAdminState.load
 
 
 @authenticated(
@@ -174,7 +171,7 @@ def admin_assistant_page() -> rx.Component:
                     value="system_prompt",
                 ),
                 mn.tabs.panel(
-                    file_manager(),
+                    files_admin_table(),
                     value="file_manager",
                 ),
                 default_value="mcp",

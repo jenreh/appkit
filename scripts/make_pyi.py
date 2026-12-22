@@ -37,12 +37,13 @@ COMPONENT_PACKAGES: dict[str, str] = {
     "assistant": "appkit_assistant",
     "imagecreator": "appkit_imagecreator",
     "copilotkit": "appkit_copilotkit",
+    "copilotkit-assistant": "appkit_copilotkit_assistant",
     "a2ui": "appkit_a2ui",
 }
 
 
 # Some modules read configuration from the service registry at import time
-# (appkit_user's auth states, appkit_assistant's processors), which only the
+# (such as appkit_user's auth states), which only the
 # app's configure() fills. Register placeholders so the generator can import them.
 _GENERATOR_BOOTSTRAP = """
 import logging

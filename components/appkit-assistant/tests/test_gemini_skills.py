@@ -29,7 +29,6 @@ from appkit_assistant.backend.services.skill_service import (
     SkillService,
     get_skill_service,
 )
-from appkit_assistant.state.thread.skills import SkillsMixin
 
 GOOD_MD = "---\nname: pdf-tools\ndescription: Does PDFs\n---\n# Body\n"
 
@@ -266,61 +265,3 @@ class TestSkillModelFields:
 @asynccontextmanager
 async def _db() -> Any:
     yield MagicMock()
-
-
-# ============================================================================
-# Thread skills mixin (Gemini)
-# ============================================================================
-
-
-class _Thread(SkillsMixin):
-    selected_model = "g"
-    available_skills_for_selection: list[SkillModel] = []
-    selected_skills: list[SkillModel] = []
-    temp_selected_skill_ids: list[str] = []
-    skill_selection_state: dict[str, bool] = {}
-
-    async def get_state(self, cls: Any) -> Any:
-        session = MagicMock()
-
-        async def user() -> Any:
-            return MagicMock(roles=["user"])
-
-        session.authenticated_user = user()
-        return session
-
-
-class TestThreadSkillsGemini:
-    @pytest.mark.asyncio
-    async def test_gemini_model_filters_and_remaps_selection(self) -> None:
-        from appkit_assistant.state.thread import skills as skills_mod
-
-        thread = _Thread()
-        gemini = _row("gemini:1", "a")
-        admin_only = _row("gemini:2", "b", required_role="admin")
-        openai = _row("skill_1", "a")
-        openai.provider = "openai"
-        thread.selected_skills = [SkillModel.model_validate(openai)]
-        repo = MagicMock(
-            find_all_active_ordered_by_name=AsyncMock(
-                return_value=[openai, gemini, admin_only]
-            )
-        )
-        models = MagicMock(
-            find_by_model_id=AsyncMock(
-                return_value=MagicMock(
-                    model_id="g", processor_type="gemini", api_key="k"
-                )
-            )
-        )
-        with (
-            patch.object(skills_mod, "skill_repo", repo),
-            patch.object(skills_mod, "ai_model_repo", models),
-            patch.object(skills_mod, "get_asyncdb_session", _db),
-        ):
-            await thread.load_available_skills_for_user()
-
-        assert [s.openai_id for s in thread.available_skills_for_selection] == [
-            "gemini:1"
-        ]
-        assert thread.temp_selected_skill_ids == ["gemini:1"]

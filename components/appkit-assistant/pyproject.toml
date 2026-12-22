@@ -1,18 +1,15 @@
 [project]
 dependencies = [
-    "anthropic>=2.20.0",
-    "appkit-a2ui",
     "appkit-auth>=2.0.0",
     "appkit-commons>=2.0.0",
     "appkit-mantine>=1.24.0",
     "appkit-ui",
     "appkit-user>=2.0.0",
-    "google-genai>=3.9.0",
     "httpx2>=2.18.1",
-    "mcp>=2.3.0",
     "openai>=3.42.1",
     "reflex>=0.12.0",
-    "python-multipart>=0.0.33",
+    "pyyaml>=6.0.3",
+    "sqlalchemy>=2.0.0",
 ]
 name = "appkit-assistant"
 version = "1.25.0"
