@@ -174,6 +174,11 @@ The first two accept `--dry-run`, which only counts.
 
 A provider with an OpenAI-compatible chat endpoint needs only an entry in `COMPATIBLE` in `chat/providers/compatible.py`, and one in `PROVIDER_TYPES`. For any other provider, write a module in `chat/providers/`, then add it to `PROVIDERS` there and to `PROVIDER_TYPES` in `chat/models.py`.
 
+## Keep the page fast
+
+- A Reflex event that is not a background task keeps all later clicks waiting. Read and write the database in `@rx.event(background=True)` handlers, outside of `async with self`.
+- `bridge.OPENING` holds the clicked thread in the browser, so the chat changes before the server answers. An event that opens a thread has to return `thread_opened(thread_id)`.
+
 ## Limits
 
 - Running answers are tracked in memory. With several server processes, a user has to reach the same process each time (sticky sessions).

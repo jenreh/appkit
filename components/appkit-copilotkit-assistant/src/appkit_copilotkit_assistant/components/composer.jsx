@@ -41,6 +41,7 @@ export function ChatInput(props) {
     banner,
     commands,
     commandLabels,
+    commandsLoading,
     labels,
     onCommand,
     onCommandEdit,
@@ -71,6 +72,7 @@ export function ChatInput(props) {
     text,
     commands,
     labels: commandLabels,
+    loading: commandsLoading,
     onPick: (command) => {
       onChangeRef.current?.(withoutCommandToken(text));
       onCommand.current?.(command.id);

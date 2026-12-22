@@ -62,6 +62,8 @@ _NOTICES: Final[Mapping[str, str]] = MappingProxyType(
         "files_without_text": "Mindestens eine Datei enthält keinen lesbaren Text.",
     }
 )
+DELETING_MESSAGE: Final = "Nachricht wird gelöscht …"
+SIGN_IN_STARTS: Final = "Anmeldung wird vorbereitet …"
 SIGN_IN_FAILED: Final = "Die Anmeldung konnte nicht gestartet werden."
 
 _RUN_ERRORS: Final[Mapping[str, str]] = MappingProxyType(

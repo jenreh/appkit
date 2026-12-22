@@ -2,17 +2,21 @@
 
 import json
 import logging
-from typing import Any
+from collections.abc import AsyncIterator
+from typing import Any, Final
 
 import reflex as rx
+from reflex.event import EventSpec
 
 from appkit_assistant.state.mcp_oauth_state import MCP_OAUTH_RESULT_STORAGE_KEY
 from appkit_copilotkit_assistant.bridge import retry_last_turn
 from appkit_copilotkit_assistant.chat.mcp import selected_servers, sign_in_url
-from appkit_copilotkit_assistant.texts import SIGN_IN_FAILED
+from appkit_copilotkit_assistant.texts import SIGN_IN_FAILED, SIGN_IN_STARTS
 from appkit_user.authentication.states import UserSession
 
 logger = logging.getLogger(__name__)
+
+_STARTING_TOAST: Final = "appkit-sign-in-starts"
 
 
 class McpSignInState(rx.State):
@@ -24,26 +28,30 @@ class McpSignInState(rx.State):
     finished: str = rx.LocalStorage(name=MCP_OAUTH_RESULT_STORAGE_KEY, sync=True)
     _server_id: int = 0
 
-    @rx.event
-    async def ask(self, server_id: str) -> Any:
+    @rx.event(background=True)
+    async def ask(self, server_id: str) -> AsyncIterator[EventSpec]:
         """Offer the sign-in to the server that refused the user."""
-        session = await self.get_state(UserSession)
-        user = await session.authenticated_user
+        async with self:
+            session = await self.get_state(UserSession)
+            user = await session.authenticated_user
         if user is None or not server_id.isdecimal():
-            return None
-        servers = await selected_servers(user, [int(server_id)])
-        if not servers:
-            return None
+            return
+        # The server has to describe itself first, which can take seconds.
+        yield rx.toast.loading(SIGN_IN_STARTS, id=_STARTING_TOAST, position="top-right")
         try:
-            url = await sign_in_url(servers[0], user.user_id)
+            servers = await selected_servers(user, [int(server_id)])
+            if servers:
+                url = await sign_in_url(servers[0], user.user_id)
+                async with self:
+                    self.finished = ""
+                    self._server_id = servers[0].id
+                    self.server_name = servers[0].name
+                    self.url = url
         except Exception:
             logger.exception("No sign-in address for MCP server %s", server_id)
-            return rx.toast.error(SIGN_IN_FAILED, position="top-right")
-        self.finished = ""
-        self._server_id = servers[0].id
-        self.server_name = servers[0].name
-        self.url = url
-        return None
+            yield rx.toast.error(SIGN_IN_FAILED, position="top-right")
+        finally:
+            yield rx.toast.dismiss(_STARTING_TOAST)
 
     @rx.event
     def start(self) -> Any:

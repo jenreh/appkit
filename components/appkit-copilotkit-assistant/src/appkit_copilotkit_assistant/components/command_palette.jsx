@@ -1,5 +1,5 @@
 import { createElement, useEffect, useMemo, useState } from "react";
-import { ActionIcon, Box, Divider, Group, Paper, ScrollArea, Text, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Box, Divider, Group, Loader, Paper, ScrollArea, Text, UnstyledButton } from "@mantine/core";
 import { Pencil, Plus } from "lucide-react";
 
 // A "/" at the start or after a space opens the palette, so one message can
@@ -45,7 +45,7 @@ function Row({ command, active, onPick, onEdit, editLabel }) {
 }
 
 /** The commands for the "/..." at the end of `text`, and the keys that drive them. */
-export function useCommandPalette({ text, commands, labels, onPick, onEdit, onCreate, onOpen }) {
+export function useCommandPalette({ text, commands, labels, loading, onPick, onEdit, onCreate, onOpen }) {
   const [index, setIndex] = useState(0);
   const [dismissed, setDismissed] = useState(null);
   const query = commands ? commandQuery(text) : null;
@@ -113,6 +113,7 @@ export function useCommandPalette({ text, commands, labels, onPick, onEdit, onCr
           { gap: 6 },
           createElement(Plus, { size: 14 }),
           createElement(Text, { size: "xs", fw: 600, c: "dimmed" }, labels?.create ?? "New command..."),
+          loading && createElement(Loader, { size: 12 }),
         ),
       ),
       createElement(
@@ -120,7 +121,7 @@ export function useCommandPalette({ text, commands, labels, onPick, onEdit, onCr
         { mah: 276, type: "auto", scrollbars: "y" },
         rows.length
           ? rows
-          : createElement(Text, { size: "sm", c: "dimmed", p: "sm" }, labels?.empty ?? "No commands found"),
+          : !loading && createElement(Text, { size: "sm", c: "dimmed", p: "sm" }, labels?.empty ?? "No commands found"),
       ),
     );
   return { menu, onKeyDownCapture };

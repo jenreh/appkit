@@ -15,6 +15,7 @@ from appkit_auth.users import User
 from appkit_commons.registry import service_registry
 from appkit_copilotkit_assistant.chat.mcp import available_servers
 from appkit_copilotkit_assistant.chat.models import (
+    ChatModel,
     available_models,
     default_model,
 )
@@ -74,7 +75,10 @@ class ChatSelectionState(rx.State):
     web_search: bool = False
     may_upload: bool = False
     tools_tab: str = "tools"
+    loading: bool = True
     _skills_by_model: dict[str, list[ToolOption]] = {}
+    _waiting: RunSelection | None = None
+    """The choices of a thread that was opened before the models were known."""
 
     @rx.var
     def model(self) -> ModelOption:
@@ -85,6 +89,11 @@ class ChatSelectionState(rx.State):
     @rx.var
     def model_options(self) -> list[dict[str, str]]:
         return [{"value": m.model_id, "label": m.label} for m in self.models]
+
+    @rx.var
+    def can_send(self) -> bool:
+        """A message without a model would be refused, so it waits for one."""
+        return self.model_id != "" or not self.loading
 
     @rx.var
     def can_attach(self) -> bool:
@@ -102,18 +111,36 @@ class ChatSelectionState(rx.State):
             }
         }
 
-    @rx.event
+    @rx.event(background=True)
     async def load(self) -> None:
         """Read what the user may select; keep choices that still exist."""
-        session = await self.get_state(UserSession)
-        user = await session.authenticated_user
-        if user is None:
-            self.reset()
-            return
-        # At once, because each of them waits for the database several times.
-        models, servers, skills = await gather(
-            available_models(user), available_servers(user), active_skills()
-        )
+        async with self:
+            user = await self._user()
+            if user is None:
+                self.reset()
+                return
+            self.loading = True
+        try:
+            # At once, because each of them waits for the database several times.
+            found = await gather(
+                available_models(user), available_servers(user), active_skills()
+            )
+        except Exception:
+            async with self:
+                self.loading = False
+            raise
+        async with self:
+            current = await self._user()
+            if current is not None and current.user_id == user.user_id:
+                await self._offer(user, *found)
+
+    async def _offer(
+        self,
+        user: User,
+        models: list[ChatModel],
+        servers: list[MCPServer],
+        skills: list[Skill],
+    ) -> None:
         self.models = [
             ModelOption.model_validate(m, from_attributes=True) for m in models
         ]
@@ -126,6 +153,9 @@ class ChatSelectionState(rx.State):
             chosen = default_model(models, _configured_default())
             self.model_id = chosen.model_id if chosen else ""
         self._fit_to_model(user)
+        self.loading = False
+        if self._waiting is not None:
+            await self.restore(self._waiting)
 
     @rx.event
     def forget(self) -> None:
@@ -134,10 +164,10 @@ class ChatSelectionState(rx.State):
 
     @rx.event
     async def select_model(self, model_id: str) -> None:
-        session = await self.get_state(UserSession)
-        user = await session.authenticated_user
+        user = await self._user()
         if user is None:
             return
+        self._waiting = None
         self.model_id = model_id
         self._fit_to_model(user)
 
@@ -179,6 +209,10 @@ class ChatSelectionState(rx.State):
 
     async def restore(self, selection: RunSelection | None) -> None:
         """Continue a thread with what its last run used."""
+        if self.loading and not self.models:
+            self._waiting = selection
+            return
+        self._waiting = None
         self.server_ids = list(selection.mcp_server_ids) if selection else []
         self.skill_ids = []
         self.web_search = selection is not None and selection.web_search
@@ -188,6 +222,10 @@ class ChatSelectionState(rx.State):
             await self.select_model(selection.model_id)
         offered = {skill.id for skill in self.skills}
         self.skill_ids = [i for i in selection.skill_ids if i in offered]
+
+    async def _user(self) -> User | None:
+        session = await self.get_state(UserSession)
+        return await session.authenticated_user
 
     def add_tools(self, server_ids: list[int], skill_names: set[str]) -> None:
         """Switch on what a prompt needs, as far as it is available."""

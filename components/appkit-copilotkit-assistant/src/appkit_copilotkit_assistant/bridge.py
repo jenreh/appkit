@@ -1,8 +1,22 @@
 """Events that act on the chat shown in the browser."""
 
+from typing import Final
+
 import reflex as rx
 from reflex.event import EventSpec
-from reflex.vars.base import LiteralVar
+from reflex.vars.base import LiteralVar, Var
+
+OPENING: Final = rx.client_state("", name="appkit_assistant_opening")
+"""The thread the user clicked, until the server has opened it, too.
+
+It lives in the browser, so the chat changes with the click.
+"""
+
+
+def thread_opened(thread_id: str) -> EventSpec:
+    """The server's thread counts again, unless another one was clicked since."""
+    clicked = LiteralVar.create(thread_id)
+    return OPENING.push(Var(f"((id) => id === {clicked!s} ? '' : id)"))
 
 
 def _call(function: str, *args: str | bool) -> EventSpec:

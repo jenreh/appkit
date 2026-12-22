@@ -11,6 +11,12 @@ import {
   useCopilotKit,
 } from "@copilotkit/react-core/v2";
 import { Download, Trash2 } from "lucide-react";
+import {
+  rememberThread,
+  RestoringThread,
+  SteadyScrollView,
+  ThreadMemory,
+} from "$/public/external/appkit_copilotkit/components/copilotkit/copilotkit_memory.jsx";
 import { ChatContext, useBridge, useLatest } from "./chat_context.jsx";
 import { ChatInput, QueueContext } from "./composer.jsx";
 import { Markdown } from "./markdown.jsx";
@@ -198,10 +204,14 @@ function WelcomeScreen({ input, suggestionView }) {
 
 const MESSAGE_VIEW = { assistantMessage: AssistantMessage, userMessage: UserMessage };
 
+function Restoring() {
+  return createElement(RestoringThread, { messageView: MESSAGE_VIEW });
+}
+
 // A chat page always names its thread. CopilotKit then hides the welcome
 // screen, although a new thread is still empty.
 function ChatView({ attachments, onRemoveAttachment, ...props }) {
-  const { isNew } = useContext(ChatContext);
+  const { canSend, isNew } = useContext(ChatContext);
   // CopilotKit asks the server for a new thread, too. Until it answers, the
   // composer would sit in another view and lose the focus.
   // What the user sends meanwhile waits for the answer.
@@ -213,9 +223,12 @@ function ChatView({ attachments, onRemoveAttachment, ...props }) {
     createElement(CopilotChatView, {
       ...props,
       ...ready,
+      onSubmitMessage: canSend ? props.onSubmitMessage : undefined,
+      connectingIndicator: Restoring,
       hasExplicitThreadId: false,
       input: ChatInput,
       messageView: MESSAGE_VIEW,
+      scrollView: SteadyScrollView,
       welcomeScreen: WelcomeScreen,
     }),
   );
@@ -342,11 +355,13 @@ export function ThreadChat({
   agentId,
   threadId,
   isNew = false,
+  canSend = true,
   labels,
   editLabels,
   attachments,
   commands,
   commandLabels,
+  commandsLoading = false,
   messageActions,
   allowEdit = false,
   allowRegenerate = false,
@@ -378,8 +393,10 @@ export function ThreadChat({
     allowEdit,
     allowRegenerate,
     banner,
+    canSend,
     commandLabels,
     commands,
+    commandsLoading,
     editLabels,
     isNew,
     labels,
@@ -397,6 +414,7 @@ export function ThreadChat({
     { value: context },
     createElement("style", null, STYLES),
     createElement(ToolCalls, { labels: toolLabels }),
+    createElement(ThreadMemory, { agentId }),
     createElement(
       "div",
       { "data-appkit-chat": true },
@@ -462,8 +480,11 @@ function TurnBridge({ agentId, threadId, onRunStart, onRunEnd, onNotice }) {
         const start = agent.messages.findIndex((m) => m.id === turnId);
         if (start < 0) return;
         const end = turnEnd(agent.messages, start);
-        const kept = agent.messages.slice(0, wholeTurn ? start : start + 1);
-        agent.setMessages([...kept, ...agent.messages.slice(end)]);
+        const before = agent.messages.slice(0, wholeTurn ? start : start + 1);
+        const kept = [...before, ...agent.messages.slice(end)];
+        agent.setMessages(kept);
+        // Else the deleted text would show again until the thread is restored.
+        rememberThread(threadId, kept);
       },
       retryLast: () => {
         const last = agent.messages.findLastIndex((m) => m.role === "user");
@@ -472,7 +493,7 @@ function TurnBridge({ agentId, threadId, onRunStart, onRunEnd, onNotice }) {
         copilotkit.runAgent({ agent }).catch((error) => console.error("appkit chat: run failed", error));
       },
     };
-  }, [agent, copilotkit]);
+  }, [agent, copilotkit, threadId]);
   useBridge(functions);
   return null;
 }

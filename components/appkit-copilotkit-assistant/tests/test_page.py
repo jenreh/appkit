@@ -32,6 +32,12 @@ def test_the_page_parts_render() -> None:
     assert len(load_assistant()) == 3
 
 
+def test_a_click_changes_the_chat_before_the_server_answers() -> None:
+    clicked = "appkit_assistant_opening"
+    assert clicked in str(thread_list().render())
+    assert clicked in str(assistant_chat().render())
+
+
 def test_the_threads_are_loaded_before_the_slower_choices() -> None:
     assert load_assistant()[0] is ChatState.load
 

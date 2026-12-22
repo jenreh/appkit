@@ -12,9 +12,11 @@ from appkit_assistant.components.prompt_edit_modal import prompt_edit_modal
 from appkit_assistant.state.user_prompt_state import UserPromptState
 from appkit_copilotkit.components.copilotkit import (
     CopilotKitProvider,
+    ThreadPreload,
     default_runtime_url,
 )
-from appkit_copilotkit_assistant.bridge import set_chat_input
+from appkit_copilotkit.components.loading import loading_frame
+from appkit_copilotkit_assistant.bridge import OPENING, set_chat_input
 from appkit_copilotkit_assistant.chat.agent import AGENT_ID
 from appkit_copilotkit_assistant.components import thread_chat
 from appkit_copilotkit_assistant.configuration import files_config
@@ -55,6 +57,20 @@ def load_assistant() -> list[EventType[()]]:
 def forget_assistant() -> list[EventType[()]]:
     """The events of a logout: nothing of this user stays in the browser session."""
     return [ChatState.forget, ChatSelectionState.forget, PromptPaletteState.forget]
+
+
+def shown_thread() -> rx.Var[str]:
+    """The thread the user clicked last, or else the one the server has open."""
+    return rx.cond(OPENING.value != "", OPENING.value, ChatState.thread_id)
+
+
+def _shown_is_new() -> rx.Var[bool]:
+    clicked = OPENING.value
+    return rx.cond(
+        (clicked == "") | (clicked == ChatState.thread_id),
+        ChatState.is_new,
+        clicked == ChatState.next_thread_id,
+    )
 
 
 def _attachments() -> dict[str, Any]:
@@ -103,18 +119,20 @@ def assistant_chat(
     **props: Any,
 ) -> rx.Component:
     """Messages and composer of the open thread. Needs a height."""
-    return mn.box(
+    return loading_frame(
         rx.cond(
             ChatState.thread_id != "",
             CopilotKitProvider.create(
                 thread_chat(
                     agent_id=AGENT_ID,
-                    thread_id=ChatState.thread_id,
-                    is_new=ChatState.is_new,
+                    thread_id=shown_thread(),
+                    is_new=_shown_is_new(),
+                    can_send=ChatSelectionState.can_send,
                     labels=dict(CHAT_LABELS),
                     edit_labels=dict(EDIT_LABELS),
                     commands=PromptPaletteState.commands,
                     command_labels=dict(COMMAND_LABELS),
+                    commands_loading=PromptPaletteState.loading,
                     message_actions=MESSAGE_ACTIONS,
                     allow_edit=True,
                     allow_regenerate=True,
@@ -138,6 +156,11 @@ def assistant_chat(
                 a2ui=True,
                 properties=ChatSelectionState.run_properties,
             ),
+        ),
+        ThreadPreload.create(
+            runtime_url=default_runtime_url(CHAT_PREFIX),
+            agent_id=AGENT_ID,
+            thread_ids=ChatState.recent_thread_ids,
         ),
         sign_in_listener(),
         prompt_edit_modal(),

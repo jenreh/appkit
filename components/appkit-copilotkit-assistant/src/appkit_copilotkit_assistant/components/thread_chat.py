@@ -64,6 +64,8 @@ class ThreadChat(CopilotKitBase):
     thread_id: Var[str]
     is_new: Var[bool]
     """The thread is not stored yet, so it shows ``welcome`` without waiting."""
+    can_send: Var[bool]
+    """Whether a message may be sent already; the user can always type."""
     labels: Var[dict[str, str]]
     edit_labels: Var[dict[str, str]]
     """Texts of the edit form: ``cancel`` and ``submit``."""
@@ -72,6 +74,7 @@ class ThreadChat(CopilotKitBase):
     """Entries of the menu that a ``/`` in the composer opens."""
     command_labels: Var[dict[str, str]]
     """Texts of that menu: ``create``, ``edit`` and ``empty``."""
+    commands_loading: Var[bool]
     message_actions: Var[list[dict[str, Any]]]
     allow_edit: Var[bool]
     allow_regenerate: Var[bool]

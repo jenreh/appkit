@@ -7,6 +7,7 @@ import reflex as rx
 import appkit_mantine as mn
 from appkit_assistant.roles import ASSISTANT_WEB_SEARCH_ROLE
 from appkit_copilotkit_assistant.state.chat import ChatState
+from appkit_copilotkit_assistant.state.prompts import PromptPaletteState
 from appkit_copilotkit_assistant.state.selection import ChatSelectionState, ToolOption
 from appkit_user.authentication.components import requires_role
 
@@ -39,6 +40,7 @@ def _model_picker() -> rx.Component:
                 fw=400,
                 maw="50%",
                 aria_label="Modell wählen",
+                loading=~ChatSelectionState.can_send,
             )
         ),
         data=ChatSelectionState.model_options,
@@ -210,6 +212,7 @@ def chat_toolbar() -> rx.Component:
             _web_search(),
             _tools(),
             _icon_button("paintbrush", "Chatverlauf löschen", ChatState.clear_thread),
+            rx.cond(PromptPaletteState.inserting, mn.loader(size="xs")),
             gap="4px",
             wrap="nowrap",
         ),

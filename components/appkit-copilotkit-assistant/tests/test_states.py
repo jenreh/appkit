@@ -1,7 +1,7 @@
 """The page states against a real database and conversation store."""
 
 import inspect
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from typing import Any, Self
 
 import pytest
@@ -31,6 +31,7 @@ from appkit_copilotkit.backend.runtime import (
     history_scope,
 )
 from appkit_copilotkit.backend.runtime.sql_store import SqlConversationStore
+from appkit_copilotkit_assistant.bridge import thread_opened
 from appkit_copilotkit_assistant.chat.selection import RunSelection
 from appkit_copilotkit_assistant.chat.threads import AssistantThreads
 from appkit_copilotkit_assistant.models import ChatCommand
@@ -41,6 +42,7 @@ from appkit_copilotkit_assistant.state import (
     PromptPaletteState,
 )
 from appkit_copilotkit_assistant.state import chat as chat_module
+from appkit_copilotkit_assistant.state import selection as selection_module
 from appkit_copilotkit_assistant.state import sign_in as sign_in_module
 from appkit_copilotkit_assistant.state.chat import ThreadItem
 from appkit_copilotkit_assistant.state.selection import ModelOption
@@ -49,6 +51,15 @@ pytestmark = pytest.mark.usefixtures("database")
 
 STORE = SqlConversationStore()
 ALICE = User(id=1, user_id=1, name="Alice", is_verified=True, roles=["expert"])
+
+
+FOLLOW_UPS = {"refresh_threads", "delete_message"}
+OPENING_NAME = "appkit_assistant_opening"
+
+
+def _name(event: Any) -> str:
+    handler = getattr(event, "handler", event)
+    return getattr(handler.fn, "__name__", "")
 
 
 class Session:
@@ -75,13 +86,46 @@ class Page:
         return self.selection if state is ChatSelectionState else self.session
 
     async def fire(self, state: rx.State, handler: str, *args: Any) -> list[Any]:
-        """Run an event handler and return the events it sends."""
+        """Run an event handler and return the events it sends.
+
+        The events that a page never waits for run at once: they fill the list,
+        delete, and tell the browser that a thread is open.
+        """
+        sent = await self.send(state, handler, *args)
+        left = []
+        for spec in sent:
+            name = _name(spec)
+            if name in FOLLOW_UPS:
+                values = [v._var_value for _, v in getattr(spec, "args", ())]
+                left += await self.fire(state, name, *values)
+            elif name != "watch_runs" and OPENING_NAME not in str(spec):
+                left.append(spec)
+        return left
+
+    async def send(self, state: rx.State, handler: str, *args: Any) -> list[Any]:
+        """Run only this event handler and return all events it sends."""
         result = type(state).event_handlers[handler].fn(state, *args)
         if hasattr(result, "__aiter__"):
-            return [event async for event in result if event is not None]
-        if inspect.iscoroutine(result):
-            result = await result
-        return [] if result is None else [result]
+            found = [event async for event in result if event is not None]
+        else:
+            found = [await result if inspect.iscoroutine(result) else result]
+        flat = [
+            e for item in found for e in (item if isinstance(item, list) else [item])
+        ]
+        return [event for event in flat if event is not None]
+
+
+def lock_nothing(monkeypatch: pytest.MonkeyPatch, state: type[rx.State]) -> None:
+    """Let a background event change the state without Reflex's lock."""
+
+    async def enter(self: rx.State) -> rx.State:
+        return self
+
+    async def leave(_self: rx.State, *_exc: object) -> None:
+        return None
+
+    monkeypatch.setattr(state, "__aenter__", enter)
+    monkeypatch.setattr(state, "__aexit__", leave)
 
 
 @pytest.fixture
@@ -93,6 +137,7 @@ def page(monkeypatch: pytest.MonkeyPatch) -> Page:
             return await page.get_state(wanted)
 
         monkeypatch.setattr(state, "get_state", get_state)
+        lock_nothing(monkeypatch, state)
     return page
 
 
@@ -210,19 +255,6 @@ def start_run(
     body = run_body([message], forwardedProps={"selection": selection})
     run_input = RunAgentInput.model_validate(body | {"threadId": thread_id})
     return activity.start(ALICE.user_id, run_input)
-
-
-def lock_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Let a background event change the state without Reflex's lock."""
-
-    async def enter(state: ChatState) -> ChatState:
-        return state
-
-    async def leave(_state: ChatState, *_exc: object) -> None:
-        return None
-
-    monkeypatch.setattr(ChatState, "__aenter__", enter)
-    monkeypatch.setattr(ChatState, "__aexit__", leave)
 
 
 def listed(page: Page) -> list[tuple[str, str]]:
@@ -424,7 +456,6 @@ class TestParallelThreads:
             if len(seen) == 2:
                 activity.finish(1, run, failed=False)
 
-        lock_nothing(monkeypatch)
         monkeypatch.setattr(chat_module, "sleep", tick)
         await page.fire(page.chat, "watch_runs")
         assert seen[0] == [("a", "running")]
@@ -440,13 +471,17 @@ class TestParallelThreads:
         async def tick(_seconds: float) -> None:
             return None
 
-        lock_nothing(monkeypatch)
         monkeypatch.setattr(chat_module, "sleep", tick)
         await add_thread(threads, "a", 1)
         await page.fire(page.chat, "load")
         queries.clear()
         await page.fire(page.chat, "watch_runs")
         assert queries == []
+
+
+def test_the_browser_preloads_only_the_newest_threads(page: Page) -> None:
+    page.chat.threads = [ThreadItem(thread_id=str(n), title="") for n in range(8)]
+    assert page.chat.recent_thread_ids == ["0", "1", "2", "3", "4"]
 
 
 class TestSearch:
@@ -481,6 +516,7 @@ def sign_in(page: Page, monkeypatch: pytest.MonkeyPatch) -> McpSignInState:
         return "https://login.test/?a='b'"
 
     monkeypatch.setattr(McpSignInState, "get_state", get_state)
+    lock_nothing(monkeypatch, McpSignInState)
     monkeypatch.setattr(sign_in_module, "sign_in_url", url)
     return McpSignInState(_reflex_internal_init=True)
 
@@ -497,7 +533,8 @@ class TestSignIn:
     async def test_the_question_is_sent_again_after_the_sign_in(
         self, page: Page, sign_in: McpSignInState
     ) -> None:
-        await page.fire(sign_in, "ask", "1")
+        # A waiting note and its end.
+        assert len(await page.fire(sign_in, "ask", "1")) == 2
         assert (sign_in.server_name, bool(sign_in.url)) == ("Open", True)
         assert await page.fire(sign_in, "start")
         assert await page.fire(sign_in, "resume")
@@ -567,3 +604,193 @@ async def test_a_logout_forgets_what_the_user_saw(page: Page) -> None:
     assert (page.chat.threads, page.chat.thread_id) == ([], "")
     assert page.selection.model_id == ""
     assert page.prompts.commands == []
+
+
+@pytest.mark.parametrize(
+    ("state", "handler"),
+    [
+        (ChatState, "refresh_threads"),
+        (ChatState, "delete_thread"),
+        (ChatState, "delete_message"),
+        (ChatSelectionState, "load"),
+        (PromptPaletteState, "load"),
+        (PromptPaletteState, "use"),
+        (McpSignInState, "ask"),
+    ],
+)
+def test_slow_events_run_in_the_background(state: type[rx.State], handler: str) -> None:
+    assert state.event_handlers[handler].is_background
+
+
+class TestWithoutWaiting:
+    async def test_a_page_opens_without_a_query(
+        self,
+        page: Page,
+        threads: AssistantThreads,
+        queries: list[str],
+    ) -> None:
+        await page.send(page.chat, "load")
+        assert page.chat.thread_id
+        assert page.chat.loading
+        assert queries == []
+
+    async def test_the_end_of_a_run_blocks_nothing(
+        self,
+        page: Page,
+        threads: AssistantThreads,
+        queries: list[str],
+    ) -> None:
+        run = {"thread_id": "t", "code": "", "message": ""}
+        assert len(await page.send(page.chat, "finish_run", run)) == 1
+        assert queries == []
+
+    async def test_a_new_chat_has_the_id_the_browser_already_shows(
+        self,
+        page: Page,
+        threads: AssistantThreads,
+    ) -> None:
+        await page.fire(page.chat, "load")
+        announced = page.chat.next_thread_id
+        await page.fire(page.chat, "new_thread")
+        assert page.chat.thread_id == announced
+        assert page.chat.next_thread_id not in {"", announced}
+
+    @pytest.mark.parametrize("thread_id", ["mine", "unknown"])
+    async def test_the_browser_hears_that_opening_ended(
+        self,
+        page: Page,
+        threads: AssistantThreads,
+        thread_id: str,
+    ) -> None:
+        await add_thread(threads, "mine", 1)
+        await page.fire(page.chat, "load")
+        events = await page.send(page.chat, "open_thread", thread_id)
+        assert str(thread_opened(thread_id).args) in [str(e.args) for e in events]
+
+
+class SlowThreads:
+    """Lets something happen while the list is being read."""
+
+    def __init__(self, threads: AssistantThreads, meanwhile: Any) -> None:
+        self._threads, self._meanwhile = threads, meanwhile
+
+    async def list(self, user_id: int) -> Any:
+        found = await self._threads.list(user_id)
+        meanwhile, self._meanwhile = self._meanwhile, None
+        if meanwhile is not None:
+            await meanwhile()
+        return found
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._threads, name)
+
+
+class TestLateAnswers:
+    """What was read before a change must not undo it."""
+
+    async def test_a_deleted_thread_does_not_come_back(
+        self,
+        page: Page,
+        threads: AssistantThreads,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        await add_thread(threads, "a", 1)
+        await add_thread(threads, "b", 1)
+
+        async def delete() -> None:
+            await page.fire(page.chat, "delete_thread", "a")
+
+        slow = SlowThreads(threads, delete)
+        monkeypatch.setattr(chat_module, "assistant_threads", lambda: slow)
+        await page.fire(page.chat, "refresh_threads")
+        assert listed(page) == [("b", "")]
+        assert page.chat.deleting_id == ""
+
+    async def test_the_threads_of_a_user_who_left_are_not_shown(
+        self,
+        page: Page,
+        threads: AssistantThreads,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        await add_thread(threads, "mine", 1)
+
+        async def leave() -> None:
+            page.session.user = User(id=2, user_id=2, name="Bob", is_verified=True)
+
+        slow = SlowThreads(threads, leave)
+        monkeypatch.setattr(chat_module, "assistant_threads", lambda: slow)
+        await page.fire(page.chat, "refresh_threads")
+        assert page.chat.threads == []
+
+    async def test_a_failed_read_ends_the_loading(
+        self,
+        page: Page,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        class Broken:
+            async def list(self, _user_id: int) -> None:
+                raise ConnectionError
+
+        monkeypatch.setattr(chat_module, "assistant_threads", Broken)
+        page.chat.loading = True
+        with pytest.raises(ConnectionError):
+            await page.fire(page.chat, "refresh_threads")
+        assert not page.chat.loading
+
+    async def test_deleting_leaves_a_thread_opened_meanwhile(
+        self,
+        page: Page,
+        threads: AssistantThreads,
+    ) -> None:
+        await add_thread(threads, "a", 1)
+        await add_thread(threads, "b", 1)
+        await page.fire(page.chat, "load")
+        await page.fire(page.chat, "open_thread", "a")
+        deleting: AsyncIterator[Any] = ChatState.event_handlers["delete_thread"].fn(
+            page.chat, "a"
+        )
+        page.chat.thread_id = "b"
+        assert [event async for event in deleting]
+        assert page.chat.thread_id == "b"
+
+    @pytest.mark.usefixtures("rows")
+    async def test_choices_of_a_thread_wait_for_the_models(
+        self,
+        page: Page,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """The user opens a thread while the models are still being read."""
+        read = selection_module.available_models
+
+        async def slowly(user: User) -> Any:
+            await page.selection.restore(RunSelection(model_id="plain"))
+            return await read(user)
+
+        monkeypatch.setattr(selection_module, "available_models", slowly)
+        await page.fire(page.selection, "load")
+        assert page.selection.model_id == "plain"
+        assert not page.selection.loading
+
+
+@pytest.mark.usefixtures("rows")
+async def test_a_message_waits_for_the_first_model(page: Page) -> None:
+    assert not page.selection.can_send
+    await page.fire(page.selection, "load")
+    assert page.selection.can_send
+    page.selection.loading = True
+    assert page.selection.can_send
+
+
+async def test_deleting_a_message_says_so(
+    page: Page,
+    threads: AssistantThreads,
+    activity: ThreadActivity,
+) -> None:
+    await add_thread(threads, "mine", ALICE.user_id)
+    await page.fire(page.chat, "load")
+    await page.fire(page.chat, "open_thread", "mine")
+    message = {"id": "u1", "turn_id": "u1", "role": "assistant", "text": "answer"}
+    first, *rest = await page.fire(page.chat, "act_on_message", "delete", message)
+    assert "wird gelöscht" in str(first.args)
+    assert "dismiss" in str(rest[-1])
+    assert start_run(activity, "mine")

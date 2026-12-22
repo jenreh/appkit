@@ -6,7 +6,9 @@ import reflex as rx
 
 import appkit_mantine as mn
 from appkit_copilotkit.backend.runtime import ThreadStatus
+from appkit_copilotkit_assistant.bridge import OPENING
 from appkit_copilotkit_assistant.state.chat import ChatState, ThreadItem
+from appkit_copilotkit_assistant.ui.chat import shown_thread
 
 _OPEN_COLOR: Final = (
     "light-dark(var(--mantine-primary-color-1), var(--mantine-color-dark-5))"
@@ -87,7 +89,7 @@ def _delete_button(thread: ThreadItem) -> rx.Component:
 
 
 def _thread(thread: ThreadItem) -> rx.Component:
-    is_open = ChatState.thread_id == thread.thread_id
+    is_open = shown_thread() == thread.thread_id
     return mn.group(
         mn.text(
             thread.title,
@@ -106,9 +108,13 @@ def _thread(thread: ThreadItem) -> rx.Component:
             h="22px",
             style=_END_STYLE,
         ),
-        on_click=ChatState.open_thread(thread.thread_id),
+        on_click=[
+            OPENING.set(thread.thread_id),
+            ChatState.open_thread(thread.thread_id),
+        ],
         data_active=is_open,
         data_group=True,
+        data_preload_thread=thread.thread_id,
         wrap="nowrap",
         gap="xs",
         p="6px 8px",
@@ -146,7 +152,7 @@ def _new_button() -> rx.Component:
             gap="sm",
             wrap="nowrap",
         ),
-        on_click=ChatState.new_thread,
+        on_click=[OPENING.set(ChatState.next_thread_id), ChatState.new_thread],
         w="100%",
         p="6px 8px",
         style=_ROW_STYLE,
