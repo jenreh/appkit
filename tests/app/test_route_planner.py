@@ -6,24 +6,26 @@ from _route_test_support import ROAD_PATH
 
 from app.route_planner import (
     DEFAULT_BOUNDS,
-    PLACE_NAMES,
+    Place,
+    PlaceSearchError,
     TripState,
     bounds_for,
     describe,
     find_place,
     format_duration,
     haversine_km,
+    locate,
     place_bounds,
     resolve_places,
+    stop_on_route,
     unknown_places_message,
     update_route,
 )
 
 
 def _trip(*names: str) -> TripState:
-    stops, unknown = resolve_places(list(names))
-    assert not unknown
-    return TripState(stops=stops)
+    stops = [find_place(name) for name in names]
+    return TripState(stops=[stop for stop in stops if stop is not None])
 
 
 class TestGazetteer:
@@ -45,21 +47,61 @@ class TestGazetteer:
     def test_unknown_place(self) -> None:
         assert find_place("Atlantis") is None
 
-    def test_resolve_keeps_order_and_reports_unknown(self) -> None:
-        places, unknown = resolve_places(["kiel", "Atlantis", "prag"])
-        assert [p.name for p in places] == ["Kiel", "Prague"]
-        assert unknown == ["Atlantis"]
-
-    def test_unknown_message_lists_known_places(self) -> None:
-        message = unknown_places_message(["Atlantis"])
-        assert message.startswith("I don't know Atlantis.")
-        assert all(name in message for name in PLACE_NAMES)
-
     def test_haversine(self) -> None:
         berlin, hamburg = find_place("berlin"), find_place("hamburg")
         assert berlin is not None
         assert hamburg is not None
         assert 250 < haversine_km(berlin, hamburg) < 260
+
+
+class TestPlaceSearch:
+    async def test_common_city_needs_no_request(
+        self, road_routing: list[httpx2.Request]
+    ) -> None:
+        place = await locate("München")
+        assert place is not None
+        assert place.name == "Munich"
+        assert road_routing == []
+
+    async def test_other_places_are_searched(
+        self, road_routing: list[httpx2.Request]
+    ) -> None:
+        place = await locate("Erfurt, Germany")
+        assert place is not None
+        assert (place.name, place.lng, place.lat) == ("Erfurt", 11.03, 50.98)
+        assert road_routing[0].url.params["q"] == "Erfurt, Germany"
+
+    @pytest.mark.usefixtures("road_routing")
+    async def test_no_match(self) -> None:
+        assert await locate("Atlantis") is None
+        assert await locate("  ") is None
+
+    @pytest.mark.usefixtures("broken_routing")
+    async def test_search_down(self) -> None:
+        with pytest.raises(PlaceSearchError):
+            await locate("Erfurt")
+
+    @pytest.mark.usefixtures("road_routing")
+    async def test_resolve_keeps_order_and_reports_unknown(self) -> None:
+        places, unknown = await resolve_places(["kiel", "Atlantis", "Erfurt"])
+        assert [p.name for p in places] == ["Kiel", "Erfurt"]
+        assert unknown == ["Atlantis"]
+        assert "Atlantis" in unknown_places_message(unknown)
+
+    async def test_resolve_reuses_stops_of_the_route(
+        self, road_routing: list[httpx2.Request]
+    ) -> None:
+        stop = Place(name="Wartburg", lng=10.3, lat=50.97)
+        places, unknown = await resolve_places(["wartburg", "kiel"], [stop])
+        assert (places[0], unknown) == (stop, [])
+        assert road_routing == []
+
+    def test_stop_on_route_knows_aliases(self) -> None:
+        stops = _trip("munich", "kiel").stops
+        found = stop_on_route(stops, "München")
+        assert found is not None
+        assert found.name == "Munich"
+        assert stop_on_route(stops, "Paris") is None
 
 
 class TestUpdateRoute:

@@ -87,17 +87,6 @@ def find_region(name: str) -> str | None:
     return None
 
 
-def region_in_text(text: str) -> str | None:
-    """First region named anywhere in a lower-cased text."""
-    for region, (*_, aliases) in _REGIONS.items():
-        for name in (region.lower(), *aliases):
-            if f" {name} " in f" {text} ":
-                return region
-    if any(f" {alias} " in f" {text} " for alias in _ALL_ALIASES):
-        return ALL_REGIONS
-    return None
-
-
 def _month_revenue(region: str, year: int, month: int) -> float:
     base, growth, *_ = _REGIONS[region]
     trend = base * (1 + growth) ** (year - _BASE_YEAR)

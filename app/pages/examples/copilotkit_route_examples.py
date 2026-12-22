@@ -31,14 +31,19 @@ from app.copilotkit_route_demo import (
     ROUTE_AGENT_ID,
     SHOW_PLACE_TOOL,
 )
-from app.pages.examples.copilotkit_threads import has_thread, thread_id
+from app.pages.examples.copilotkit_threads import (
+    has_thread,
+    run_error_text,
+    sidebar_frame,
+    thread_id,
+)
 from app.route_planner import (
     DEFAULT_BOUNDS,
-    PLACE_NAMES,
+    PlaceSearchError,
     TripState,
     bounds_for,
     describe,
-    find_place,
+    locate,
     place_bounds,
     unknown_places_message,
     update_route,
@@ -56,10 +61,10 @@ VIA_COLOR = "#1c7ed6"
 
 SHOW_PLACE = FrontendToolSpec(
     name=SHOW_PLACE_TOOL,
-    description="Move the map to a known place.",
+    description="Move the map to any place without changing the route.",
     parameters={
         "type": "object",
-        "properties": {"place": {"type": "string", "enum": list(PLACE_NAMES)}},
+        "properties": {"place": {"type": "string"}},
         "required": ["place"],
     },
 )
@@ -82,17 +87,16 @@ TOOL_CARDS = [
     ToolRenderSpec(name="remove_stop", title="Remove stop", arg_fields=["place"]),
     ToolRenderSpec(name="reverse_route", title="Reverse route"),
     ToolRenderSpec(name="route_summary", title="Route summary"),
-    ToolRenderSpec(name="list_places", title="Known places"),
     ToolRenderSpec(name="clear_route", title="Clear route"),
     ToolRenderSpec(name=SHOW_PLACE_TOOL, title="Show place", arg_fields=["place"]),
 ]
 
 SUGGESTIONS = [
-    {"title": "Plan a trip", "message": "route from Hamburg to Munich"},
-    {"title": "Add a stop", "message": "add a stop in Leipzig"},
-    {"title": "How far?", "message": "how far is it"},
-    {"title": "Show Vienna", "message": "show Vienna"},
-    {"title": "Clear route", "message": "clear the route"},
+    {"title": "Plan a trip", "message": "Plan a road trip from Hamburg to Munich"},
+    {"title": "Stop halfway", "message": "Add a nice town about halfway"},
+    {"title": "Add a castle", "message": "Add a castle worth seeing on the way"},
+    {"title": "How far?", "message": "How far is it, and how long does it take?"},
+    {"title": "Clear route", "message": "Clear the route"},
 ]
 
 
@@ -183,7 +187,7 @@ class CopilotKitRouteState(rx.State):
         self.routing = False
 
     @rx.event
-    def handle_tool_call(
+    async def handle_tool_call(
         self,
         tool_call_id: str,
         name: str,
@@ -196,7 +200,10 @@ class CopilotKitRouteState(rx.State):
         if name != SHOW_PLACE.name:
             return reject_tool_call(tool_call_id, f"Unknown tool {name}")
         requested = str(args.get("place", ""))
-        place = find_place(requested)
+        try:
+            place = await locate(requested)
+        except PlaceSearchError:
+            return reject_tool_call(tool_call_id, "The place search is not reachable")
         if place is None:
             return reject_tool_call(tool_call_id, unknown_places_message([requested]))
         self.bounds = place_bounds(place)
@@ -225,7 +232,7 @@ class CopilotKitRouteState(rx.State):
     @rx.event
     def handle_run_error(self, info: dict[str, Any]) -> None:
         self.run_status = "error"
-        self.last_error = str(info.get("message", ""))
+        self.last_error = run_error_text(info)
 
     @rx.event
     def handle_error(self, error: dict[str, Any]) -> None:
@@ -322,7 +329,7 @@ def _trip_card() -> rx.Component:
                     line_width=2,
                 ),
                 mn.text(
-                    "No route yet. Ask: 'route from Hamburg to Munich'.",
+                    "No route yet. Ask for a trip to any place.",
                     c="dimmed",
                     size="sm",
                 ),
@@ -373,10 +380,6 @@ def _copilot() -> rx.Component:
         ck.frontend_tools(
             [SHOW_PLACE], on_tool_call=CopilotKitRouteState.handle_tool_call
         ),
-        ck.agent_context(
-            description="Places the route planner knows",
-            value=", ".join(PLACE_NAMES),
-        ),
         ck.agent_state_sync(
             agent_id=ROUTE_AGENT_ID,
             state=CopilotKitRouteState.agent_state,
@@ -415,9 +418,9 @@ def route_tab() -> rx.Component:
     """Map, trip card and chat of the route planner tab."""
     return mn.stack(
         mn.text(
-            "Plan a road trip in the chat: 'route from Hamburg via Hannover "
-            "to Munich', 'add a stop in Leipzig', 'remove Leipzig', "
-            "'reverse', 'how far is it', 'show Vienna' or 'clear the route'. "
+            "Plan a road trip in the chat, in your own words and to any place: "
+            "'three days from Hamburg to Lake Garda with short drives', 'add a "
+            "castle on the way', 'skip Leipzig', 'drive it the other way round'. "
             "You can also remove stops or reverse the trip here.",
             c="dimmed",
         ),
@@ -428,7 +431,7 @@ def route_tab() -> rx.Component:
                 span={"base": 12, "lg": 4},
             ),
         ),
-        _copilot(),
+        sidebar_frame(_copilot()),
         gap="md",
     )
 

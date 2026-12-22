@@ -11,7 +11,6 @@ from app.sales_dashboard import (
     describe,
     find_region,
     format_money,
-    region_in_text,
     unknown_region_message,
     year_error,
 )
@@ -32,19 +31,6 @@ class TestRegions:
     )
     def test_find_region(self, name: str, region: str | None) -> None:
         assert find_region(name) == region
-
-    @pytest.mark.parametrize(
-        ("text", "region"),
-        [
-            ("dashboard for north america 2025", "North America"),
-            ("umsatz in asien", "Asia Pacific"),
-            ("show all of it", ALL_REGIONS),
-            ("show us the dashboard", None),
-            ("hello", None),
-        ],
-    )
-    def test_region_in_text(self, text: str, region: str | None) -> None:
-        assert region_in_text(text) == region
 
     def test_unknown_region_lists_the_regions(self) -> None:
         message = unknown_region_message("Mars")

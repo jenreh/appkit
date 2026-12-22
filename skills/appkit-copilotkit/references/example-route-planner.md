@@ -24,7 +24,10 @@ class TripState(BaseModel):
     estimated: bool = False
 
 
-def find_place(name: str) -> Place | None: ...  # gazetteer lookup
+class PlaceSearchError(Exception): ...
+
+
+async def locate(query: str) -> Place | None: ...  # any place (Photon search)
 async def update_route(
     trip: TripState,
 ) -> TripState: ...  # OSRM, straight-line fallback
@@ -43,8 +46,8 @@ SHOW_PLACE_TOOL = "show_place"  # frontend tool (page)
 CONFIRM_CLEAR_ROUTE_TOOL = "confirm_clear_route"  # HITL (page)
 
 route_agent: Agent[StateDeps[TripState], str] = Agent(
-    model, deps_type=StateDeps[TripState], name=ROUTE_AGENT_ID
-)
+    deps_type=StateDeps[TripState], name=ROUTE_AGENT_ID, instructions=INSTRUCTIONS
+)  # the model comes per run from prepare_run (app/copilotkit_model.py)
 
 
 async def _changed(trip: TripState) -> ToolReturn:
@@ -57,7 +60,7 @@ async def plan_route(
     ctx: RunContext[StateDeps[TripState]], places: list[str]
 ) -> ToolReturn | str:
     """Replace the route with the given places, in travel order."""
-    stops, unknown = resolve_places(places)
+    stops, unknown = await resolve_places(places, ctx.deps.state.stops)
     if unknown:
         return unknown_places_message(unknown)
     if len(stops) < 2:
@@ -96,10 +99,10 @@ def register_route_agent(registry: AgentRegistry) -> None:
 ```python
 SHOW_PLACE = FrontendToolSpec(
     name=SHOW_PLACE_TOOL,
-    description="Move the map to a known place.",
+    description="Move the map to any place without changing the route.",
     parameters={
         "type": "object",
-        "properties": {"place": {"type": "string", "enum": list(PLACE_NAMES)}},
+        "properties": {"place": {"type": "string"}},
         "required": ["place"],
     },
 )
@@ -159,7 +162,7 @@ class CopilotKitRouteState(rx.State):
         self._apply(trip, refit=stops != self.stops or trip.path != self.path)
 
     @rx.event
-    def handle_tool_call(
+    async def handle_tool_call(
         self,
         tool_call_id: str,
         name: str,
@@ -170,7 +173,7 @@ class CopilotKitRouteState(rx.State):
             return None
         if name != SHOW_PLACE.name:
             return reject_tool_call(tool_call_id, f"Unknown tool {name}")
-        place = find_place(str(args.get("place", "")))
+        place = await locate(str(args.get("place", "")))
         if place is None:
             return reject_tool_call(tool_call_id, "Unknown place")
         self.bounds = place_bounds(place)
@@ -205,9 +208,6 @@ def _copilot() -> rx.Component:
     S = CopilotKitRouteState
     return ck(
         ck.frontend_tools([SHOW_PLACE], on_tool_call=S.handle_tool_call),
-        ck.agent_context(
-            description="Places the route planner knows", value=", ".join(PLACE_NAMES)
-        ),
         ck.agent_state_sync(
             agent_id=ROUTE_AGENT_ID,
             state=S.agent_state,

@@ -26,7 +26,11 @@ from appkit_copilotkit import copilotkit as ck
 
 from app.components.navbar import app_navbar
 from app.components.templates import authenticated
+from app.copilotkit_a2ui_demo import A2UI_AGENT_ID
+from app.copilotkit_dashboard_demo import DASHBOARD_AGENT_ID
 from app.copilotkit_demo import COLORS, CONFIRM_CLEAR_TOOL, DEMO_AGENT_ID
+from app.copilotkit_genui_demo import GENUI_AGENT_ID
+from app.copilotkit_route_demo import ROUTE_AGENT_ID
 from app.pages.examples.copilotkit_a2ui_examples import a2ui_tab
 from app.pages.examples.copilotkit_dashboard_examples import (
     CopilotKitDashboardState,
@@ -40,7 +44,18 @@ from app.pages.examples.copilotkit_route_examples import (
 from app.pages.examples.copilotkit_threads import (
     CopilotKitThreadState,
     has_thread,
+    preload_threads,
+    run_error_text,
+    sidebar_frame,
     thread_id,
+)
+
+TAB_AGENT_IDS = (
+    DEMO_AGENT_ID,
+    ROUTE_AGENT_ID,
+    DASHBOARD_AGENT_ID,
+    GENUI_AGENT_ID,
+    A2UI_AGENT_ID,
 )
 
 logger = logging.getLogger(__name__)
@@ -73,15 +88,16 @@ TOOL_CARDS = [
     ToolRenderSpec(name="get_server_time", title="Server time"),
     ToolRenderSpec(name="add_todo", title="Add todo", arg_fields=["text"]),
     ToolRenderSpec(name="complete_todo", title="Complete todo"),
+    ToolRenderSpec(name="remove_todo", title="Remove todo", arg_fields=["text"]),
     ToolRenderSpec(name="clear_todos", title="Clear todos"),
     ToolRenderSpec(name=SET_ACCENT_COLOR.name, title="Accent color"),
 ]
 
 SUGGESTIONS = [
-    {"title": "Change color", "message": "set the color to violet"},
-    {"title": "Server time", "message": "what time is it"},
-    {"title": "Add a todo", "message": "add buy milk"},
-    {"title": "Clear todos", "message": "clear the list"},
+    {"title": "Change color", "message": "Make the page look like the sea"},
+    {"title": "Server time", "message": "What time is it in Tokyo?"},
+    {"title": "Plan a party", "message": "Add todos for a birthday party"},
+    {"title": "Clear todos", "message": "Clear the list"},
 ]
 
 
@@ -176,7 +192,7 @@ class CopilotKitDemoState(rx.State):
     @rx.event
     def handle_run_error(self, info: dict[str, Any]) -> None:
         self.run_status = "error"
-        self.last_error = str(info.get("message", ""))
+        self.last_error = run_error_text(info)
 
     @rx.event
     def handle_error(self, error: dict[str, Any]) -> None:
@@ -202,7 +218,7 @@ def _todo_card() -> rx.Component:
             rx.cond(
                 CopilotKitDemoState.todos.length() > 0,
                 mn.stack(rx.foreach(CopilotKitDemoState.todos, _todo_row), gap="xs"),
-                mn.text("No todos yet. Ask the agent: 'add buy milk'.", c="dimmed"),
+                mn.text("No todos yet. Ask the agent to plan something.", c="dimmed"),
             ),
             mn.group(
                 mn.text_input(
@@ -306,9 +322,9 @@ def todo_tab() -> rx.Component:
     """Status card, todo list and chat of the todo tab."""
     return mn.stack(
         mn.text(
-            "Chat in the sidebar. Try: 'set the color to violet', "
-            "'what time is it', 'add buy milk', 'done 1', 'clear the list', "
-            "'slow' (then stop), or any text (echoes the agent context).",
+            "Chat in the sidebar, in your own words: 'add todos for a birthday "
+            "party', 'I bought the cake', 'make the page look like the sea' or "
+            "'clear the list'. The agent also reads the note below.",
             c="dimmed",
         ),
         mn.simple_grid(
@@ -316,7 +332,7 @@ def todo_tab() -> rx.Component:
             _todo_card(),
             cols={"base": 1, "md": 2},
         ),
-        _copilot(),
+        sidebar_frame(_copilot()),
         gap="md",
     )
 
@@ -358,6 +374,7 @@ def copilotkit_examples() -> rx.Component:
                 c="dimmed",
                 size="sm",
             ),
+            preload_threads(TAB_AGENT_IDS),
             mn.tabs(
                 mn.tabs.list(
                     _tab("Todos & tools", "todos", "list-checks"),

@@ -6,31 +6,41 @@ import appkit_mantine as mn
 from appkit_copilotkit import copilotkit as ck
 
 from app.copilotkit_a2ui_demo import A2UI_AGENT_ID
-from app.pages.examples.copilotkit_threads import has_thread, thread_id
+from app.pages.examples.copilotkit_threads import (
+    CopilotKitThreadState,
+    has_thread,
+    thread_id,
+)
 
 SUGGESTIONS = [
-    {"title": "Sales dashboard", "message": "Show me the sales dashboard"},
-    {"title": "Berlin map", "message": "Show me a map of Berlin"},
-    {"title": "Signup form", "message": "Show me a signup form"},
-    {"title": "Compare headphones", "message": "Compare three headphones"},
-    {"title": "Basic catalog", "message": "Show me a basic catalog example"},
+    {"title": "Sales dashboard", "message": "Draw a sales dashboard for a bike shop"},
+    {"title": "Berlin map", "message": "Plan one day in Berlin on a map"},
+    {"title": "Signup form", "message": "Build a signup form for a yoga class"},
+    {"title": "Compare headphones", "message": "Compare three types of headphones"},
+    {
+        "title": "Basic catalog",
+        "message": "Draw a small greeting card with the basic catalog",
+    },
 ]
 
 
 def _copilot() -> rx.Component:
     return ck(
         ck.chat_suggestions(suggestions=SUGGESTIONS, agent_id=A2UI_AGENT_ID),
+        ck.run_events(
+            agent_id=A2UI_AGENT_ID, on_run_error=CopilotKitThreadState.show_run_error
+        ),
         ck.default_tool_renderer(),
         rx.cond(
             has_thread(),
-            rx.box(
+            mn.box(
                 ck.chat(
                     agent_id=A2UI_AGENT_ID,
                     thread_id=thread_id(A2UI_AGENT_ID),
                     labels={"modalHeaderTitle": "A2UI designer"},
                 ),
-                height="78vh",
-                width="100%",
+                h="78vh",
+                w="100%",
             ),
         ),
         agent_id=A2UI_AGENT_ID,
@@ -45,9 +55,9 @@ def a2ui_tab() -> rx.Component:
             "The agent writes a surface in A2UI Express; the chat draws it while "
             "the tool arguments still stream. Charts, tables and the map are "
             "bound to a data model, so a click or a form submit updates the same "
-            "surface. Without a configured LLM a scripted model writes the specs.",
+            "surface. Ask for any dashboard, map, form or comparison.",
             c="dimmed",
         ),
-        _copilot(),
+        ck.loading_frame(_copilot()),
         gap="md",
     )

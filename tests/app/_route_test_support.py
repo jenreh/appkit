@@ -1,4 +1,4 @@
-"""Fake OSRM routing server for the route planner tests."""
+"""Fake routing and place search servers for the route planner tests."""
 
 import httpx2
 
@@ -13,6 +13,21 @@ def osrm_handler(_request: httpx2.Request) -> httpx2.Response:
         "geometry": {"type": "LineString", "coordinates": ROAD_PATH},
     }
     return httpx2.Response(200, json={"code": "Ok", "routes": [route]})
+
+
+def photon_handler(request: httpx2.Request) -> httpx2.Response:
+    """Fake Photon: knows Erfurt only."""
+    features = []
+    if "erfurt" in request.url.params["q"].lower():
+        point = {"type": "Point", "coordinates": [11.03, 50.98]}
+        features = [{"geometry": point, "properties": {"name": "Erfurt"}}]
+    return httpx2.Response(200, json={"features": features})
+
+
+def web_handler(request: httpx2.Request) -> httpx2.Response:
+    if request.url.host == "photon.komoot.io":
+        return photon_handler(request)
+    return osrm_handler(request)
 
 
 def failing_handler(_request: httpx2.Request) -> httpx2.Response:

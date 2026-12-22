@@ -1,6 +1,7 @@
 """Trip planning for the CopilotKit route example.
 
-A small built-in gazetteer resolves place names offline. Road routes come
+A small built-in gazetteer answers for common cities at once; the public
+Photon search (OpenStreetMap data) finds every other place. Road routes come
 from an OSRM-compatible API (the public demo server the map component also
 uses); when it cannot be reached the route falls back to straight lines with
 an estimated distance and duration.
@@ -10,6 +11,7 @@ import itertools
 import logging
 import math
 import re
+from collections.abc import Sequence
 
 import httpx2
 from pydantic import BaseModel
@@ -17,12 +19,17 @@ from pydantic import BaseModel
 logger = logging.getLogger(__name__)
 
 ROUTING_URL = "https://router.project-osrm.org"
-ROUTING_TIMEOUT_S = 8.0
+PLACE_SEARCH_URL = "https://photon.komoot.io/api"
+HTTP_TIMEOUT_S = 8.0
 EARTH_RADIUS_KM = 6371.0
 ESTIMATED_SPEED_KMH = 80.0
 DEFAULT_BOUNDS = [[5.9, 47.3], [15.0, 55.1]]
 """Germany: the map view before any route exists."""
 PLACE_MARGIN_DEG = 0.15
+
+
+class PlaceSearchError(Exception):
+    """The place search cannot be reached or answers nonsense."""
 
 
 class Place(BaseModel):
@@ -86,20 +93,59 @@ for _name, _lng, _lat, _aliases in _PLACES:
     for _alias in (_name, *_aliases):
         GAZETTEER[_key(_alias)] = _place
 
-PLACE_NAMES: tuple[str, ...] = tuple(name for name, *_ in _PLACES)
-
 
 def find_place(name: str) -> Place | None:
-    """Look a place up by name (English or German spelling, any case)."""
+    """A common city by name (English or German spelling, any case)."""
     return GAZETTEER.get(_key(name))
 
 
-def resolve_places(names: list[str]) -> tuple[list[Place], list[str]]:
-    """Resolve names in order; returns the places and the unknown names."""
+async def _search_place(query: str) -> Place | None:
+    try:
+        async with http_client() as client:
+            response = await client.get(
+                PLACE_SEARCH_URL, params={"q": query, "limit": 1, "lang": "en"}
+            )
+        response.raise_for_status()
+        features = response.json()["features"]
+        if not features:
+            return None
+        lng, lat = features[0]["geometry"]["coordinates"]
+        name = features[0]["properties"].get("name") or query.strip()
+        return Place(name=name, lng=lng, lat=lat)
+    except (httpx2.HTTPError, KeyError, TypeError, ValueError) as exc:
+        logger.warning("Place search failed: %s", exc)
+        raise PlaceSearchError from exc
+
+
+async def locate(query: str) -> Place | None:
+    """Find any place in the world; ``None`` if there is no match.
+
+    Raises:
+        PlaceSearchError: If the search service does not answer.
+    """
+    if not query.strip():
+        return None
+    return find_place(query) or await _search_place(query)
+
+
+def stop_on_route(stops: Sequence[Place], name: str) -> Place | None:
+    """The stop called ``name``, in the spelling of the route or a known alias."""
+    known = find_place(name)
+    keys = {_key(name), _key(known.name) if known else _key(name)}
+    return next((stop for stop in stops if _key(stop.name) in keys), None)
+
+
+async def resolve_places(
+    names: list[str], stops: Sequence[Place] = ()
+) -> tuple[list[Place], list[str]]:
+    """Resolve names in order; returns the places and the unknown names.
+
+    A name that is already in ``stops`` keeps its position on the map.
+    """
     places: list[Place] = []
     unknown: list[str] = []
     for name in names:
-        place = find_place(name)
+        place = stop_on_route(stops, name) or await locate(name)
         if place is None:
             unknown.append(name.strip())
         else:
@@ -108,7 +154,10 @@ def resolve_places(names: list[str]) -> tuple[list[Place], list[str]]:
 
 
 def unknown_places_message(unknown: list[str]) -> str:
-    return f"I don't know {', '.join(unknown)}. Known places: {', '.join(PLACE_NAMES)}."
+    return (
+        f"I could not find {', '.join(unknown)}. "
+        "Try another spelling or add the region or country."
+    )
 
 
 def haversine_km(a: Place, b: Place) -> float:
@@ -146,8 +195,8 @@ def _straight_route(stops: list[Place]) -> tuple[list[list[float]], float, float
     return [[stop.lng, stop.lat] for stop in stops], distance, duration
 
 
-def routing_client() -> httpx2.AsyncClient:
-    return httpx2.AsyncClient(timeout=ROUTING_TIMEOUT_S)
+def http_client() -> httpx2.AsyncClient:
+    return httpx2.AsyncClient(timeout=HTTP_TIMEOUT_S)
 
 
 async def update_route(
@@ -160,7 +209,7 @@ async def update_route(
         return trip
     try:
         if client is None:
-            async with routing_client() as own_client:
+            async with http_client() as own_client:
                 route = await _fetch_road_route(trip.stops, own_client)
         else:
             route = await _fetch_road_route(trip.stops, client)

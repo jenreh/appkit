@@ -1,34 +1,15 @@
-"""Demo agent for the CopilotKit example page.
+"""Todo agent for the CopilotKit example page.
 
-Uses a scripted pydantic-ai ``FunctionModel`` so the page works without API
-keys. The script covers every integration path:
-
-- "color"/"farbe" + a color name: frontend tool ``set_accent_color``
-- "time"/"zeit": backend tool ``get_server_time``
-- "add <text>"/"todo <text>": backend tool ``add_todo`` (shared state)
-- "done <n>"/"erledigt <n>": backend tool ``complete_todo`` (shared state)
-- "clear"/"leeren": human-in-the-loop ``confirm_clear_todos``, then
-  ``clear_todos`` when approved
-- "slow"/"langsam": streams slowly (for testing stop)
-- anything else: echoes the prompt and the agent context it received
+It covers every integration path: backend tools (``get_server_time``), tools
+that change the shared todo list, the frontend tool ``set_accent_color`` and
+the approval ``confirm_clear_todos``. The page brings the last two along.
 """
 
-import asyncio
-import json
 import logging
-import re
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 
 from pydantic import BaseModel
 from pydantic_ai import Agent, RunContext, ToolReturn
-from pydantic_ai.messages import (
-    ModelMessage,
-    ModelRequest,
-    ToolReturnPart,
-    UserPromptPart,
-)
-from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.ui import StateDeps
 
 from appkit_copilotkit.backend.runtime import (
@@ -38,12 +19,22 @@ from appkit_copilotkit.backend.runtime import (
     with_state_snapshot,
 )
 
+from app.copilotkit_model import example_run
+
 logger = logging.getLogger(__name__)
 
 DEMO_AGENT_ID = "default"
 COLORS = ("red", "green", "blue", "violet", "orange", "teal", "grape", "pink")
 CONFIRM_CLEAR_TOOL = "confirm_clear_todos"
-APPROVED = "approved"
+INSTRUCTIONS = f"""\
+You are the assistant of a demo page with a todo list and an accent color.
+Answer in the language of the
+user's latest message, briefly, and use the tools to act.
+- When the user wants several todos, or a plan or checklist, add each step with
+  its own add_todo call.
+- Before you call clear_todos, always call {CONFIRM_CLEAR_TOOL}. Clear the list
+  only when its result is "approved"; otherwise say that you kept the todos.
+- You may also answer general questions."""
 
 
 class Todo(BaseModel):
@@ -55,117 +46,65 @@ class TodoState(BaseModel):
     todos: list[Todo] = []
 
 
-def last_request(messages: list[ModelMessage]) -> ModelRequest | None:
-    last = messages[-1] if messages else None
-    return last if isinstance(last, ModelRequest) else None
-
-
-def user_text(request: ModelRequest) -> str:
-    for part in request.parts:
-        if isinstance(part, UserPromptPart) and isinstance(part.content, str):
-            return part.content
-    return ""
-
-
-async def stream_words(text: str, delay: float) -> AsyncIterator[str]:
-    for word in text.split(" "):
-        await asyncio.sleep(delay)
-        yield word + " "
-
-
-def tool_call(name: str, **args: object) -> dict[int, DeltaToolCall]:
-    return {0: DeltaToolCall(name=name, json_args=json.dumps(args))}
-
-
-def after_tool(part: ToolReturnPart) -> dict[int, DeltaToolCall] | str:
-    """Scripted reaction to a tool result: a follow-up call or a reply."""
-    content = part.model_response_str()
-    if part.tool_name == CONFIRM_CLEAR_TOOL:
-        if APPROVED in content:
-            return tool_call("clear_todos")
-        return "Okay, I kept your todos."
-    return f"Tool {part.tool_name} returned: {content}"
-
-
-def tool_for_prompt(text: str) -> dict[int, DeltaToolCall] | None:
-    """Scripted tool call for a lower-cased prompt, if any."""
-    if "color" in text or "farbe" in text:
-        color = next((c for c in COLORS if c in text), "teal")
-        return tool_call("set_accent_color", color=color)
-    if "time" in text or "zeit" in text:
-        return tool_call("get_server_time")
-    if match := re.match(r"(?:add|todo)\s+(.+)", text):
-        return tool_call("add_todo", text=match.group(1).strip())
-    if match := re.match(r"(?:done|erledigt)\s+(\d+)", text):
-        return tool_call("complete_todo", number=int(match.group(1)))
-    if "clear" in text or "leeren" in text:
-        return tool_call(CONFIRM_CLEAR_TOOL, message="Remove all todos?")
-    return None
-
-
-async def scripted_stream(
-    messages: list[ModelMessage], _info: AgentInfo
-) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
-    request = last_request(messages)
-    if request is None:
-        yield "Nothing to answer."
-        return
-
-    returns = [p for p in request.parts if isinstance(p, ToolReturnPart)]
-    if returns:
-        follow_up = after_tool(returns[-1])
-        if isinstance(follow_up, dict):
-            yield follow_up
-            return
-        async for chunk in stream_words(follow_up, 0.02):
-            yield chunk
-        return
-
-    text = user_text(request).strip().lower()
-    scripted_call = tool_for_prompt(text)
-    if scripted_call is not None:
-        yield scripted_call
-        return
-
-    slow = "slow" in text or "langsam" in text
-    instructions = request.instructions or ""
-    reply = f"You said: {text}. Context I received: {instructions or 'none'}."
-    if slow:
-        reply = " ".join(f"word{i}" for i in range(60))
-    async for chunk in stream_words(reply, 0.25 if slow else 0.02):
-        yield chunk
-
-
 demo_agent: Agent[StateDeps[TodoState], str] = Agent(
-    FunctionModel(stream_function=scripted_stream),
     deps_type=StateDeps[TodoState],
+    name=DEMO_AGENT_ID,
+    instructions=INSTRUCTIONS,
 )
+
+
+@demo_agent.instructions
+def current_todos(ctx: RunContext[StateDeps[TodoState]]) -> str:
+    """The list as it is now, including what the user changed on the page."""
+    todos = ctx.deps.state.todos
+    if not todos:
+        return "The todo list is empty."
+    lines = [
+        f"{number}. [{'x' if todo.done else ' '}] {todo.text}"
+        for number, todo in enumerate(todos, start=1)
+    ]
+    return "The todo list now:\n" + "\n".join(lines)
 
 
 @demo_agent.tool_plain
 def get_server_time() -> str:
-    """Return the current server time in ISO format."""
+    """Return the current server time (UTC) in ISO format."""
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
-@demo_agent.tool
+@demo_agent.tool(sequential=True)
 def add_todo(ctx: RunContext[StateDeps[TodoState]], text: str) -> ToolReturn:
     """Add a todo item to the shared list."""
     ctx.deps.state.todos.append(Todo(text=text))
     return with_state_snapshot(f"Added '{text}'", ctx.deps.state)
 
 
-@demo_agent.tool
-def complete_todo(ctx: RunContext[StateDeps[TodoState]], number: int) -> ToolReturn:
-    """Mark the todo with the given 1-based number as done."""
+@demo_agent.tool(sequential=True)
+def complete_todo(
+    ctx: RunContext[StateDeps[TodoState]], number: int, done: bool = True
+) -> ToolReturn:
+    """Mark the todo with the given 1-based number as done (or open again)."""
     todos = ctx.deps.state.todos
     if not 1 <= number <= len(todos):
         return with_state_snapshot(f"There is no todo {number}", ctx.deps.state)
-    todos[number - 1].done = True
-    return with_state_snapshot(f"Completed '{todos[number - 1].text}'", ctx.deps.state)
+    todo = todos[number - 1]
+    todo.done = done
+    verb = "Completed" if done else "Reopened"
+    return with_state_snapshot(f"{verb} '{todo.text}'", ctx.deps.state)
 
 
-@demo_agent.tool
+@demo_agent.tool(sequential=True)
+def remove_todo(ctx: RunContext[StateDeps[TodoState]], text: str) -> ToolReturn:
+    """Remove one todo, given its exact text."""
+    todos = ctx.deps.state.todos
+    found = next((todo for todo in todos if todo.text == text), None)
+    if found is None:
+        return with_state_snapshot(f"There is no todo '{text}'", ctx.deps.state)
+    todos.remove(found)
+    return with_state_snapshot(f"Removed '{text}'", ctx.deps.state)
+
+
+@demo_agent.tool(sequential=True)
 def clear_todos(ctx: RunContext[StateDeps[TodoState]]) -> ToolReturn:
     """Remove every todo. Only call after the user approved it."""
     count = len(ctx.deps.state.todos)
@@ -178,8 +117,8 @@ def register_demo_agent(registry: AgentRegistry) -> None:
         AgentRegistration(
             agent_id=DEMO_AGENT_ID,
             agent=demo_agent,
-            description="Scripted demo agent (no LLM)",
+            description="Manages a todo list on the page",
             display_name="Demo",
-            deps_factory=state_deps_factory(TodoState),
+            prepare_run=example_run(state_deps_factory(TodoState)),
         )
     )

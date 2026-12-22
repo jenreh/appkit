@@ -16,9 +16,15 @@ from pydantic import ValidationError
 import appkit_mantine as mn
 from appkit_copilotkit import CardRenderSpec, ToolRenderSpec
 from appkit_copilotkit import copilotkit as ck
+from appkit_copilotkit.ui_tools import GENERATIVE_UI_TOOL
 
 from app.copilotkit_dashboard_demo import CARD_TOOL, DASHBOARD_AGENT_ID
-from app.pages.examples.copilotkit_threads import has_thread, thread_id
+from app.pages.examples.copilotkit_threads import (
+    has_thread,
+    run_error_text,
+    sidebar_frame,
+    thread_id,
+)
 from app.sales_dashboard import (
     ALL_REGIONS,
     CHART_TYPES,
@@ -44,19 +50,23 @@ TOOL_CARDS = [
     ToolRenderSpec(
         name="set_chart_type", title="Chart type", arg_fields=["chart_type"]
     ),
+    ToolRenderSpec(
+        name="sales_figures", title="Read figures", arg_fields=["region", "year"]
+    ),
     ToolRenderSpec(name="summarize_dashboard", title="Summary"),
     ToolRenderSpec(name="clear_dashboard", title="Clear dashboard"),
 ]
-CHAT_CARDS = [CardRenderSpec(name=CARD_TOOL, title="Card")]
+CHAT_CARDS = [
+    CardRenderSpec(name=CARD_TOOL, title="Card"),
+    CardRenderSpec(name=GENERATIVE_UI_TOOL, title="Card"),
+]
 
 SUGGESTIONS = [
-    {"title": "Sales dashboard", "message": "show the sales dashboard"},
-    {"title": "Europe 2025", "message": "dashboard for Europe 2025"},
-    {"title": "Bar chart", "message": "switch to a bar chart"},
-    {"title": "Product chart", "message": "chart of revenue by product"},
-    {"title": "KPI card", "message": "kpi card for Europe 2025"},
-    {"title": "Summarize", "message": "summarize the dashboard"},
-    {"title": "Clear", "message": "clear the dashboard"},
+    {"title": "Europe 2025", "message": "Show the dashboard for Europe 2025"},
+    {"title": "Compare", "message": "Compare Europe and Asia over three years"},
+    {"title": "Products", "message": "Chart the revenue by product"},
+    {"title": "Growth", "message": "Which region grew the most since 2022?"},
+    {"title": "Summarize", "message": "Summarize the dashboard for my boss"},
 ]
 
 
@@ -197,7 +207,7 @@ class CopilotKitDashboardState(rx.State):
     @rx.event
     def handle_run_error(self, info: dict[str, Any]) -> None:
         self.run_status = "error"
-        self.last_error = str(info.get("message", ""))
+        self.last_error = run_error_text(info)
 
     @rx.event
     def handle_error(self, error: dict[str, Any]) -> None:
@@ -357,11 +367,6 @@ def _dashboard() -> rx.Component:
 
 def _copilot() -> rx.Component:
     return ck(
-        ck.agent_context(
-            description="Regions and years the sales data covers",
-            value=f"Regions: {', '.join(REGION_NAMES)}. "
-            f"Years: {FIRST_YEAR} to {LAST_YEAR}.",
-        ),
         ck.agent_state_sync(
             agent_id=DASHBOARD_AGENT_ID,
             state=CopilotKitDashboardState.agent_state,
@@ -401,12 +406,11 @@ def dashboard_tab() -> rx.Component:
     """Controls, dashboard and chat of the sales dashboard tab."""
     return mn.stack(
         mn.text(
-            "Ask for a dashboard in the chat: 'show the sales dashboard', "
-            "'dashboard for Europe 2025', 'now Asia', 'switch to a bar chart', "
-            "'chart of revenue by product', 'kpi card', 'summarize the dashboard' "
-            "or 'clear the dashboard'. The agent sends the whole dashboard to the "
-            "page as shared state, and answers chart and card requests with a "
-            "card of Mantine components in the chat.",
+            "Ask anything about the sales data (example data): 'show Europe "
+            "2025', 'compare Europe and Asia over three years', 'which region "
+            "grew the most?'. The agent sends the whole dashboard to the page "
+            "as shared state, and answers questions with cards of Mantine "
+            "components in the chat.",
             c="dimmed",
         ),
         mn.group(
@@ -416,6 +420,6 @@ def dashboard_tab() -> rx.Component:
             align="flex-end",
         ),
         _dashboard(),
-        _copilot(),
+        sidebar_frame(_copilot()),
         gap="md",
     )

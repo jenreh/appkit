@@ -1,30 +1,13 @@
 """Route planner agent for the CopilotKit map example.
 
-A scripted ``FunctionModel`` (no API key needed) turns chat prompts into tool
-calls on a shared ``TripState``. The tools resolve places, fetch a road route
-and send the new state to the page, which draws it on the map.
-
-Prompts (English or German):
-
-- "route from Hamburg via Hannover to Munich" / "von Kiel nach Prag":
-  ``plan_route``
-- "add a stop in Leipzig" / "zwischenstopp in Leipzig": ``add_stop``
-- "remove Leipzig" / "entferne Leipzig": ``remove_stop``
-- "reverse" / "umdrehen": ``reverse_route``
-- "how far is it" / "wie weit": ``route_summary``
-- "which places" / "orte": ``list_places``
-- "show Vienna" / "zeige Wien": frontend tool ``show_place`` (Reflex state)
-- "clear the route" / "löschen": human-in-the-loop ``confirm_clear_route``,
-  then ``clear_route`` when approved
+The tools work on a shared ``TripState``: they find places, fetch a road route
+and send the new state to the page, which draws it on the map. The page adds
+the frontend tool ``show_place`` and the approval ``confirm_clear_route``.
 """
 
 import logging
-import re
-from collections.abc import AsyncIterator
 
 from pydantic_ai import Agent, RunContext, ToolReturn
-from pydantic_ai.messages import ModelMessage, ToolReturnPart
-from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.ui import StateDeps
 
 from appkit_copilotkit.backend.runtime import (
@@ -34,19 +17,14 @@ from appkit_copilotkit.backend.runtime import (
     with_state_snapshot,
 )
 
-from app.copilotkit_demo import (
-    APPROVED,
-    last_request,
-    stream_words,
-    tool_call,
-    user_text,
-)
+from app.copilotkit_model import example_run
 from app.route_planner import (
-    PLACE_NAMES,
+    PlaceSearchError,
     TripState,
     describe,
-    find_place,
+    locate,
     resolve_places,
+    stop_on_route,
     unknown_places_message,
     update_route,
 )
@@ -56,105 +34,39 @@ logger = logging.getLogger(__name__)
 ROUTE_AGENT_ID = "route_planner"
 SHOW_PLACE_TOOL = "show_place"
 CONFIRM_CLEAR_ROUTE_TOOL = "confirm_clear_route"
-HELP_TEXT = (
-    "I plan road trips on the map. Try 'route from Hamburg to Munich', "
-    "'add a stop in Leipzig', 'remove Leipzig', 'reverse', 'how far is it', "
-    "'show Vienna', 'which places' or 'clear the route'."
-)
+INSTRUCTIONS = f"""\
+You plan road trips by car on a map the user sees next to the chat.
+Answer in the language of the
+user's latest message, in at most three sentences.
+- Places can be anywhere: cities, villages, sights, addresses. When a name is
+  ambiguous, add the region or country, for example "Freiburg, Germany".
+- When the user asks for an idea ("a nice stop halfway", "a castle on the way"),
+  pick a real place that fits the route yourself and add it. Say in one
+  sentence why.
+- For a new trip, another order, or several changes at once, call plan_route
+  with the complete list of stops. For one more stop call add_stop and choose
+  the position that makes the smallest detour.
+- To only look at a place without changing the route, call {SHOW_PLACE_TOOL}.
+- Take distances and driving times only from tool results or the current
+  route below. Never estimate them.
+- Before you call clear_route, always call {CONFIRM_CLEAR_ROUTE_TOOL}. Clear the
+  route only when its result is "approved"; otherwise say that you kept it."""
 
-_SPLIT = re.compile(r"\s*(?:,|\band\b|\bund\b)\s*")
-_TRAILER = re.compile(r"\s+(?:by|mit|per|please|bitte)\b.*$")
-_ROUTE = (
-    re.compile(r"from\s+(.+?)(?:\s+via\s+(.+?))?\s+to\s+(.+)"),
-    re.compile(r"von\s+(.+?)(?:\s+über\s+(.+?))?\s+nach\s+(.+)"),
-)
-_CLEAR = re.compile(r"\b(?:clear|reset|löschen|loeschen)\b")
-_REVERSE = re.compile(r"\b(?:reverse|umdrehen|rückweg|way back)\b")
-_REMOVE = re.compile(
-    r"(?:remove|delete|drop|entferne|lösche|ohne)\s+(?:the\s+)?(?:stop\s+)?"
-    r"(?:in\s+|at\s+)?(.+)"
-)
-_ADD = (
-    re.compile(
-        r"(?:add|füge)(?:\s+a)?(?:\s+stop)?(?:\s+(?:in|at|bei))?\s+(.+?)"
-        r"(?:\s+hinzu)?$"
-    ),
-    re.compile(r"(?:zwischenstopp|zwischenhalt|halt|stop)\s+(?:in|at|bei)\s+(.+)"),
-)
-_SHOW = re.compile(r"(?:show|zoom to|fly to|zeige|zeig)\s+(?:me\s+|mir\s+)?(.+)")
-_SUMMARY = re.compile(r"how far|how long|distance|wie weit|wie lange|summary")
-_PLACES = re.compile(r"\b(?:places|cities|orte|städte)\b")
-_PLACE_RULES = (
-    (_REMOVE, "remove_stop"),
-    *((pattern, "add_stop") for pattern in _ADD),
-    (_SHOW, SHOW_PLACE_TOOL),
-)
-_QUESTION_RULES = ((_SUMMARY, "route_summary"), (_PLACES, "list_places"))
-
-
-def _place_arg(text: str) -> str:
-    return _TRAILER.sub("", text).strip(" .?!")
-
-
-def _route_places(text: str) -> list[str] | None:
-    for pattern in _ROUTE:
-        if match := pattern.search(text):
-            start, via, end = match.groups()
-            stops = [start, *(_SPLIT.split(via) if via else []), end]
-            return [_place_arg(stop) for stop in stops if stop.strip()]
-    return None
-
-
-def tool_for_prompt(text: str) -> dict[int, DeltaToolCall] | None:
-    """Scripted tool call for a lower-cased prompt, if any."""
-    if _CLEAR.search(text):
-        return tool_call(CONFIRM_CLEAR_ROUTE_TOOL, message="Remove the whole route?")
-    if _REVERSE.search(text):
-        return tool_call("reverse_route")
-    if places := _route_places(text):
-        return tool_call("plan_route", places=places)
-    for pattern, name in _PLACE_RULES:
-        if match := pattern.match(text):
-            return tool_call(name, place=_place_arg(match.group(1)))
-    name = next((name for pattern, name in _QUESTION_RULES if pattern.search(text)), "")
-    return tool_call(name) if name else None
-
-
-def after_tool(part: ToolReturnPart) -> dict[int, DeltaToolCall] | str:
-    """Scripted reaction to a tool result: a follow-up call or a reply."""
-    content = part.model_response_str()
-    if part.tool_name == CONFIRM_CLEAR_ROUTE_TOOL:
-        if APPROVED in content:
-            return tool_call("clear_route")
-        return "Okay, I kept the route."
-    return content
-
-
-async def scripted_route_stream(
-    messages: list[ModelMessage], _info: AgentInfo
-) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
-    request = last_request(messages)
-    if request is None:
-        yield HELP_TEXT
-        return
-    returns = [p for p in request.parts if isinstance(p, ToolReturnPart)]
-    reply: dict[int, DeltaToolCall] | str | None
-    if returns:
-        reply = after_tool(returns[-1])
-    else:
-        reply = tool_for_prompt(user_text(request).strip().lower()) or HELP_TEXT
-    if isinstance(reply, dict):
-        yield reply
-        return
-    async for chunk in stream_words(reply, 0.02):
-        yield chunk
+SEARCH_DOWN = "The place search does not answer right now. The route is unchanged."
+MIN_STOPS = 2
 
 
 route_agent: Agent[StateDeps[TripState], str] = Agent(
-    FunctionModel(stream_function=scripted_route_stream),
     deps_type=StateDeps[TripState],
     name=ROUTE_AGENT_ID,
+    instructions=INSTRUCTIONS,
 )
+
+
+@route_agent.instructions
+def current_route(ctx: RunContext[StateDeps[TripState]]) -> str:
+    """The route as it is now, including what the user changed on the page."""
+    return f"Current route: {describe(ctx.deps.state)}"
 
 
 async def _changed(trip: TripState) -> ToolReturn:
@@ -162,55 +74,62 @@ async def _changed(trip: TripState) -> ToolReturn:
     return with_state_snapshot(describe(trip), trip)
 
 
-@route_agent.tool
+@route_agent.tool(sequential=True)
 async def plan_route(
     ctx: RunContext[StateDeps[TripState]], places: list[str]
 ) -> ToolReturn | str:
     """Replace the route with the given places, in travel order."""
-    stops, unknown = resolve_places(places)
+    trip = ctx.deps.state
+    try:
+        stops, unknown = await resolve_places(places, trip.stops)
+    except PlaceSearchError:
+        return SEARCH_DOWN
     if unknown:
         return unknown_places_message(unknown)
-    if len(stops) < 2:  # noqa: PLR2004
+    if len(stops) < MIN_STOPS:
         return "A route needs a start and a destination."
-    ctx.deps.state.stops = stops
-    return await _changed(ctx.deps.state)
+    trip.stops = stops
+    return await _changed(trip)
 
 
-@route_agent.tool
+@route_agent.tool(sequential=True)
 async def add_stop(
     ctx: RunContext[StateDeps[TripState]], place: str, position: int | None = None
 ) -> ToolReturn | str:
     """Add a stop. ``position`` is 1-based; default: before the destination."""
-    found = find_place(place)
+    try:
+        found = await locate(place)
+    except PlaceSearchError:
+        return SEARCH_DOWN
     if found is None:
         return unknown_places_message([place])
     stops = ctx.deps.state.stops
-    if any(stop.name == found.name for stop in stops):
+    if stop_on_route(stops, found.name) is not None:
         return f"{found.name} is already on the route."
-    default = len(stops) - 1 if len(stops) >= 2 else len(stops)  # noqa: PLR2004
+    default = len(stops) - 1 if len(stops) >= MIN_STOPS else len(stops)
     index = default if position is None else max(0, min(position - 1, len(stops)))
     stops.insert(index, found)
     return await _changed(ctx.deps.state)
 
 
-@route_agent.tool
+@route_agent.tool(sequential=True)
 async def remove_stop(
     ctx: RunContext[StateDeps[TripState]], place: str
 ) -> ToolReturn | str:
-    """Remove a stop from the route."""
-    found = find_place(place)
+    """Remove a stop, given its name in the current route."""
     trip = ctx.deps.state
-    if found is None or all(stop.name != found.name for stop in trip.stops):
+    found = stop_on_route(trip.stops, place)
+    if found is None:
         return f"{place} is not on the route."
     trip.stops = [stop for stop in trip.stops if stop.name != found.name]
     return await _changed(trip)
 
 
-@route_agent.tool
+@route_agent.tool(sequential=True)
 async def reverse_route(ctx: RunContext[StateDeps[TripState]]) -> ToolReturn | str:
     """Drive the route the other way round."""
     trip = ctx.deps.state
-    if len(trip.stops) < 2:  # noqa: PLR2004
+    if len(trip.stops) < MIN_STOPS:
         return "There is no route to reverse."
     trip.stops = list(reversed(trip.stops))
     return await _changed(trip)
@@ -222,13 +141,7 @@ def route_summary(ctx: RunContext[StateDeps[TripState]]) -> str:
     return describe(ctx.deps.state)
 
 
-@route_agent.tool_plain
-def list_places() -> str:
-    """Places the planner knows."""
-    return f"I know these places: {', '.join(PLACE_NAMES)}."
-
-
-@route_agent.tool
+@route_agent.tool(sequential=True)
 async def clear_route(ctx: RunContext[StateDeps[TripState]]) -> ToolReturn:
     """Remove every stop. Only call after the user approved it."""
     trip = ctx.deps.state
@@ -242,8 +155,8 @@ def register_route_agent(registry: AgentRegistry) -> None:
         AgentRegistration(
             agent_id=ROUTE_AGENT_ID,
             agent=route_agent,
-            description="Scripted route planner (no LLM)",
+            description="Plans road trips on a map",
             display_name="Route planner",
-            deps_factory=state_deps_factory(TripState),
+            prepare_run=example_run(state_deps_factory(TripState)),
         )
     )

@@ -1,49 +1,38 @@
 """Dashboard agent for the CopilotKit dashboard example.
 
-A scripted ``FunctionModel`` (no API key needed) turns chat prompts into tool
-calls. The tools build a complete sales dashboard (KPIs, monthly chart,
-product split, region ranking) and send it to the page as shared state; the
-page renders it with Mantine charts.
-
-Prompts (English or German):
-
-- "sales dashboard for Europe 2025" / "umsatz asien": ``build_dashboard``
-  (region and year are optional and keep their current values)
-- "bar chart" / "liniendiagramm": ``set_chart_type``
-- "chart of products" / "diagramm umsatz nach region" / "kpi card":
-  ``show_card``, which answers in the chat with a card of ``mn.*``
-  components (see ``app.sales_cards``) instead of changing the page
-- "summarize" / "zusammenfassung": ``summarize_dashboard``
-- "clear" / "löschen": ``clear_dashboard``
+``build_dashboard`` and ``set_chart_type`` change the dashboard on the page
+through shared state. In the chat the agent answers with cards: ``show_card``
+draws the usual ones (see ``app.sales_cards``), and for every other question
+the agent reads ``sales_figures`` and designs a card with ``render_ui``.
 """
 
 import logging
-import re
-from collections.abc import AsyncIterator
+from typing import Any
 
 from pydantic_ai import Agent, RunContext, ToolReturn
-from pydantic_ai.messages import ModelMessage, ToolReturnPart
-from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 from pydantic_ai.ui import StateDeps
 
-from appkit_copilotkit import card_payload, is_card
+from appkit_copilotkit import card_payload
 from appkit_copilotkit.backend.runtime import (
     AgentRegistration,
     AgentRegistry,
     state_deps_factory,
     with_state_snapshot,
 )
+from appkit_copilotkit.ui_tools import GENERATIVE_UI_TOOL, generative_ui_toolset
 
-from app.copilotkit_demo import last_request, stream_words, tool_call, user_text
+from app.copilotkit_model import example_run
 from app.sales_cards import CardKind, CardTopic, card_summary, sales_card
 from app.sales_dashboard import (
     ALL_REGIONS,
     DEFAULT_YEAR,
+    FIRST_YEAR,
+    LAST_YEAR,
+    REGION_NAMES,
     ChartType,
     DashboardState,
     describe,
     find_region,
-    region_in_text,
     unknown_region_message,
     year_error,
 )
@@ -54,108 +43,36 @@ from app.sales_dashboard import (
 logger = logging.getLogger(__name__)
 
 DASHBOARD_AGENT_ID = "sales_dashboard"
-HELP_TEXT = (
-    "I build sales dashboards. Try 'sales dashboard', 'dashboard for Europe "
-    "2025', 'now Asia', 'bar chart', 'chart of products', 'kpi card', "
-    "'summarize' or 'clear'."
-)
 CARD_TOOL = "show_card"
-
-_CLEAR = re.compile(r"\b(?:clear|reset|löschen|loeschen|leeren)\b")
-_SUMMARY = re.compile(r"summar|highlight|insight|zusammenfass|überblick")
-_CHART = (
-    (re.compile(r"\bbar\b|balken|säulen"), "bar"),
-    (re.compile(r"\bline\b|linie"), "line"),
-    (re.compile(r"\barea\b|fläche"), "area"),
-)
-_ROUND_CHART: tuple[tuple[re.Pattern[str], CardKind], ...] = (
-    (re.compile(r"\bpie\b|kuchen|torte"), "pie"),
-    (re.compile(r"donut|\bring"), "donut"),
-)
-_CARD_WORD = re.compile(
-    r"chart|diagram|graph|plot|grafik|schaubild|\bpie\b|donut|\bcard|karte|kachel"
-)
-_TOPICS: tuple[tuple[re.Pattern[str], CardTopic], ...] = (
-    (re.compile(r"kpi|kennzahl|key figure"), "kpis"),
-    (re.compile(r"product|produkt"), "products"),
-    (re.compile(r"region|market|markt|länder"), "regions"),
-    (re.compile(r"month|monat|trend|verlauf|revenue|umsatz"), "monthly"),
-)
-_DASHBOARD = re.compile(r"dashboard|sales|revenue|umsatz|verkauf|report|bericht|kpi")
-_YEAR = re.compile(r"\b(20\d\d)\b")
-
-
-def _region_and_year(text: str) -> dict[str, object]:
-    args: dict[str, object] = {}
-    if region := region_in_text(text):
-        args["region"] = region
-    if year := _YEAR.search(text):
-        args["year"] = int(year.group(1))
-    return args
-
-
-def _card_call(text: str) -> dict[int, DeltaToolCall] | None:
-    """A card in the chat (``show_card``) or a new page chart type."""
-    if not _CARD_WORD.search(text):
-        return None
-    kind = next((kind for pattern, kind in _CHART if pattern.search(text)), None)
-    topic = next((topic for pattern, topic in _TOPICS if pattern.search(text)), None)
-    if topic is None and kind is not None:
-        return tool_call("set_chart_type", chart_type=kind)
-    if round_kind := next((k for p, k in _ROUND_CHART if p.search(text)), None):
-        kind, topic = round_kind, topic or "products"
-    args = {"topic": topic or "monthly", **_region_and_year(text)}
-    if kind:
-        args["kind"] = kind
-    return tool_call(CARD_TOOL, **args)
-
-
-def tool_for_prompt(text: str) -> dict[int, DeltaToolCall] | None:
-    """Scripted tool call for a lower-cased prompt, if any."""
-    if _CLEAR.search(text):
-        return tool_call("clear_dashboard")
-    if call := _card_call(text):
-        return call
-    if _SUMMARY.search(text):
-        return tool_call("summarize_dashboard")
-    args = _region_and_year(text)
-    if args or _DASHBOARD.search(text):
-        return tool_call("build_dashboard", **args)
-    return None
-
-
-def reply_after_tool(part: ToolReturnPart) -> str:
-    """Chat text after a tool result; a card is drawn by its renderer."""
-    if is_card(part.content):
-        return f"Here is the card: {part.content['summary']}."
-    return part.model_response_str()
-
-
-async def scripted_dashboard_stream(
-    messages: list[ModelMessage], _info: AgentInfo
-) -> AsyncIterator[str | dict[int, DeltaToolCall]]:
-    request = last_request(messages)
-    if request is None:
-        yield HELP_TEXT
-        return
-    returns = [p for p in request.parts if isinstance(p, ToolReturnPart)]
-    if returns:
-        reply = reply_after_tool(returns[-1])
-    else:
-        call = tool_for_prompt(user_text(request).strip().lower())
-        if call is not None:
-            yield call
-            return
-        reply = HELP_TEXT
-    async for chunk in stream_words(reply, 0.02):
-        yield chunk
+INSTRUCTIONS = f"""\
+You are a sales analyst. The user sees a sales dashboard next to the chat.
+Answer in the language of the
+user's latest message, briefly.
+- The data covers the regions {", ".join(REGION_NAMES)} and the years
+  {FIRST_YEAR} to {LAST_YEAR}. Revenue is in thousand euros (k€).
+- "Show", "open" or "switch" the dashboard: build_dashboard. Another chart type
+  on the page: set_chart_type.
+- One chart or card in the chat about a single region and year: {CARD_TOOL}.
+- Anything else, such as comparing regions or years: read the numbers with
+  sales_figures (one call per region and year), then answer in words or design
+  a card with {GENERATIVE_UI_TOOL}.
+- Take every number from a tool result or the current dashboard. Never invent
+  or guess one."""
 
 
 dashboard_agent: Agent[StateDeps[DashboardState], str] = Agent(
-    FunctionModel(stream_function=scripted_dashboard_stream),
     deps_type=StateDeps[DashboardState],
     name=DASHBOARD_AGENT_ID,
+    instructions=INSTRUCTIONS,
+    toolsets=[generative_ui_toolset()],
 )
+
+
+@dashboard_agent.instructions
+def current_dashboard(ctx: RunContext[StateDeps[DashboardState]]) -> str:
+    """The dashboard as it is now, including what the user changed on the page."""
+    dashboard = ctx.deps.state
+    return f"Current dashboard ({dashboard.chart_type} chart): {describe(dashboard)}"
 
 
 def _build_for(
@@ -175,7 +92,7 @@ def _build_for(
     return build(canonical, chosen_year, current.chart_type)
 
 
-@dashboard_agent.tool
+@dashboard_agent.tool(sequential=True)
 def build_dashboard(
     ctx: RunContext[StateDeps[DashboardState]],
     region: str | None = None,
@@ -192,7 +109,20 @@ def build_dashboard(
     return with_state_snapshot(describe(ctx.deps.state), ctx.deps.state)
 
 
-@dashboard_agent.tool
+@dashboard_agent.tool_plain
+def sales_figures(region: str, year: int) -> dict[str, Any] | str:
+    """Read the numbers of one region and year; changes nothing.
+
+    Returns KPIs, revenue per month (with the previous year), per product and
+    per region.
+    """
+    built = _build_for(DashboardState(), region, year)
+    if isinstance(built, str):
+        return built
+    return built.model_dump(mode="json", exclude={"chart_type"})
+
+
+@dashboard_agent.tool(sequential=True)
 def set_chart_type(
     ctx: RunContext[StateDeps[DashboardState]], chart_type: ChartType
 ) -> ToolReturn | str:
@@ -210,7 +140,7 @@ def summarize_dashboard(ctx: RunContext[StateDeps[DashboardState]]) -> str:
     return describe(ctx.deps.state)
 
 
-@dashboard_agent.tool
+@dashboard_agent.tool(sequential=True)
 def clear_dashboard(ctx: RunContext[StateDeps[DashboardState]]) -> ToolReturn:
     """Remove the dashboard from the page."""
     ctx.deps.state = DashboardState(chart_type=ctx.deps.state.chart_type)
@@ -244,8 +174,8 @@ def register_dashboard_agent(registry: AgentRegistry) -> None:
         AgentRegistration(
             agent_id=DASHBOARD_AGENT_ID,
             agent=dashboard_agent,
-            description="Scripted sales dashboard builder (no LLM)",
+            description="Builds sales dashboards and answers questions about them",
             display_name="Sales dashboard",
-            deps_factory=state_deps_factory(DashboardState),
+            prepare_run=example_run(state_deps_factory(DashboardState)),
         )
     )

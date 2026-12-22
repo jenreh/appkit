@@ -1,14 +1,14 @@
 # ruff: noqa: SLF001
-"""CopilotKit demo: page state handlers, the scripted agent and its tools."""
+"""CopilotKit demo: page state handlers, the agent and its tools."""
 
 import json
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from _model_test_support import ModelScript
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic_ai.messages import ToolReturnPart
 
 from appkit_auth.fastapi import require_session
 from appkit_auth.users import User
@@ -16,9 +16,7 @@ from appkit_copilotkit.backend.runtime import AgentRegistry, create_copilotkit_r
 
 from app.copilotkit_demo import (
     CONFIRM_CLEAR_TOOL,
-    after_tool,
     register_demo_agent,
-    tool_for_prompt,
 )
 from app.pages.examples.copilotkit_examples import (
     CONFIRM_CLEAR,
@@ -157,45 +155,11 @@ class TestRunAndToolEvents:
         assert state.tool_log[0] == f"entry {MAX_LOG_ENTRIES + 2}"
 
 
-class TestScript:
-    @pytest.mark.parametrize(
-        ("prompt", "tool", "args"),
-        [
-            ("set the color to violet", "set_accent_color", {"color": "violet"}),
-            ("farbe bitte", "set_accent_color", {"color": "teal"}),
-            ("what time is it", "get_server_time", {}),
-            ("add buy milk", "add_todo", {"text": "buy milk"}),
-            ("done 2", "complete_todo", {"number": 2}),
-            ("clear the list", CONFIRM_CLEAR_TOOL, {"message": "Remove all todos?"}),
-        ],
-    )
-    def test_tool_for_prompt(self, prompt: str, tool: str, args: dict) -> None:
-        call = tool_for_prompt(prompt)
-        assert call is not None
-        assert call[0].name == tool
-        assert json.loads(str(call[0].json_args)) == args
-
-    def test_plain_prompt_has_no_tool(self) -> None:
-        assert tool_for_prompt("hello") is None
-
-    def test_after_confirm(self) -> None:
-        approved = ToolReturnPart(CONFIRM_CLEAR_TOOL, "approved", tool_call_id="c")
-        rejected = ToolReturnPart(CONFIRM_CLEAR_TOOL, "rejected", tool_call_id="c")
-        follow_up = after_tool(approved)
-        assert isinstance(follow_up, dict)
-        assert follow_up[0].name == "clear_todos"
-        assert after_tool(rejected) == "Okay, I kept your todos."
-
-    def test_after_other_tool(self) -> None:
-        part = ToolReturnPart("get_server_time", "12:00", tool_call_id="c")
-        assert after_tool(part) == "Tool get_server_time returned: 12:00"
-
-
 # ---------------------------------------------------------------------------
 # The demo agent behind the runtime router
 # ---------------------------------------------------------------------------
 @pytest.fixture
-def client() -> Iterator[TestClient]:
+def client(script: ModelScript) -> Iterator[TestClient]:
     registry = AgentRegistry()
     register_demo_agent(registry)
     app = FastAPI()
@@ -234,60 +198,73 @@ def _user(text: str) -> dict:
     return {"id": "m1", "role": "user", "content": text}
 
 
+def _todos(*texts: str) -> dict:
+    return {"todos": [{"text": text, "done": False} for text in texts]}
+
+
 class TestDemoAgent:
-    def test_add_todo_emits_state_snapshot(self, client: TestClient) -> None:
-        events = _events(
-            client,
-            [_user("add buy milk")],
-            state={"todos": [{"text": "old", "done": False}]},
-        )
-        assert _snapshots(events)[-1] == {
-            "todos": [
-                {"text": "old", "done": False},
-                {"text": "buy milk", "done": False},
-            ]
-        }
+    def test_add_todo_emits_state_snapshot(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        script.call("add_todo", text="buy milk")
+        events = _events(client, [_user("we need milk")], state=_todos("old"))
+        assert _snapshots(events)[-1] == _todos("old", "buy milk")
+        assert "2. [ ] buy milk" in script.instructions
 
-    def test_complete_todo(self, client: TestClient) -> None:
-        state = {"todos": [{"text": "a", "done": False}]}
-        events = _events(client, [_user("done 1")], state=state)
-        assert _snapshots(events)[-1] == {"todos": [{"text": "a", "done": True}]}
-        events = _events(client, [_user("done 7")], state=state)
-        assert _snapshots(events)[-1] == state
+    def test_complete_and_reopen(self, client: TestClient, script: ModelScript) -> None:
+        state = _todos("a")
+        done = {"todos": [{"text": "a", "done": True}]}
+        script.call("complete_todo", number=1)
+        assert _snapshots(_events(client, [_user("x")], state=state))[-1] == done
+        script.call("complete_todo", number=1, done=False)
+        assert _snapshots(_events(client, [_user("x")], state=done))[-1] == state
+        script.call("complete_todo", number=7)
+        assert _snapshots(_events(client, [_user("x")], state=state))[-1] == state
 
-    def test_clear_asks_then_clears_after_approval(self, client: TestClient) -> None:
+    def test_remove_todo(self, client: TestClient, script: ModelScript) -> None:
+        script.call("remove_todo", text="a")
+        events = _events(client, [_user("x")], state=_todos("a", "b"))
+        assert _snapshots(events)[-1] == _todos("b")
+        script.call("remove_todo", text="z")
+        events = _events(client, [_user("x")], state=_todos("b"))
+        assert _snapshots(events)[-1] == _todos("b")
+
+    def test_server_time_and_page_context(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        script.call("get_server_time")
+        note = {"description": "Note", "value": "short answers"}
+        events = _events(client, [_user("time?")], context=[note])
+        results = [e for e in events if e["type"] == "TOOL_CALL_RESULT"]
+        assert results[-1]["content"].endswith("+00:00")
+        assert "- Note: short answers" in script.instructions
+        assert "The todo list is empty." in script.instructions
+
+    def test_clear_asks_then_clears_after_approval(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
         tool = {
             "name": CONFIRM_CLEAR.name,
             "description": CONFIRM_CLEAR.description,
             "parameters": CONFIRM_CLEAR.parameters,
         }
-        state = {"todos": [{"text": "a", "done": False}]}
-        first = _events(client, [_user("clear")], tools=[tool], state=state)
+        script.call(CONFIRM_CLEAR_TOOL, message="Sure?")
+        first = _events(client, [_user("clear")], tools=[tool], state=_todos("a"))
         call = next(e for e in first if e["type"] == "TOOL_CALL_START")
         assert call["toolCallName"] == CONFIRM_CLEAR_TOOL
-
+        function = {"name": CONFIRM_CLEAR_TOOL, "arguments": '{"message": "Sure?"}'}
+        call_id = call["toolCallId"]
         history = [
             _user("clear"),
             {
                 "id": "a1",
                 "role": "assistant",
                 "toolCalls": [
-                    {
-                        "id": call["toolCallId"],
-                        "type": "function",
-                        "function": {
-                            "name": CONFIRM_CLEAR_TOOL,
-                            "arguments": '{"message": "Remove all todos?"}',
-                        },
-                    }
+                    {"id": call_id, "type": "function", "function": function}
                 ],
             },
-            {
-                "id": "t1",
-                "role": "tool",
-                "toolCallId": call["toolCallId"],
-                "content": "approved",
-            },
+            {"id": "t1", "role": "tool", "toolCallId": call_id, "content": "approved"},
         ]
-        second = _events(client, history, tools=[tool], state=state)
+        script.call("clear_todos")
+        second = _events(client, history, tools=[tool], state=_todos("a"))
         assert _snapshots(second)[-1] == {"todos": []}

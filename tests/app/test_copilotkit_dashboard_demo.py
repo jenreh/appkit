@@ -1,28 +1,24 @@
 # ruff: noqa: SLF001
-"""CopilotKit dashboard example: page state, the scripted agent and its tools."""
+"""CopilotKit dashboard example: page state, the agent and its tools."""
 
 import json
 from collections.abc import Iterator
 from typing import Any
 
 import pytest
+from _model_test_support import ModelScript
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic_ai.messages import ToolReturnPart
 
-import appkit_mantine as mn
 from appkit_auth.fastapi import require_session
 from appkit_auth.users import User
-from appkit_copilotkit import card_payload, is_card
+from appkit_copilotkit import GENERATIVE_UI_TOOL, is_card
 from appkit_copilotkit.backend.runtime import AgentRegistry, create_copilotkit_router
 
 from app.copilotkit_dashboard_demo import (
     CARD_TOOL,
     DASHBOARD_AGENT_ID,
-    HELP_TEXT,
     register_dashboard_agent,
-    reply_after_tool,
-    tool_for_prompt,
 )
 from app.pages.examples.copilotkit_dashboard_examples import (
     MAX_LOG_ENTRIES,
@@ -184,69 +180,10 @@ class TestRunEvents:
 
 
 # ---------------------------------------------------------------------------
-# Script
-# ---------------------------------------------------------------------------
-class TestScript:
-    @pytest.mark.parametrize(
-        ("prompt", "tool", "args"),
-        [
-            ("clear the dashboard", "clear_dashboard", {}),
-            ("switch to a bar chart", "set_chart_type", {"chart_type": "bar"}),
-            ("liniendiagramm bitte", "set_chart_type", {"chart_type": "line"}),
-            ("area chart", "set_chart_type", {"chart_type": "area"}),
-            ("summarize the dashboard", "summarize_dashboard", {}),
-            ("show the sales dashboard", "build_dashboard", {}),
-            (
-                "dashboard for europe 2025",
-                "build_dashboard",
-                {"region": "Europe", "year": 2025},
-            ),
-            ("now asia", "build_dashboard", {"region": "Asia Pacific"}),
-            ("and 2023?", "build_dashboard", {"year": 2023}),
-            ("chart of revenue by product", CARD_TOOL, {"topic": "products"}),
-            (
-                "bar chart of revenue by region",
-                CARD_TOOL,
-                {"topic": "regions", "kind": "bar"},
-            ),
-            (
-                "diagramm umsatzverlauf europa 2025",
-                CARD_TOOL,
-                {"topic": "monthly", "region": "Europe", "year": 2025},
-            ),
-            ("show me a chart", CARD_TOOL, {"topic": "monthly"}),
-            ("kpi card for europe", CARD_TOOL, {"topic": "kpis", "region": "Europe"}),
-            ("a pie chart", CARD_TOOL, {"topic": "products", "kind": "pie"}),
-            (
-                "donut of the regions",
-                CARD_TOOL,
-                {"topic": "regions", "kind": "donut"},
-            ),
-        ],
-    )
-    def test_tool_for_prompt(self, prompt: str, tool: str, args: dict) -> None:
-        call = tool_for_prompt(prompt)
-        assert call is not None
-        assert call[0].name == tool
-        assert json.loads(str(call[0].json_args)) == args
-
-    @pytest.mark.parametrize("prompt", ["hello", "something nice"])
-    def test_no_tool(self, prompt: str) -> None:
-        assert tool_for_prompt(prompt) is None
-
-    def test_reply_after_a_chart_names_it(self) -> None:
-        card = card_payload(mn.text("x"), summary="T")
-        part = ToolReturnPart(tool_name=CARD_TOOL, content=card, tool_call_id="c")
-        assert reply_after_tool(part) == "Here is the card: T."
-        text = ToolReturnPart(tool_name="x", content="done", tool_call_id="c")
-        assert reply_after_tool(text) == "done"
-
-
-# ---------------------------------------------------------------------------
 # The dashboard agent behind the runtime router
 # ---------------------------------------------------------------------------
 @pytest.fixture
-def client() -> Iterator[TestClient]:
+def client(script: ModelScript) -> Iterator[TestClient]:
     registry = AgentRegistry()
     register_dashboard_agent(registry)
     app = FastAPI()
@@ -285,15 +222,25 @@ def _reply(events: list[dict]) -> str:
     return "".join(e["delta"] for e in events if e["type"] == "TEXT_MESSAGE_CONTENT")
 
 
-class TestDashboardAgent:
-    def test_builds_the_default_dashboard(self, client: TestClient) -> None:
-        events = _events(client, "show the sales dashboard")
-        snapshot = _snapshot(events)
-        expected = build_dashboard(ALL_REGIONS, DEFAULT_YEAR)
-        assert snapshot == expected.model_dump(mode="json")
-        assert _reply(events).startswith(f"{ALL_REGIONS} {DEFAULT_YEAR}: revenue")
+def _result(events: list[dict]) -> str:
+    return [e["content"] for e in events if e["type"] == "TOOL_CALL_RESULT"][-1]
 
-    def test_keeps_region_year_and_chart_type(self, client: TestClient) -> None:
+
+class TestDashboardAgent:
+    def test_builds_the_default_dashboard(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        script.call("build_dashboard")
+        events = _events(client, "show the sales dashboard")
+        expected = build_dashboard(ALL_REGIONS, DEFAULT_YEAR)
+        assert _snapshot(events) == expected.model_dump(mode="json")
+        assert _reply(events).startswith(f"{ALL_REGIONS} {DEFAULT_YEAR}: revenue")
+        assert f"(area chart): {ALL_REGIONS}" in script.instructions
+
+    def test_keeps_region_year_and_chart_type(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        script.call("build_dashboard", year=2022)
         snapshot = _snapshot(_events(client, "now 2022", state=_europe("bar")))
         assert snapshot is not None
         assert (snapshot["region"], snapshot["year"], snapshot["chart_type"]) == (
@@ -302,60 +249,86 @@ class TestDashboardAgent:
             "bar",
         )
 
-    def test_rejects_unknown_year(self, client: TestClient) -> None:
-        events = _events(client, "dashboard 2031")
+    @pytest.mark.parametrize("tool", ["build_dashboard", "sales_figures", CARD_TOOL])
+    @pytest.mark.parametrize(
+        ("region", "year", "reply"),
+        [
+            ("Europe", 2031, "I only have data from 2020 to 2026."),
+            ("Mars", 2025, "I don't know the region Mars."),
+        ],
+    )
+    def test_rejects_unknown_data(
+        self,
+        client: TestClient,
+        script: ModelScript,
+        tool: str,
+        region: str,
+        year: int,
+        reply: str,
+    ) -> None:
+        script.call(tool, region=region, year=year)
+        events = _events(client, "x")
         assert _snapshot(events) is None
-        assert _reply(events) == "I only have data from 2020 to 2026. "
+        assert _reply(events).startswith(reply)
 
-    def test_rejects_unknown_region_in_state(self, client: TestClient) -> None:
-        state = _europe() | {"region": "Mars"}
-        events = _events(client, "sales dashboard", state=state)
-        assert _reply(events).startswith("I don't know the region Mars.")
+    def test_sales_figures_do_not_change_the_page(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        script.call("sales_figures", region="asia", year=2024)
+        events = _events(client, "x", state=_europe())
+        assert _snapshot(events) is None
+        figures = json.loads(_result(events))
+        assert (figures["region"], figures["year"]) == ("Asia Pacific", 2024)
+        assert len(figures["monthly"]) == 12
 
-    def test_set_chart_type(self, client: TestClient) -> None:
+    def test_designs_its_own_card(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        spec = {"type": "text", "props": {}, "children": ["Europe leads"]}
+        script.call(GENERATIVE_UI_TOOL, spec=spec, summary="Comparison")
+        card = json.loads(_result(_events(client, "compare")))
+        assert is_card(card)
+        assert card["summary"] == "Comparison"
+
+    def test_set_chart_type(self, client: TestClient, script: ModelScript) -> None:
+        script.call("set_chart_type", chart_type="line")
         events = _events(client, "line chart", state=_europe())
         snapshot = _snapshot(events)
         assert snapshot is not None
         assert snapshot["chart_type"] == "line"
-        assert _reply(events) == "The chart is now a line chart. "
 
-    def test_chart_type_needs_a_dashboard(self, client: TestClient) -> None:
+    def test_chart_type_needs_a_dashboard(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        script.call("set_chart_type", chart_type="bar")
         events = _events(client, "bar chart")
         assert _snapshot(events) is None
         assert _reply(events).startswith("There is no dashboard yet.")
 
-    def test_summarize(self, client: TestClient) -> None:
+    def test_summarize(self, client: TestClient, script: ModelScript) -> None:
+        script.call("summarize_dashboard")
         reply = _reply(_events(client, "summarize", state=_europe()))
         assert reply.startswith("Europe 2025: revenue")
 
-    def test_clear_keeps_the_chart_type(self, client: TestClient) -> None:
-        events = _events(client, "clear", state=_europe("bar"))
-        snapshot = _snapshot(events)
+    def test_clear_keeps_the_chart_type(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        script.call("clear_dashboard")
+        snapshot = _snapshot(_events(client, "clear", state=_europe("bar")))
         assert snapshot is not None
         assert (snapshot["kpis"], snapshot["chart_type"]) == ([], "bar")
-        assert _reply(events) == "The dashboard is cleared. "
 
-    def test_help_for_other_prompts(self, client: TestClient) -> None:
-        assert _reply(_events(client, "hello")) == HELP_TEXT + " "
-
-    def test_show_card_answers_in_the_chat(self, client: TestClient) -> None:
-        events = _events(client, "chart of revenue by product", state=_europe())
-        assert _snapshot(events) is None
-        results = [e for e in events if e["type"] == "TOOL_CALL_RESULT"]
-        card = json.loads(results[-1]["content"])
-        assert is_card(card)
-        title = "Revenue by product · Europe · 2025"
-        assert card["summary"] == title
-        assert card["tree"]["$tag"] == "Card"
-        assert _reply(events) == f"Here is the card: {title}. "
-
-    def test_show_card_without_dashboard_uses_defaults(
-        self, client: TestClient
+    @pytest.mark.parametrize(
+        ("state", "place"),
+        [(_europe(), "Europe · 2025"), ({}, f"{ALL_REGIONS} · {DEFAULT_YEAR}")],
+    )
+    def test_show_card_answers_in_the_chat(
+        self, client: TestClient, script: ModelScript, state: dict, place: str
     ) -> None:
-        reply = _reply(_events(client, "show me a chart"))
-        title = f"Monthly revenue · {ALL_REGIONS} · {DEFAULT_YEAR}"
-        assert reply == f"Here is the card: {title}. "
-
-    def test_show_card_rejects_unknown_year(self, client: TestClient) -> None:
-        reply = _reply(_events(client, "chart of products 2031"))
-        assert reply == "I only have data from 2020 to 2026. "
+        script.call(CARD_TOOL, topic="products")
+        events = _events(client, "chart of revenue by product", state=state)
+        assert _snapshot(events) is None
+        card = json.loads(_result(events))
+        assert is_card(card)
+        assert card["summary"] == f"Revenue by product · {place}"
+        assert card["tree"]["$tag"] == "Card"

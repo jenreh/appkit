@@ -96,10 +96,13 @@ def test_thread_state_keeps_and_renews_its_key() -> None:
     ensure(state)
     first = state.session_key
     assert len(first) == 32
+    assert state.is_new
     ensure(state)
     assert state.session_key == first
+    assert not state.is_new
     renew(state)
     assert state.session_key not in {"", first}
+    assert state.is_new
 
 
 def test_thread_id_names_the_agent() -> None:

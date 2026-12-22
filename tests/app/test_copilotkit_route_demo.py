@@ -1,5 +1,5 @@
 # ruff: noqa: SLF001
-"""CopilotKit route example: page state, the scripted agent and its tools."""
+"""CopilotKit route example: page state, the agent and its tools."""
 
 import json
 from collections.abc import Iterator
@@ -8,10 +8,10 @@ from typing import Any
 
 import httpx2
 import pytest
+from _model_test_support import ModelScript
 from _route_test_support import ROAD_PATH
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic_ai.messages import ToolReturnPart
 from pydantic_ai.ui import StateDeps
 
 from appkit_auth.fastapi import require_session
@@ -20,13 +20,12 @@ from appkit_copilotkit.backend.runtime import AgentRegistry, create_copilotkit_r
 
 from app.copilotkit_route_demo import (
     CONFIRM_CLEAR_ROUTE_TOOL,
-    HELP_TEXT,
     ROUTE_AGENT_ID,
+    SEARCH_DOWN,
     SHOW_PLACE_TOOL,
-    after_tool,
+    add_stop,
     plan_route,
     register_route_agent,
-    tool_for_prompt,
 )
 from app.pages.examples.copilotkit_route_examples import (
     CONFIRM_CLEAR_ROUTE,
@@ -162,8 +161,8 @@ class TestLocalEdits:
 
 
 class TestShowPlaceTool:
-    def test_moves_the_map_and_resolves(self, state: _Stub) -> None:
-        event = _handler("handle_tool_call")(
+    async def test_moves_the_map_and_resolves(self, state: _Stub) -> None:
+        event = await _handler("handle_tool_call")(
             state, "c1", SHOW_PLACE_TOOL, {"place": "Wien"}, None
         )
         (west, south), (east, north) = state.bounds
@@ -171,19 +170,27 @@ class TestShowPlaceTool:
         assert south < 48.2082 < north
         assert "resolve" in _call_args(event)
 
-    def test_rejects_unknown_place(self, state: _Stub) -> None:
-        event = _handler("handle_tool_call")(
+    @pytest.mark.usefixtures("broken_routing")
+    async def test_rejects_when_the_search_is_down(self, state: _Stub) -> None:
+        event = await _handler("handle_tool_call")(
+            state, "c1", SHOW_PLACE_TOOL, {"place": "Erfurt"}, None
+        )
+        assert "reject" in _call_args(event)
+
+    @pytest.mark.usefixtures("road_routing")
+    async def test_rejects_unknown_place(self, state: _Stub) -> None:
+        event = await _handler("handle_tool_call")(
             state, "c1", SHOW_PLACE_TOOL, {"place": "Atlantis"}, None
         )
         assert "reject" in _call_args(event)
         assert state.bounds == DEFAULT_BOUNDS
 
-    def test_rejects_unknown_tool(self, state: _Stub) -> None:
-        event = _handler("handle_tool_call")(state, "c1", "other", {}, None)
+    async def test_rejects_unknown_tool(self, state: _Stub) -> None:
+        event = await _handler("handle_tool_call")(state, "c1", "other", {}, None)
         assert "reject" in _call_args(event)
 
-    def test_skips_expired_call(self, state: _Stub) -> None:
-        event = _handler("handle_tool_call")(
+    async def test_skips_expired_call(self, state: _Stub) -> None:
+        event = await _handler("handle_tool_call")(
             state, "c1", SHOW_PLACE_TOOL, {"place": "Wien"}, 0
         )
         assert event is None
@@ -216,74 +223,12 @@ class TestRunEvents:
 
 
 # ---------------------------------------------------------------------------
-# Scripted model
-# ---------------------------------------------------------------------------
-class TestScript:
-    @pytest.mark.parametrize(
-        ("prompt", "tool", "args"),
-        [
-            (
-                "route from hamburg to munich",
-                "plan_route",
-                {"places": ["hamburg", "munich"]},
-            ),
-            (
-                "plan a trip from kiel via hannover, kassel and ulm to rome please",
-                "plan_route",
-                {"places": ["kiel", "hannover", "kassel", "ulm", "rome"]},
-            ),
-            (
-                "von köln über frankfurt nach münchen mit dem auto",
-                "plan_route",
-                {"places": ["köln", "frankfurt", "münchen"]},
-            ),
-            ("add a stop in leipzig", "add_stop", {"place": "leipzig"}),
-            ("füge dresden hinzu", "add_stop", {"place": "dresden"}),
-            ("zwischenstopp in erfurt", "add_stop", {"place": "erfurt"}),
-            ("remove leipzig", "remove_stop", {"place": "leipzig"}),
-            ("entferne den stop in kiel", "remove_stop", {"place": "den stop in kiel"}),
-            ("show me vienna?", SHOW_PLACE_TOOL, {"place": "vienna"}),
-            ("reverse the route", "reverse_route", {}),
-            ("how far is it", "route_summary", {}),
-            ("which places do you know", "list_places", {}),
-            (
-                "clear the route",
-                CONFIRM_CLEAR_ROUTE_TOOL,
-                {"message": "Remove the whole route?"},
-            ),
-        ],
-    )
-    def test_tool_for_prompt(self, prompt: str, tool: str, args: dict) -> None:
-        call = tool_for_prompt(prompt)
-        assert call is not None
-        assert call[0].name == tool
-        assert json.loads(str(call[0].json_args)) == args
-
-    def test_plain_prompt_has_no_tool(self) -> None:
-        assert tool_for_prompt("hello") is None
-
-    def test_after_confirm(self) -> None:
-        approved = ToolReturnPart(
-            CONFIRM_CLEAR_ROUTE_TOOL, "approved", tool_call_id="c"
-        )
-        rejected = ToolReturnPart(
-            CONFIRM_CLEAR_ROUTE_TOOL, "rejected", tool_call_id="c"
-        )
-        follow_up = after_tool(approved)
-        assert isinstance(follow_up, dict)
-        assert follow_up[0].name == "clear_route"
-        assert after_tool(rejected) == "Okay, I kept the route."
-
-    def test_other_results_are_the_reply(self) -> None:
-        part = ToolReturnPart("route_summary", "Kiel → Rostock", tool_call_id="c")
-        assert after_tool(part) == "Kiel → Rostock"
-
-
-# ---------------------------------------------------------------------------
 # The route agent behind the runtime router
 # ---------------------------------------------------------------------------
 @pytest.fixture
-def client(road_routing: list[httpx2.Request]) -> Iterator[TestClient]:
+def client(
+    road_routing: list[httpx2.Request], script: ModelScript
+) -> Iterator[TestClient]:
     registry = AgentRegistry()
     register_route_agent(registry)
     app = FastAPI()
@@ -368,89 +313,119 @@ def _spec(spec: Any) -> dict:
 
 
 class TestRouteAgent:
-    def test_plan_route(self, client: TestClient) -> None:
-        events = _events(client, [_user("route from Hamburg via Leipzig to München")])
+    def test_plan_route(self, client: TestClient, script: ModelScript) -> None:
+        script.call("plan_route", places=["Hamburg", "Erfurt, Germany", "München"])
+        events = _events(client, [_user("plan a trip")])
         snapshot = _snapshot(events)
-        assert _names(snapshot) == ["Hamburg", "Leipzig", "Munich"]
+        assert _names(snapshot) == ["Hamburg", "Erfurt", "Munich"]
         assert snapshot is not None
         assert (snapshot["path"], snapshot["distance_km"]) == (ROAD_PATH, 600)
         assert "600 km, about 6 h 00 min (by road)" in _reply(events)
 
-    def test_plan_route_with_unknown_place(self, client: TestClient) -> None:
-        events = _events(client, [_user("route from Hamburg to Atlantis")])
+    def test_model_sees_the_route_after_each_change(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        _events(client, [_user("hello")], state=_state("kiel", "munich"))
+        assert "Current route: Kiel → Munich" in script.instructions
+        script.call("add_stop", place="Erfurt")
+        _events(client, [_user("via Erfurt")], state=_state("kiel", "munich"))
+        assert "Current route: Kiel → Erfurt → Munich" in script.instructions
+
+    def test_unknown_place(self, client: TestClient, script: ModelScript) -> None:
+        script.call("plan_route", places=["Hamburg", "Atlantis"])
+        events = _events(client, [_user("go")])
         assert _snapshot(events) is None
-        assert _reply(events).startswith("I don't know atlantis.")
+        assert _reply(events).startswith("I could not find Atlantis.")
 
     async def test_plan_route_needs_two_places(self) -> None:
         ctx = SimpleNamespace(deps=StateDeps(TripState()))
         reply = await plan_route(ctx, ["kiel"])
         assert reply == "A route needs a start and a destination."
 
-    def test_add_stop_goes_before_destination(self, client: TestClient) -> None:
-        events = _events(
-            client, [_user("add a stop in Leipzig")], state=_state("kiel", "munich")
-        )
-        assert _names(_snapshot(events)) == ["Kiel", "Leipzig", "Munich"]
+    @pytest.mark.usefixtures("broken_routing")
+    async def test_search_down_keeps_the_route(self) -> None:
+        trip = TripState.model_validate(_state("kiel", "munich"))
+        ctx = SimpleNamespace(deps=StateDeps(trip))
+        assert await plan_route(ctx, ["kiel", "Erfurt"]) == SEARCH_DOWN
+        assert await add_stop(ctx, "Erfurt") == SEARCH_DOWN
+        assert len(trip.stops) == 2
 
-    def test_add_stop_to_short_route_appends(self, client: TestClient) -> None:
-        events = _events(client, [_user("add Rostock")], state=_state("kiel"))
-        assert _names(_snapshot(events)) == ["Kiel", "Rostock"]
+    @pytest.mark.parametrize(
+        ("stops", "args", "names"),
+        [
+            (["kiel", "munich"], {}, ["Kiel", "Leipzig", "Munich"]),
+            (["kiel", "munich"], {"position": 1}, ["Leipzig", "Kiel", "Munich"]),
+            (["kiel"], {}, ["Kiel", "Leipzig"]),
+        ],
+    )
+    def test_add_stop(
+        self,
+        client: TestClient,
+        script: ModelScript,
+        stops: list[str],
+        args: dict[str, int],
+        names: list[str],
+    ) -> None:
+        script.call("add_stop", place="Leipzig", **args)
+        events = _events(client, [_user("add")], state=_state(*stops))
+        assert _names(_snapshot(events)) == names
 
-    def test_add_known_or_unknown_stop(self, client: TestClient) -> None:
-        state = _state("kiel", "munich")
-        events = _events(client, [_user("add kiel")], state=state)
-        assert _reply(events) == "Kiel is already on the route. "
-        events = _events(client, [_user("add atlantis")], state=state)
-        assert _reply(events).startswith("I don't know atlantis.")
+    @pytest.mark.parametrize(
+        ("place", "reply"),
+        [("kiel", "Kiel is already"), ("Atlantis", "I could not find Atlantis.")],
+    )
+    def test_add_known_or_unknown_stop(
+        self, client: TestClient, script: ModelScript, place: str, reply: str
+    ) -> None:
+        script.call("add_stop", place=place)
+        events = _events(client, [_user("add")], state=_state("kiel", "munich"))
+        assert _reply(events).startswith(reply)
 
-    def test_remove_stop(self, client: TestClient) -> None:
+    def test_remove_stop(self, client: TestClient, script: ModelScript) -> None:
         state = _state("kiel", "leipzig", "munich")
-        events = _events(client, [_user("remove Leipzig")], state=state)
+        script.call("remove_stop", place="Leipzig")
+        events = _events(client, [_user("skip Leipzig")], state=state)
         assert _names(_snapshot(events)) == ["Kiel", "Munich"]
-        events = _events(client, [_user("remove Paris")], state=state)
-        assert _reply(events) == "paris is not on the route. "
+        script.call("remove_stop", place="Paris")
+        events = _events(client, [_user("skip Paris")], state=state)
+        assert _reply(events) == "Paris is not on the route."
 
-    def test_reverse(self, client: TestClient) -> None:
-        events = _events(client, [_user("reverse")], state=_state("kiel", "munich"))
+    def test_reverse(self, client: TestClient, script: ModelScript) -> None:
+        script.call("reverse_route")
+        events = _events(client, [_user("back")], state=_state("kiel", "munich"))
         assert _names(_snapshot(events)) == ["Munich", "Kiel"]
-        events = _events(client, [_user("reverse")], state=_state("kiel"))
-        assert _reply(events) == "There is no route to reverse. "
+        script.call("reverse_route")
+        events = _events(client, [_user("back")], state=_state("kiel"))
+        assert _reply(events) == "There is no route to reverse."
 
-    def test_summary_and_places(self, client: TestClient) -> None:
+    def test_summary(self, client: TestClient, script: ModelScript) -> None:
+        script.call("route_summary")
         events = _events(client, [_user("how far")], state=_state("kiel"))
         assert _reply(events).startswith("Only a start is set: Kiel.")
-        events = _events(client, [_user("which places")])
-        assert _reply(events).startswith("I know these places: Berlin, Hamburg")
 
-    def test_help_for_other_prompts(self, client: TestClient) -> None:
-        assert _reply(_events(client, [_user("hello")])) == HELP_TEXT + " "
-
-    def test_show_place_is_a_frontend_tool(self, client: TestClient) -> None:
+    def test_show_place_is_a_frontend_tool(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
+        script.call(SHOW_PLACE_TOOL, place="Vienna")
         events = _events(client, [_user("show Wien")], tools=[_spec(SHOW_PLACE)])
         start = next(e for e in events if e["type"] == "TOOL_CALL_START")
         assert start["toolCallName"] == SHOW_PLACE_TOOL
         history = _tool_history(
-            "show Wien", start, '{"place": "wien"}', "The map now shows Vienna."
+            "show Wien", start, '{"place": "Vienna"}', "The map now shows Vienna."
         )
         second = _events(client, history, tools=[_spec(SHOW_PLACE)])
-        assert _reply(second) == "The map now shows Vienna. "
+        assert _reply(second) == "The map now shows Vienna."
 
-    def test_clear_asks_then_clears_after_approval(self, client: TestClient) -> None:
+    def test_clear_after_approval(
+        self, client: TestClient, script: ModelScript
+    ) -> None:
         tools = [_spec(CONFIRM_CLEAR_ROUTE)]
         state = _state("kiel", "munich")
+        script.call(CONFIRM_CLEAR_ROUTE_TOOL, message="Sure?")
         first = _events(client, [_user("clear")], tools=tools, state=state)
         call = next(e for e in first if e["type"] == "TOOL_CALL_START")
         assert call["toolCallName"] == CONFIRM_CLEAR_ROUTE_TOOL
-        args = '{"message": "Remove the whole route?"}'
-        approved = _tool_history("clear", call, args, "approved")
+        approved = _tool_history("clear", call, '{"message": "Sure?"}', "approved")
+        script.call("clear_route")
         snapshot = _snapshot(_events(client, approved, tools=tools, state=state))
-        assert snapshot == {
-            "stops": [],
-            "path": [],
-            "distance_km": 0.0,
-            "duration_min": 0.0,
-            "estimated": False,
-        }
-        rejected = _tool_history("clear", call, args, "rejected")
-        second = _events(client, rejected, tools=tools, state=state)
-        assert _reply(second) == "Okay, I kept the route. "
+        assert snapshot == TripState().model_dump(mode="json")

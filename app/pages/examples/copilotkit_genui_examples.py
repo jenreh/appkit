@@ -11,15 +11,23 @@ from appkit_copilotkit import copilotkit as ck
 from appkit_copilotkit.ui_tools import GENERATIVE_UI_TOOL
 
 from app.copilotkit_genui_demo import GENUI_AGENT_ID
-from app.pages.examples.copilotkit_threads import has_thread, thread_id
+from app.pages.examples.copilotkit_threads import (
+    CopilotKitThreadState,
+    has_thread,
+    sidebar_frame,
+    thread_id,
+)
 
 logger = logging.getLogger(__name__)
 
 GENUI_CARDS = [CardRenderSpec(name=GENERATIVE_UI_TOOL, title="Card")]
 SUGGESTIONS = [
-    {"title": "Booking form", "message": "Show me a booking form"},
-    {"title": "Revenue chart", "message": "Show me a revenue chart"},
-    {"title": "Map", "message": "Show me sights in Hamburg on a map"},
+    {"title": "Booking form", "message": "Build a form to book a table for dinner"},
+    {
+        "title": "Revenue chart",
+        "message": "Chart the monthly revenue of a small bakery",
+    },
+    {"title": "Map", "message": "Show the best sights of Lisbon on a map"},
     {"title": "Surprise me", "message": "What can you build?"},
 ]
 
@@ -39,6 +47,9 @@ class CopilotKitGenUiState(rx.State):
 def _copilot() -> rx.Component:
     return ck(
         ck.chat_suggestions(suggestions=SUGGESTIONS, agent_id=GENUI_AGENT_ID),
+        ck.run_events(
+            agent_id=GENUI_AGENT_ID, on_run_error=CopilotKitThreadState.show_run_error
+        ),
         ck.card_renderers(
             GENUI_CARDS,
             agent_id=GENUI_AGENT_ID,
@@ -78,9 +89,7 @@ def genui_tab() -> rx.Component:
         mn.text(
             "The agent answers with cards it writes as JSON specs of mn.* "
             "components; the server builds them with the real components and "
-            "the chat draws them. Try 'booking form', 'revenue chart', 'map' "
-            "or 'what can you build?'. Without a configured LLM a scripted "
-            "model writes the specs.",
+            "the chat draws them. Ask for any form, chart, table or map.",
             c="dimmed",
         ),
         mn.simple_grid(
@@ -110,6 +119,6 @@ def genui_tab() -> rx.Component:
             size="sm",
             c="dimmed",
         ),
-        _copilot(),
+        sidebar_frame(_copilot()),
         gap="md",
     )
