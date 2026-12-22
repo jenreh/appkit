@@ -31,6 +31,7 @@ from appkit_copilotkit_assistant.files.entities import (
     FileEntity,
     Vector,
 )
+from appkit_copilotkit_assistant.files.pace import Pace
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +41,8 @@ _RANK_OFFSET: Final = 60
 """Usual constant of reciprocal rank fusion."""
 _EMBED_BATCH: Final = 100
 _EMBED_PARALLEL: Final = 4
+_PACED_TRIES: Final = 3
+"""Other processes and searches use up the same limit."""
 
 
 @dataclass(frozen=True)
@@ -57,6 +60,8 @@ class EmbeddingModel:
 
     name: str
     embedder: Embedder
+    pace: Pace | None = None
+    """Limits the texts per minute; ``None`` for no limit."""
 
 
 def fuse_rankings(rankings: Iterable[Sequence[int]], limit: int) -> list[int]:
@@ -105,11 +110,45 @@ class FileIndex:
 
     def __init__(self, embedding: EmbeddingModel | None = None) -> None:
         self._embedding = embedding
+        self._waiting = False
+        self._worker: asyncio.Task[None] | None = None
 
     async def add(self, file_id: UUID, passages: Sequence[Passage]) -> None:
-        """Make a file searchable, by words only if the embedding fails."""
-        vectors = await self._embed(passages)
+        """Make a file searchable, by words only if the embedding fails.
+
+        A file that exceeds the pace gets its vectors later.
+        """
+        pace = self._embedding.pace if self._embedding else None
+        fits = pace is None or pace.try_take(len(passages))
+        vectors = await self._embed(passages) if fits else None
         await self._store(file_id, passages, vectors)
+        if passages and vectors is None:
+            self.embed_waiting()
+
+    def embed_waiting(self) -> None:
+        """Give files without vectors theirs, in the background.
+
+        Does nothing for a model without a pace.
+        """
+        if self._embedding is None or self._embedding.pace is None:
+            return
+        self._waiting = True
+        if self._worker is None or self._worker.done():
+            self._worker = asyncio.create_task(self._embed_waiting())
+
+    async def idle(self) -> None:
+        """Wait until the background work is done."""
+        if self._worker is not None:
+            await self._worker
+
+    async def _embed_waiting(self) -> None:
+        # A file that is added meanwhile sets the flag again.
+        while self._waiting:
+            self._waiting = False
+            try:
+                await self.reindex()
+            except Exception:
+                logger.exception("Files are still searched by words only")
 
     async def search(
         self, user_id: int, thread_id: str, query: str, *, limit: int
@@ -168,7 +207,7 @@ class FileIndex:
                     select(chunk).where(chunk.file_id == file_id).order_by(chunk.id)
                 )
                 passages = [Passage(row.page, row.text, row.title) for row in rows]
-            vectors = await self._embed(passages)
+            vectors = await self._embed_in_pace(passages)
             if vectors is None and model is not None:
                 raise RuntimeError("The embedding model does not answer")
             await self._store(file_id, passages, vectors)
@@ -190,6 +229,24 @@ class FileIndex:
             FileEntity.embedding_model == self._embedding.name
         ).order_by(FileChunkEntity.embedding.op("<=>")(vector))
 
+    async def _embed_in_pace(
+        self, passages: Sequence[Passage]
+    ) -> list[list[float]] | None:
+        pace = self._embedding.pace if self._embedding else None
+        if pace is None:
+            return await self._embed(passages)
+        vectors: list[list[float]] = []
+        for batch in batched(passages, pace.limit, strict=False):
+            for _ in range(_PACED_TRIES):
+                await pace.take(len(batch))
+                embedded = await self._embed(batch)
+                if embedded is not None:
+                    vectors += embedded
+                    break
+            else:
+                return None
+        return vectors
+
     async def _embed(self, passages: Sequence[Passage]) -> list[list[float]] | None:
         if self._embedding is None or not passages:
             return None
@@ -208,7 +265,7 @@ class FileIndex:
                     for batch in batched(passages, _EMBED_BATCH, strict=False)
                 ]
         except ExceptionGroup:
-            logger.exception("Embedding a file failed; it is searched by words only")
+            logger.exception("Embedding passages failed")
             return None
         return [vector for task in tasks for vector in task.result()]
 
@@ -231,6 +288,10 @@ class FileIndex:
             for number, passage in enumerate(passages)
         ]
         async with get_asyncdb_session() as session:
+            # Another process may index the same file, or its user delete it.
+            locked = select(FileEntity.id).where(FileEntity.id == file_id)
+            if await session.scalar(locked.with_for_update()) is None:
+                return
             await session.execute(
                 delete(FileChunkEntity).where(FileChunkEntity.file_id == file_id)
             )

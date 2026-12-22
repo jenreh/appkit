@@ -17,6 +17,9 @@ class EmbeddingConfig(BaseConfig):
     api_key: SecretStr
     base_url: str | None = None
     dimensions: int | None = Field(default=None, gt=0)
+    texts_per_minute: int | None = Field(default=None, gt=0)
+    """The provider's limit, for each server process. A file with more passages
+    gets its vectors in the background and is searched by words until then."""
 
 
 class FilesConfig(BaseConfig):

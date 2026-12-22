@@ -99,6 +99,8 @@ Without an embedding model, files are searched by words only. To search by meani
 
 After you change the embedding model, run `appkit-copilotkit-assistant reindex-files`.
 
+If your provider limits the texts per minute, as free tiers do, set `texts_per_minute` a little below that limit, so that searches still get through. A file with more passages is then stored at once and searched by words, and gets its vectors in the background. After a restart, the cleanup job continues that work. The limit counts for each server process: with several processes, divide it among them.
+
 ## How files work
 
 Files do not depend on the model provider. The server stores each file encrypted, extracts its text and builds a search index. Before each request it decides how the model gets to see a file:

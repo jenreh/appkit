@@ -1,5 +1,6 @@
 """The search in a real Postgres; skipped without one."""
 
+import asyncio
 from collections.abc import Sequence
 from typing import Any
 
@@ -11,8 +12,10 @@ from sqlalchemy import select
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_copilotkit_assistant.configuration import FilesConfig
 from appkit_copilotkit_assistant.files.blob_store import DatabaseBlobStore
+from appkit_copilotkit_assistant.files.cleanup import ExpiredFilesCleanup
 from appkit_copilotkit_assistant.files.entities import FileChunkEntity
 from appkit_copilotkit_assistant.files.index import EmbeddingModel, FileIndex
+from appkit_copilotkit_assistant.files.pace import Pace
 from appkit_copilotkit_assistant.files.service import FileService
 
 pytestmark = pytest.mark.usefixtures("postgres")
@@ -122,3 +125,93 @@ async def test_the_embedder_of_pydantic_ai_fits() -> None:
     assert await files.delete_thread(1, THREAD) == 1
     async with get_asyncdb_session() as session:
         assert await session.scalar(select(FileChunkEntity.id)) is None
+
+
+LONG = "Die Katze schläft. " * 400
+"""More passages than ``paced`` lets through at once."""
+
+
+class Limited(Meaning):
+    """Refuses more texts than the limit, and the first ``refusals`` calls."""
+
+    def __init__(self, limit: int, refusals: int = 0) -> None:
+        super().__init__()
+        self.limit = limit
+        self.refusals = refusals
+        self.batches: list[int] = []
+
+    async def embed_documents(self, documents: Sequence[str]) -> Any:
+        self.batches.append(len(documents))
+        if self.refusals or len(documents) > self.limit:
+            self.refusals -= 1
+            raise ConnectionError("429")
+        return await self._embed(documents)
+
+
+def paced(embedder: Limited) -> FileIndex:
+    pace = Pace(embedder.limit, window_s=0.05)
+    return FileIndex(EmbeddingModel("m", embedder, pace))
+
+
+async def _by_meaning_later(files: FileService) -> bool:
+    for _ in range(100):
+        stored = await files.in_thread(1, THREAD)
+        if stored and all(file.searchable_by_meaning for file in stored):
+            return True
+        await asyncio.sleep(0.05)
+    return False
+
+
+async def test_a_long_file_is_found_by_words_until_it_has_vectors() -> None:
+    embedder = Limited(3)
+    files = FileService(FilesConfig(), DatabaseBlobStore(), paced(embedder))
+    await add(files, "long.txt", LONG)
+    [file] = await files.in_thread(1, THREAD)
+    assert not file.searchable_by_meaning
+    assert await found(files, "Katze")
+    assert await _by_meaning_later(files)
+    assert await found(files, "Tier")
+    assert len(embedder.batches) > 1
+    assert max(embedder.batches) <= 3
+
+
+async def test_a_short_file_does_not_wait() -> None:
+    files = FileService(FilesConfig(), DatabaseBlobStore(), paced(Limited(3)))
+    await add(files, "cats.txt", "Die Katze schläft.")
+    [file] = await files.in_thread(1, THREAD)
+    assert file.searchable_by_meaning
+
+
+async def test_a_refused_batch_is_tried_again() -> None:
+    files = FileService(FilesConfig(), DatabaseBlobStore(), paced(Limited(3, 2)))
+    await add(files, "long.txt", LONG)
+    assert await _by_meaning_later(files)
+
+
+async def test_a_file_deleted_meanwhile_stays_deleted() -> None:
+    index = paced(Limited(3))
+    files = FileService(FilesConfig(), DatabaseBlobStore(), index)
+    await add(files, "long.txt", LONG)
+    await add(files, "long2.txt", LONG)
+    await files.delete_thread(1, THREAD)
+    await index.idle()
+    async with get_asyncdb_session() as session:
+        assert await session.scalar(select(FileChunkEntity.id)) is None
+    await add(files, "cats.txt", LONG)
+    assert await _by_meaning_later(files)
+
+
+async def test_cleanup_continues_what_a_restart_interrupted() -> None:
+    await add(service(), "long.txt", LONG)
+    files = FileService(FilesConfig(), DatabaseBlobStore(), paced(Limited(3)))
+    await ExpiredFilesCleanup(files).execute()
+    assert await _by_meaning_later(files)
+
+
+async def test_two_processes_do_not_store_passages_twice() -> None:
+    await add(service(), "long.txt", LONG)
+    async with get_asyncdb_session() as session:
+        before = len(list(await session.scalars(select(FileChunkEntity.id))))
+    await asyncio.gather(*(paced(Limited(3)).reindex() for _ in range(3)))
+    async with get_asyncdb_session() as session:
+        assert len(list(await session.scalars(select(FileChunkEntity.id)))) == before

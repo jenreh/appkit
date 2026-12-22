@@ -214,6 +214,10 @@ class FileService:
     ) -> list[SearchHit]:
         return await self._index.search(user_id, thread_id, query, limit=limit)
 
+    def embed_waiting(self) -> None:
+        """Continue with files that wait for the pace of the embedding model."""
+        self._index.embed_waiting()
+
     async def delete(self, user_id: int, file_id: UUID) -> bool:
         """Delete a file of the user; ``False`` if there is none."""
         return bool(

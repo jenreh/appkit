@@ -26,3 +26,13 @@ app:
     password_reset:
       token_expiry_minutes: 3
       max_requests_per_hour: 3
+
+  copilotkit_assistant:
+    files:
+      embedding:
+        model: gemini-embedding-2
+        api_key: secret:mn-gemini-api-key
+        base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+        dimensions: 1024
+        # The free tier allows 100; the rest is for searches.
+        texts_per_minute: 80
