@@ -17,7 +17,12 @@ from appkit_assistant.roles import ASSISTANT_USER_ROLE, ASSISTANT_WEB_SEARCH_ROL
 from appkit_auth.fastapi import require_session
 from appkit_auth.users import User
 from appkit_commons.database.session import get_asyncdb_session
-from appkit_copilotkit.backend.runtime import history_scope
+from appkit_copilotkit.backend.runtime import (
+    AgentRegistry,
+    RunRejectedError,
+    create_copilotkit_router,
+    history_scope,
+)
 from appkit_copilotkit.backend.runtime.sql_store import SqlConversationStore
 from appkit_copilotkit_assistant.chat import agent as agent_module
 from appkit_copilotkit_assistant.chat.agent import assistant_agent
@@ -36,7 +41,6 @@ from appkit_copilotkit_assistant.chat.threads import AssistantThreads
 from appkit_copilotkit_assistant.chat.usage import RunUsageReport
 from appkit_copilotkit_assistant.files.api import FILES_PREFIX
 from appkit_copilotkit_assistant.files.service import StoredFile
-from appkit_copilotkit_assistant.runtime import RunRejectedError, create_chat_router
 
 pytestmark = pytest.mark.usefixtures("database")
 
@@ -116,10 +120,12 @@ async def open_chat(user: User = ALICE, **options: Any) -> AsyncIterator[Chat]:
     files = make_files()
     threads = AssistantThreads(store, files)
     app = FastAPI()
+    agents = AgentRegistry()
+    agents.register(assistant_agent(threads, files, **options))
     app.include_router(
-        create_chat_router(
-            assistant_agent(threads, files, **options),
-            store,
+        create_copilotkit_router(
+            agents,
+            conversation_store=store,
             prefix=PREFIX,
             required_role=ASSISTANT_USER_ROLE.name,
         )

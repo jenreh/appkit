@@ -26,11 +26,11 @@ from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.toolsets import AbstractToolset
 
+from appkit_copilotkit.backend.runtime import RunRejectedError
 from appkit_copilotkit_assistant.files.api import FILES_PREFIX
 from appkit_copilotkit_assistant.files.kinds import PDF, FileRejectedError
 from appkit_copilotkit_assistant.files.service import FileService, StoredFile
 from appkit_copilotkit_assistant.files.toolset import file_toolset
-from appkit_copilotkit_assistant.runtime import RunRejectedError
 
 TEXT_CUT: Final = "files_text_cut"
 IMAGES_LEFT_OUT: Final = "files_images_left_out"

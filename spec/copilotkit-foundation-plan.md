@@ -1,6 +1,6 @@
 # Plan: appkit-copilotkit as the foundation for chat applications
 
-Status: draft, 2026-12-22. Nothing here is implemented yet.
+Status, 2026-12-22: steps 0 and 1 are implemented. Steps 2 to 4 are not.
 
 ## Goal
 
@@ -84,6 +84,11 @@ The assistant builds its own `AgentRegistry` with one agent and mounts a second 
 - New: stop, fail and rejoin with a plain `AgentRegistration`; a run without a store; `deps_factory` with shared state; rejoining while a frontend tool result is being processed; the import rule.
 
 **Done when** both suites pass, the assistant has no `runtime/` folder, and the example chats and the assistant answer, stop and reload in the browser.
+
+### Done differently
+
+- `ThreadStore`, which loads a thread in one database session, was added to the assistant while this plan was written. It is now `SqlConversationStore.load`, so every app gets it.
+- Only the two example agents that use a real model set `expose_errors=True`. The scripted ones cannot fail at a provider.
 
 ## Step 2: `ck.thread_chat`
 
@@ -216,7 +221,7 @@ Provider adapters, `run_plan`, model and skill selection, toolbar, prompts, sign
 - `task format`, `task lint`, `task test`; coverage of at least 80 %.
 - `task pyi` for new components (steps 2 and 3).
 - Update the README of both packages and the `skills/appkit-copilotkit` skill. `.claude/skills/appkit-copilotkit` links to it.
-- The README of `appkit-copilotkit` refers to `spec/appkit-copilotkit.md`, which commit `7e922bce` deleted. Restore it from `7e922bce^` and update it, or remove the reference in step 1.
+- The README of `appkit-copilotkit` refers to `spec/appkit-copilotkit.md`, which commit `7e922bce` deleted. Step 1 replaced the reference with a link to the runtime reference of the skill.
 
 Release `appkit-copilotkit` as 0.6.0 with `feat!`, because error texts and `load_history_stream` change. Publish it before the assistant, and give the assistant a lower bound of `appkit-copilotkit>=0.6.0`. A search of the sibling projects in `~/Workspace/projekte` found no other user of the package.
 

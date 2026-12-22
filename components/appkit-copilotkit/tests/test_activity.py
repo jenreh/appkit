@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 
 import httpx2
 import pytest
-from _assistant_test_support import run_body, sse_events
+from _copilotkit_test_support import run_body, sse_events
 from ag_ui.core import RunAgentInput
 from fastapi import FastAPI
 from pydantic_ai import Agent
@@ -15,11 +15,12 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from appkit_auth.fastapi import require_session
 from appkit_auth.users import User
-from appkit_copilotkit_assistant.runtime import (
-    ChatAgent,
+from appkit_copilotkit.backend.runtime import (
+    AgentRegistration,
+    AgentRegistry,
     ThreadActivity,
     ThreadStatus,
-    create_chat_router,
+    create_copilotkit_router,
 )
 
 PREFIX = "/api/assistant/chat"
@@ -76,12 +77,14 @@ class Chat:
         self.answering = asyncio.Semaphore(0)
         self.activity = ThreadActivity()
         agent = Agent(FunctionModel(stream_function=self._answer))
+        agents = AgentRegistry()
+        agents.register(AgentRegistration("default", agent))
         app = FastAPI()
         app.include_router(
-            create_chat_router(
-                ChatAgent("default", agent),
-                InMemoryConversationStore(),
+            create_copilotkit_router(
+                agents,
                 prefix=PREFIX,
+                conversation_store=InMemoryConversationStore(),
                 required_role="chat",
                 activity=self.activity,
             )

@@ -11,6 +11,8 @@ Python. It runs pydantic-ai agents through `pydantic_ai.ui.ag_ui.AGUIAdapter`.
 - Instructions and agent context
 - Auth and thread ownership
 - Wire contract
+- Options per run: `prepare_run`
+- Errors, limits and stopped runs
 - Thread history: `conversation_store`
 - Limits
 
@@ -38,8 +40,8 @@ app = rx.App(api_transformer=[api_app, add_session_guard, add_https_middleware])
 - Register agents **before** building the router is not required (lookup is per
   request), but do it at import time so `/info` lists them.
 - `create_copilotkit_router(registry=None, prefix=None, tracker=None, keep_alive_s=None,
-  conversation_store=None)`: unset arguments come from `CopilotKitConfig` and
-  `agent_registry()`.
+  conversation_store=None, activity=None, required_role=None)`: unset arguments come
+  from `CopilotKitConfig` and `agent_registry()`.
 - Do not add `CORSMiddleware`; Reflex handles CORS for the dev ports.
 - The config section must be on the app config so it gets registered:
   `copilotkit: CopilotKitConfig | None = None` in the app's `ApplicationConfig`.
@@ -142,12 +144,54 @@ run ends with the tool call, and the browser starts the next run with the result
 |---|---|
 | `GET {prefix}/info` | `{version, agents: {id: {name, description, className}}, mode: "sse", ...}`; Intelligence features off |
 | `POST {prefix}/agent/{id}/run` | AG-UI `RunAgentInput` (camelCase) → `text/event-stream` of AG-UI events; 404 `{"error": "Agent not found"}` for unknown ids |
-| `POST {prefix}/agent/{id}/connect` | body `{threadId}`: replays the active run's frames so far, then follows it live; else, with a `conversation_store`, the stored thread as one `MESSAGES_SNAPSHOT`; otherwise an empty stream |
+| `POST {prefix}/agent/{id}/connect` | body `{threadId}`: with a `conversation_store`, the stored messages as one `MESSAGES_SNAPSHOT`; an active run is replayed from its start and followed live, after the messages before its answer; without both an empty stream |
 | `POST {prefix}/agent/{id}/stop/{thread_id}` | cancels the active run → `{"stopped": true}` |
 
 Each `/run` drives the agent in a background task (`ActiveRun`) that fans SSE frames
 out to subscribers; a client disconnect does not stop the run, `/stop` does, and a new
 run on the same thread cancels the old one. Idle streams get `": keep-alive\n\n"`.
+
+## Options per run: `prepare_run`
+
+`prepare_run(user, run_input) -> RunOptions` decides everything that may differ from
+run to run of one shared agent: `deps`, `model`, `model_settings`, `toolsets`,
+`capabilities`, `instructions`, `notices`, `max_requests` and `on_finish`.
+
+```python
+from appkit_copilotkit.backend.runtime import RunOptions, RunOutcome, RunRejectedError
+
+
+async def prepare(user: User, run_input: RunAgentInput) -> RunOptions:
+    props = run_input.forwarded_props or {}  # untrusted: comes from the browser
+    if props.get("model") not in allowed_models(user):
+        raise RunRejectedError("model_denied", "This model is not available.")
+
+    async def finish(outcome: RunOutcome) -> None:
+        await track(user.user_id, outcome.status, outcome.usage)
+
+    return RunOptions(model=props["model"], on_finish=finish)
+
+
+AgentRegistration(agent_id="chat", agent=agent, prepare_run=prepare)
+```
+
+- Set either `prepare_run` or `deps_factory`; both raise `ValueError`.
+- `RunRejectedError(code, message)` ends the run with that code and message.
+- `mcp_app_handler` and `surface_action_handler` answer MCP App pages and clicks on
+  surfaces that a server drew, without asking the model.
+- `activity=ThreadActivity()` on the router tells a page which threads of a user are
+  running, done or failed (`activity.statuses(user_id)`).
+- `required_role="..."` on the router closes all its routes to users without the role.
+
+## Errors, limits and stopped runs
+
+- The browser gets a code (`run_failed`, `model_rate_limited`, `model_overloaded`) and
+  a general text; the real error is in the server log. `expose_errors=True` on the
+  registration sends the real text. Use it for demos only.
+- `RunOptions.max_requests` (default 50) limits the model requests of one turn, not of
+  the whole thread.
+- With a store, a stopped run keeps its partial answer and a failed run keeps the
+  question.
 
 ## Thread history: `conversation_store`
 
@@ -195,7 +239,8 @@ app:
 
 - Run tracking is in memory and single process: `/connect` and `/stop` only reach
   runs of the same worker. Multi-worker deployments need sticky sessions.
-- Replay buffer: 5000 frames per run; beyond that `/connect` returns an empty stream.
+- Replay buffer: 50,000 frames per run; beyond that `/connect` sends only the stored
+  messages (without a store an empty stream).
 - Thread history needs a `conversation_store`; there are no `threadEndpoints`
   (no thread list or delete API).
 - No Copilot Cloud / Intelligence, transcription, A2UI function calls (`callMcpTool`) or v1 API.

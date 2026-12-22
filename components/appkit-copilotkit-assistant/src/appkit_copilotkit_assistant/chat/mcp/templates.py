@@ -23,7 +23,7 @@ from appkit_a2ui.constants import (
 )
 from appkit_a2ui.validation import validate_messages
 from appkit_copilotkit.a2ui_surfaces import message_id_for, surface_snapshot
-from appkit_copilotkit.backend.runtime.chat_history import SURFACE_SOURCE_KEY
+from appkit_copilotkit.backend.runtime.history import SURFACE_SOURCE_KEY
 
 if TYPE_CHECKING:
     from pydantic_ai.mcp import MCPToolset

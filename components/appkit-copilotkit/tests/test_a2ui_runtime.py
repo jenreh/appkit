@@ -28,7 +28,7 @@ from appkit_copilotkit.backend.runtime.a2ui_run import (
     inject_user_action,
     rendered_surface_ids,
 )
-from appkit_copilotkit.backend.runtime.router import context_instructions
+from appkit_copilotkit.backend.runtime.agent_run import context_instructions
 
 RUN_URL = "/api/copilotkit/agent/default/run"
 CONNECT_URL = "/api/copilotkit/agent/default/connect"

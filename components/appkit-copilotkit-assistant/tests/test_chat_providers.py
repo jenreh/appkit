@@ -22,6 +22,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from appkit_copilotkit.backend.runtime import RunRejectedError
 from appkit_copilotkit.sources import ShowSources
 from appkit_copilotkit_assistant.chat.models import PROVIDER_TYPES, ChatModel
 from appkit_copilotkit_assistant.chat.providers import (
@@ -37,7 +38,6 @@ from appkit_copilotkit_assistant.chat.providers.gemini_skills import (
 )
 from appkit_copilotkit_assistant.chat.providers.perplexity import _MarkerLinker
 from appkit_copilotkit_assistant.chat.providers.whole_answer import WholeAnswerModel
-from appkit_copilotkit_assistant.runtime import RunRejectedError
 
 
 def chat_model(provider: str, name: str = "m", **values: Any) -> ChatModel:

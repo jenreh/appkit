@@ -4,35 +4,43 @@ Routes (below ``prefix``), as served by ``@copilotkit/runtime`` 1.91:
 
 - ``GET /info``: discovery document
 - ``POST /agent/{agent_id}/run``: AG-UI ``RunAgentInput`` in, AG-UI SSE out
-- ``POST /agent/{agent_id}/connect``: re-stream of the thread's active run;
-  with a ``conversation_store`` and no active run, the stored thread as one
-  ``MESSAGES_SNAPSHOT`` (empty stream when there is neither)
+- ``POST /agent/{agent_id}/connect``: the stored thread (with a
+  ``conversation_store``) as one ``MESSAGES_SNAPSHOT`` and a re-stream of its
+  active run; an empty stream when there is neither
 - ``POST /agent/{agent_id}/stop/{thread_id}``: cancel the thread's active run
 """
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
 from typing import Any
 
-from ag_ui.core import Context
-from fastapi import APIRouter, Request
+from ag_ui.core import RunAgentInput
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic_ai.conversation_store import ConversationStore
-from pydantic_ai.ui.ag_ui import AGUIAdapter
 
-from appkit_auth.fastapi import RequiredSession
-from appkit_copilotkit.backend.runtime.a2ui_run import (
-    filter_context,
-    inject_user_action,
+from appkit_auth.fastapi import RequiredSession, require_role
+from appkit_auth.users import User
+from appkit_copilotkit.backend.runtime.a2ui_run import inject_user_action
+from appkit_copilotkit.backend.runtime.activity import ThreadActivity
+from appkit_copilotkit.backend.runtime.adapter import ChatAdapter
+from appkit_copilotkit.backend.runtime.agent_run import AgentRun
+from appkit_copilotkit.backend.runtime.direct_answers import (
+    answer_frames,
+    is_mcp_app_call,
+    mcp_app_result,
+    surface_action,
 )
-from appkit_copilotkit.backend.runtime.a2ui_stream import A2uiStreamTransformer
 from appkit_copilotkit.backend.runtime.history import (
+    asked_messages,
+    history_frames,
     history_scope,
-    load_history_stream,
+    rejoin_frames,
 )
 from appkit_copilotkit.backend.runtime.info import build_runtime_info
-from appkit_copilotkit.backend.runtime.registry import AgentRegistry
+from appkit_copilotkit.backend.runtime.registry import AgentRegistration, AgentRegistry
 from appkit_copilotkit.backend.runtime.run_tracker import (
     ActiveRun,
     RunTracker,
@@ -62,17 +70,6 @@ def _thread_denied() -> JSONResponse:
         status_code=403,
         content={"error": "Forbidden", "message": "Thread access denied"},
     )
-
-
-def context_instructions(context: Sequence[Context]) -> str | None:
-    """Turn ``useAgentContext`` entries into extra instructions.
-
-    pydantic-ai's AG-UI adapter ignores ``RunAgentInput.context``.
-    """
-    if not context:
-        return None
-    lines = [f"- {item.description}: {item.value}" for item in context]
-    return "Context from the application:\n" + "\n".join(lines)
 
 
 async def _empty_stream() -> AsyncIterator[str]:
@@ -112,24 +109,133 @@ async def _produce(
         on_done()
 
 
-def create_copilotkit_router(
+@dataclass(frozen=True)
+class _ThreadRuns:
+    """Runs of all threads, and what a chat that opens a thread gets to see."""
+
+    tracker: RunTracker
+    activity: ThreadActivity
+    store: ConversationStore | None
+    keep_alive_s: float | None
+
+    async def answer(
+        self, agent: AgentRegistration, adapter: ChatAdapter, user: User
+    ) -> AsyncIterator[str]:
+        """The frames that answer a run request.
+
+        Raises:
+            ThreadAccessDeniedError: If the thread belongs to another user.
+        """
+        direct = await self._direct_answer(agent, adapter.run_input, user)
+        return direct if direct is not None else self._start(agent, adapter, user)
+
+    async def _direct_answer(
+        self, agent: AgentRegistration, run_input: RunAgentInput, user: User
+    ) -> AsyncIterator[str] | None:
+        """The answer of a server to its own page or surface, if it is one."""
+        props, thread_id = run_input.forwarded_props, run_input.thread_id
+        if is_mcp_app_call(props):
+            # Not a run of its own: an active run of the thread goes on.
+            self.tracker.check_access(thread_id, user.user_id)
+            result = mcp_app_result(agent.mcp_app_handler, user, run_input)
+            return answer_frames(run_input, result)
+        action = surface_action(props)
+        if action is None or agent.surface_action_handler is None:
+            return None
+        self.tracker.check_access(thread_id, user.user_id)
+        if self.tracker.active(thread_id) is not None:
+            raise HTTPException(409, "The thread is busy")
+        answer = await agent.surface_action_handler(user, thread_id, action)
+        return None if answer is None else answer_frames(run_input, answer)
+
+    def _start(
+        self, agent: AgentRegistration, adapter: ChatAdapter, user: User
+    ) -> AsyncIterator[str]:
+        """Run ``agent`` in the background and follow its frames."""
+        run_input = adapter.run_input
+        thread_id = run_input.thread_id
+        replaced = self.tracker.active(thread_id)
+        active = self.tracker.start(thread_id, user.user_id)
+        # Before an action is added, which is not a question of the user.
+        running = self.activity.start(user.user_id, run_input)
+        if agent.a2ui:
+            inject_user_action(run_input)
+        logger.debug("Run agent=%s thread=%s", agent.agent_id, thread_id)
+        agent_run = AgentRun(
+            agent,
+            adapter,
+            user,
+            active.token,
+            self.store,
+            replaces=replaced.task if replaced is not None else None,
+        )
+
+        def finish() -> None:
+            self.activity.finish(user.user_id, running, failed=agent_run.failed)
+            self.tracker.finish(thread_id, active)
+
+        # Subscribe before the producer starts so no frame is missed.
+        stream = active.stream(replay=True, keep_alive_s=self.keep_alive_s)
+        active.task = asyncio.create_task(_produce(active, agent_run.frames(), finish))
+        return stream
+
+    async def restore(
+        self, thread_id: str, run_id: str | None, user_id: int
+    ) -> AsyncIterator[str]:
+        """The stored thread, and its active run if there is one."""
+        # Before loading: a run that ends meanwhile still replays in full.
+        active = self.tracker.active(thread_id)
+        replay = (
+            active.stream(replay=True, keep_alive_s=self.keep_alive_s)
+            if active is not None and active.replayable
+            else None
+        )
+        if self.store is None:
+            return replay or _empty_stream()
+        running = self.activity.find(user_id, thread_id)
+        stored = await self.store.load(thread_id, scope=history_scope(user_id))
+        shown = asked_messages(
+            stored.messages if stored is not None else [],
+            running.question if running is not None else None,
+        )
+        if replay is not None:
+            return rejoin_frames(replay, shown)
+        if not shown:
+            return _empty_stream()
+        return history_frames(shown, thread_id, run_id)
+
+
+def create_copilotkit_router(  # noqa: PLR0913
     registry: AgentRegistry | None = None,
     prefix: str | None = None,
     tracker: RunTracker | None = None,
     keep_alive_s: float | None = None,
     conversation_store: ConversationStore | None = None,
+    activity: ThreadActivity | None = None,
+    required_role: str | None = None,
 ) -> APIRouter:
     """Build the runtime router; unset arguments come from ``CopilotKitConfig``.
 
     With a ``conversation_store`` the server holds each thread's history
     (scoped to the user): runs continue the stored thread and ``connect``
     restores it, so a remounted or reloaded chat shows it again.
+
+    ``activity`` learns which threads run, for a page that lists them.
+    ``required_role`` closes all routes to users without that role.
     """
     config = copilotkit_config()
     agents = registry if registry is not None else agent_registry()
-    runs = tracker or RunTracker()
-    keep_alive = config.keep_alive_s if keep_alive_s is None else keep_alive_s
-    router = APIRouter(prefix=prefix or config.prefix, tags=["copilotkit"])
+    runs = _ThreadRuns(
+        tracker or RunTracker(),
+        activity or ThreadActivity(),
+        conversation_store,
+        config.keep_alive_s if keep_alive_s is None else keep_alive_s,
+    )
+    router = APIRouter(
+        prefix=prefix or config.prefix,
+        tags=["copilotkit"],
+        dependencies=[Depends(require_role(required_role))] if required_role else [],
+    )
 
     @router.get("/info")
     async def info(user: RequiredSession) -> dict[str, Any]:  # noqa: ARG001
@@ -137,51 +243,22 @@ def create_copilotkit_router(
 
     @router.post("/agent/{agent_id}/run")
     async def run(agent_id: str, request: Request, user: RequiredSession) -> Response:
-        registration = agents.get(agent_id)
-        if registration is None:
+        agent = agents.get(agent_id)
+        if agent is None:
             return _agent_not_found(agent_id)
-
-        adapter = await AGUIAdapter.from_request(
+        adapter = await ChatAdapter.from_request(
             request,
-            agent=registration.agent,
+            agent=agent.agent,
             conversation_store=conversation_store,
             conversation_scope=(
                 history_scope(user.user_id) if conversation_store else None
             ),
         )
-        thread_id = adapter.run_input.thread_id
-        if registration.a2ui:
-            inject_user_action(adapter.run_input)
         try:
-            active = runs.start(thread_id, user.user_id)
+            return _sse(await runs.answer(agent, adapter, user))
         except ThreadAccessDeniedError:
             logger.warning("Run on foreign thread denied: user_id=%s", user.user_id)
             return _thread_denied()
-
-        deps = (
-            registration.deps_factory(user)
-            if registration.deps_factory is not None
-            else None
-        )
-        logger.debug("Run agent=%s thread=%s", agent_id, thread_id)
-        context = filter_context(adapter.run_input.context, a2ui=registration.a2ui)
-        events = adapter.run_stream(
-            deps=deps,
-            cancellation_token=active.token,
-            instructions=context_instructions(context),
-        )
-        if registration.a2ui:
-            events = A2uiStreamTransformer(fmt=registration.a2ui_format).wrap(events)
-        # Subscribe before the producer starts so no frame is missed.
-        stream = active.stream(replay=True, keep_alive_s=keep_alive)
-        active.task = asyncio.create_task(
-            _produce(
-                active,
-                adapter.encode_stream(events),
-                lambda: runs.finish(thread_id, active),
-            )
-        )
-        return _sse(stream)
 
     @router.post("/agent/{agent_id}/connect")
     async def connect(
@@ -193,27 +270,17 @@ def create_copilotkit_router(
         if thread_id is None:
             return _sse(_empty_stream())
         try:
-            runs.check_access(thread_id, user.user_id)
+            runs.tracker.check_access(thread_id, user.user_id)
         except ThreadAccessDeniedError:
             return _thread_denied()
-        active = runs.active(thread_id)
-        if active is not None and active.replayable:
-            logger.debug("Connect re-streams active run: thread=%s", thread_id)
-            return _sse(active.stream(replay=True, keep_alive_s=keep_alive))
-        if conversation_store is not None and active is None:
-            history = await load_history_stream(
-                conversation_store, thread_id, user.user_id, run_id
-            )
-            if history is not None:
-                return _sse(history)
-        return _sse(_empty_stream())
+        return _sse(await runs.restore(thread_id, run_id, user.user_id))
 
     @router.post("/agent/{agent_id}/stop/{thread_id}")
     async def stop(agent_id: str, thread_id: str, user: RequiredSession) -> Response:
         if agents.get(agent_id) is None:
             return _agent_not_found(agent_id)
         try:
-            stopped = runs.stop(thread_id, user.user_id)
+            stopped = runs.tracker.stop(thread_id, user.user_id)
         except ThreadAccessDeniedError:
             return _thread_denied()
         return JSONResponse({"stopped": stopped})

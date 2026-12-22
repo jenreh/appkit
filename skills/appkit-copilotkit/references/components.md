@@ -148,7 +148,7 @@ ck.run_events(
     agent_id="route_planner",
     on_run_started=PageState.handle_run_started,  # {"thread_id", "run_id"}
     on_run_finished=PageState.handle_run_finished,  # + "outcome": success|interrupt|cancelled
-    on_run_error=PageState.handle_run_error,  # + "message"
+    on_run_error=PageState.handle_run_error,  # + "code", "message"
 )
 ```
 

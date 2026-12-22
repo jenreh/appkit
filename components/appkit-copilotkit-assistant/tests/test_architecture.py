@@ -40,10 +40,10 @@ def test_only_the_providers_know_a_provider_sdk() -> None:
     assert breaches(".", SDKS, but="chat/providers/") == []
 
 
-@pytest.mark.parametrize("part", ["runtime", "chat", "files"])
+@pytest.mark.parametrize("part", ["chat", "files"])
 def test_the_backend_does_not_know_the_page(part: str) -> None:
     assert breaches(part, UI) == []
 
 
 def test_files_do_not_know_the_chat() -> None:
-    assert breaches("files", (f"{PACKAGE}.chat", f"{PACKAGE}.runtime")) == []
+    assert breaches("files", (f"{PACKAGE}.chat",)) == []

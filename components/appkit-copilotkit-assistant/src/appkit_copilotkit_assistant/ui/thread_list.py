@@ -5,7 +5,7 @@ from typing import Any, Final
 import reflex as rx
 
 import appkit_mantine as mn
-from appkit_copilotkit_assistant.runtime import ThreadStatus
+from appkit_copilotkit.backend.runtime import ThreadStatus
 from appkit_copilotkit_assistant.state.chat import ChatState, ThreadItem
 
 _OPEN_COLOR: Final = (

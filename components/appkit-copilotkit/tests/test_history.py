@@ -59,6 +59,10 @@ def _connect(client: TestClient, **extra: object) -> list[dict]:
     return sse_events(response.text)
 
 
+def _snapshot(events: list[dict]) -> list[dict]:
+    return next(e for e in events if e["type"] == "MESSAGES_SNAPSHOT")["messages"]
+
+
 def test_scope_is_per_user() -> None:
     assert history_scope(7) == "user:7"
 
@@ -71,11 +75,12 @@ class TestHistory:
         events = _connect(history_client, runId="r-9")
         assert [e["type"] for e in events] == [
             "RUN_STARTED",
+            "CUSTOM",
             "MESSAGES_SNAPSHOT",
             "RUN_FINISHED",
         ]
         assert (events[0]["threadId"], events[0]["runId"]) == ("thread-1", "r-9")
-        messages = events[1]["messages"]
+        messages = _snapshot(events)
         roles = [m["role"] for m in messages]
         assert roles == ["user", "assistant", "tool", "assistant"]
         assert messages[0]["content"] == "what time is it"
@@ -87,7 +92,7 @@ class TestHistory:
         history_client.post(RUN_URL, json=run_body([_user("hello")]))
         # The client may send only its new turn; the server adds the stored rest.
         history_client.post(RUN_URL, json=run_body([_user("what time", "u2")]))
-        messages = _connect(history_client)[1]["messages"]
+        messages = _snapshot(_connect(history_client))
         user_texts = [m["content"] for m in messages if m["role"] == "user"]
         assert user_texts == ["hello", "what time"]
 
@@ -146,4 +151,7 @@ class TestHistory:
         run = tracker.start("thread-1", 1)
         run.publish('data: {"type":"RUN_STARTED"}\n\n')
         run.close()
-        assert _connect(history_client) == [{"type": "RUN_STARTED"}]
+        events = _connect(history_client)
+        # The run streams only its answer, so the earlier messages come first.
+        assert [e["type"] for e in events] == ["RUN_STARTED", "MESSAGES_SNAPSHOT"]
+        assert events[1]["messages"][0]["content"] == "hello"

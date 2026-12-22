@@ -20,7 +20,7 @@ from appkit_copilotkit_assistant.chat.providers.lorem_ipsum import LoremIpsumMod
 from appkit_copilotkit_assistant.chat.providers.openai import OpenAIModels
 from appkit_copilotkit_assistant.chat.providers.perplexity import PerplexityModels
 from appkit_copilotkit_assistant.chat.providers.whole_answer import WholeAnswerModel
-from appkit_copilotkit_assistant.runtime import RunRejectedError
+from appkit_copilotkit.backend.runtime import RunRejectedError
 
 PROVIDERS: Final[Mapping[str, Provider]] = MappingProxyType(
     {

@@ -70,7 +70,8 @@ class RunEvents(CopilotKitBase):
     """Run lifecycle of an agent as Reflex events.
 
     Payloads: ``{"thread_id", "run_id"}``, plus ``outcome`` for finished runs
-    (``success``, ``interrupt`` or ``cancelled``) and ``message`` for errors.
+    (``success``, ``interrupt`` or ``cancelled``), and ``code`` and ``message`` for
+    errors. ``code`` is empty when the request itself failed.
     """
 
     tag = "RunEvents"

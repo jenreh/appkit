@@ -4,7 +4,7 @@ from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from appkit_copilotkit_assistant.runtime import RunRejectedError
+from appkit_copilotkit.backend.runtime import RunRejectedError
 
 SELECTION_PROP = "selection"
 MAX_SELECTED = 50

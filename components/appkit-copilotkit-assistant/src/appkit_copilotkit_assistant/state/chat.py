@@ -9,6 +9,7 @@ import reflex as rx
 from pydantic import BaseModel
 from reflex.event import EventSpec
 
+from appkit_copilotkit.backend.runtime import ThreadStatus
 from appkit_copilotkit_assistant.bridge import remove_chat_turn
 from appkit_copilotkit_assistant.chat.mcp import MCP_AUTH_REQUIRED
 from appkit_copilotkit_assistant.chat.selection import RunSelection
@@ -16,7 +17,6 @@ from appkit_copilotkit_assistant.chat.threads import (
     ConversationConflict,
     starting_thread,
 )
-from appkit_copilotkit_assistant.runtime import ThreadStatus
 from appkit_copilotkit_assistant.setup import assistant_threads, thread_activity
 from appkit_copilotkit_assistant.state.selection import ChatSelectionState
 from appkit_copilotkit_assistant.state.sign_in import McpSignInState

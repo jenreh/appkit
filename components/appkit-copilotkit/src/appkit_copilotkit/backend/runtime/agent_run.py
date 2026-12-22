@@ -2,7 +2,7 @@
 
 pydantic-ai stores a conversation only when its run completes. Here a stopped
 run also keeps its partial answer and a failed run keeps the user's question,
-so a reload shows what the user saw.
+so a reload shows what the user saw. Without a store nothing is kept.
 """
 
 import asyncio
@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from ag_ui.core import BaseEvent, CustomEvent, RunErrorEvent, RunStartedEvent
+from ag_ui.core import BaseEvent, Context, CustomEvent, RunErrorEvent, RunStartedEvent
 from pydantic_ai import CancellationToken, RunCancelled, capture_run_messages
 from pydantic_ai.agent import AgentRunResult
 from pydantic_ai.conversation_store import ConversationStore
@@ -20,7 +20,6 @@ from pydantic_ai.ui.ag_ui import AGUIAdapter
 from pydantic_ai.usage import UsageLimits
 
 from appkit_auth.users import User
-from appkit_copilotkit.backend.runtime import history_scope
 from appkit_copilotkit.backend.runtime.a2ui_run import filter_context
 from appkit_copilotkit.backend.runtime.a2ui_stream import A2uiStreamTransformer
 from appkit_copilotkit.backend.runtime.adapter import (
@@ -28,15 +27,14 @@ from appkit_copilotkit.backend.runtime.adapter import (
     RUN_FAILED,
     RUN_FAILED_MESSAGE,
 )
-from appkit_copilotkit.backend.runtime.chat_history import save_unfinished
+from appkit_copilotkit.backend.runtime.history import history_scope, save_unfinished
 from appkit_copilotkit.backend.runtime.options import (
-    ChatAgent,
     RunOptions,
     RunOutcome,
     RunRejectedError,
     RunStatus,
 )
-from appkit_copilotkit.backend.runtime.router import context_instructions
+from appkit_copilotkit.backend.runtime.registry import AgentRegistration
 
 logger = logging.getLogger(__name__)
 
@@ -45,15 +43,26 @@ _LOGGED_ERROR_CHARS = 300
 NOTICE_EVENT = "appkit_notice"
 
 
+def context_instructions(context: Sequence[Context]) -> str | None:
+    """Turn ``useAgentContext`` entries into extra instructions.
+
+    pydantic-ai's AG-UI adapter ignores ``RunAgentInput.context``.
+    """
+    if not context:
+        return None
+    lines = [f"- {item.description}: {item.value}" for item in context]
+    return "Context from the application:\n" + "\n".join(lines)
+
+
 @dataclass
 class AgentRun:
     """Drives one run of ``agent`` for ``user``."""
 
-    agent: ChatAgent
+    agent: AgentRegistration
     adapter: AGUIAdapter[Any, Any]
     user: User
     token: CancellationToken
-    store: ConversationStore
+    store: ConversationStore | None = None
     replaces: asyncio.Task[None] | None = None
     """The cancelled run of the same thread, while it winds down."""
     failed: bool = field(default=False, init=False)
@@ -84,9 +93,11 @@ class AgentRun:
             yield frame
 
     async def _prepare(self) -> RunOptions:
-        if self.agent.prepare_run is None:
-            return RunOptions()
-        return await self.agent.prepare_run(self.user, self.adapter.run_input)
+        if self.agent.prepare_run is not None:
+            return await self.agent.prepare_run(self.user, self.adapter.run_input)
+        if self.agent.deps_factory is not None:
+            return RunOptions(deps=self.agent.deps_factory(self.user))
+        return RunOptions()
 
     async def _rejection(self, code: str, message: str) -> AsyncIterator[BaseEvent]:
         self.failed = True
@@ -131,8 +142,10 @@ class AgentRun:
         A stored conversation carries the usage of all its turns, so a fixed
         limit would end every long thread for good.
         """
-        record = await self.store.read_record(self.thread_id)
-        used = record.usage.requests if record is not None else 0
+        used = 0
+        if self.store is not None:
+            record = await self.store.read_record(self.thread_id)
+            used = record.usage.requests if record is not None else 0
         return UsageLimits(request_limit=used + self._options.max_requests)
 
     async def _on_complete(self, result: AgentRunResult[Any]) -> None:
@@ -159,7 +172,7 @@ class AgentRun:
         return event
 
     async def _save(self, messages: Sequence[ModelMessage]) -> None:
-        if not messages:
+        if self.store is None or not messages:
             return
         scope = history_scope(self.user.user_id)
         await save_unfinished(self.store, self.thread_id, scope, messages)

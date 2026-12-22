@@ -143,7 +143,6 @@ The first two accept `--dry-run`, which only counts.
 
 | Folder | Responsibility |
 | --- | --- |
-| `runtime/` | Runs an agent for the CopilotKit protocol: session, role, stop, reload |
 | `chat/` | Turns the user's selection into a checked run plan; providers, MCP, threads |
 | `files/` | Upload, text extraction, storage, search |
 | `state/`, `ui/`, `components/` | The page |
@@ -151,7 +150,7 @@ The first two accept `--dry-run`, which only counts.
 `tests/test_architecture.py` enforces these rules:
 
 - Only `chat/providers/` imports the SDK of a provider.
-- `files/` does not know `chat/` or `runtime/`.
+- `files/` does not know `chat/`.
 - The backend does not import the page. It sends codes, and `texts.py` holds the German texts.
 
 To add a provider, write a module in `chat/providers/`, then add it to `PROVIDERS` there and to `PROVIDER_TYPES` in `chat/models.py`.

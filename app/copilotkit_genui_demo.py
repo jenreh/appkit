@@ -305,6 +305,7 @@ def register_genui_agent(registry: AgentRegistry, config: CopilotKitConfig) -> b
             agent=genui_agent(),
             description="Designs interactive cards of mn.* components on the fly.",
             display_name="UI designer",
+            expose_errors=True,
         )
     )
     return True

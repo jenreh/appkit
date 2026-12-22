@@ -374,6 +374,7 @@ def register_a2ui_agent(registry: AgentRegistry, config: CopilotKitConfig) -> bo
             agent=a2ui_agent(),
             description="Draws dashboards, maps and forms as A2UI surfaces.",
             display_name="A2UI designer",
+            expose_errors=True,
             a2ui=True,
         )
     )

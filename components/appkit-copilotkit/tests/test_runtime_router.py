@@ -16,7 +16,7 @@ from appkit_copilotkit.backend.runtime import (
     build_runtime_info,
     create_copilotkit_router,
 )
-from appkit_copilotkit.backend.runtime.router import context_instructions
+from appkit_copilotkit.backend.runtime.agent_run import context_instructions
 from appkit_copilotkit.constants import COPILOTKIT_VERSION
 
 FIXTURE = Path(__file__).parent / "fixtures" / "ts_runtime_info_1.91.0.json"

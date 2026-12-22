@@ -26,6 +26,7 @@ from appkit_a2ui.constants import (
 )
 from appkit_assistant.backend.database.models import MCPServer
 from appkit_assistant.backend.schemas import MCPAuthType
+from appkit_copilotkit.backend.runtime import RunRejectedError
 from appkit_copilotkit_assistant.chat.mcp.access import (
     MCP_AUTH_REQUIRED,
     server_headers,
@@ -34,7 +35,6 @@ from appkit_copilotkit_assistant.chat.mcp.templates import (
     linked_template,
     surface_of_result,
 )
-from appkit_copilotkit_assistant.runtime import RunRejectedError
 
 logger = logging.getLogger(__name__)
 

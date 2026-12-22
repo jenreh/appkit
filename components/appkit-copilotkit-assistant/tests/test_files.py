@@ -29,6 +29,7 @@ from appkit_assistant.roles import ASSISTANT_FILE_UPLOAD_ROLE, ASSISTANT_USER_RO
 from appkit_auth.fastapi import require_session
 from appkit_auth.users import User
 from appkit_commons.database.session import get_asyncdb_session
+from appkit_copilotkit.backend.runtime import RunRejectedError
 from appkit_copilotkit_assistant.chat import attachments
 from appkit_copilotkit_assistant.chat.attachments import (
     FileContents,
@@ -43,7 +44,6 @@ from appkit_copilotkit_assistant.files.entities import FileBlobEntity, FileEntit
 from appkit_copilotkit_assistant.files.kinds import FileRejectedError
 from appkit_copilotkit_assistant.files.service import FileService, StoredFile
 from appkit_copilotkit_assistant.files.toolset import file_toolset
-from appkit_copilotkit_assistant.runtime import RunRejectedError
 
 pytestmark = pytest.mark.usefixtures("database")
 

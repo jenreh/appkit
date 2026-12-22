@@ -192,9 +192,17 @@ export function RunEvents({ agentId, onRunStarted, onRunFinished, onRunError }) 
       onRunFinishedEvent: ({ event, input, outcome }) =>
         handlers.current.onRunFinished?.({ ...ids(event, input), outcome: outcome ?? "success" }),
       onRunErrorEvent: ({ event, input }) =>
-        handlers.current.onRunError?.({ ...ids(event, input), message: event?.message ?? "" }),
+        handlers.current.onRunError?.({
+          ...ids(event, input),
+          code: event?.code ?? "",
+          message: event?.message ?? "",
+        }),
       onRunFailed: ({ error, input }) =>
-        handlers.current.onRunError?.({ ...ids(null, input), message: error?.message ?? String(error) }),
+        handlers.current.onRunError?.({
+          ...ids(null, input),
+          code: "",
+          message: error?.message ?? String(error),
+        }),
     });
     return () => subscription.unsubscribe();
   }, [agent, handlers]);

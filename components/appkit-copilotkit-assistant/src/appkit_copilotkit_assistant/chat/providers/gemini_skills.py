@@ -14,8 +14,8 @@ from appkit_assistant.backend.services.skill_bundle import (
     SKILL_FILE,
     read_bundle_files,
 )
+from appkit_copilotkit.backend.runtime import RunRejectedError
 from appkit_copilotkit_assistant.chat.providers.base import SkillRef
-from appkit_copilotkit_assistant.runtime import RunRejectedError
 
 logger = logging.getLogger(__name__)
 

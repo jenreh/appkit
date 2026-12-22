@@ -16,7 +16,11 @@ from pydantic_ai.conversation_store import (
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.ui._utils import get_ui_message_id
 
-from appkit_copilotkit.backend.runtime import history_scope
+from appkit_copilotkit.backend.runtime import (
+    RunningThread,
+    RunRejectedError,
+    history_scope,
+)
 from appkit_copilotkit_assistant.chat.attachments import referenced_file_ids
 from appkit_copilotkit_assistant.chat.old_threads import forget_old_copy
 from appkit_copilotkit_assistant.chat.selection import RunSelection
@@ -27,7 +31,6 @@ from appkit_copilotkit_assistant.chat.titles import (
     thread_title,
 )
 from appkit_copilotkit_assistant.files.service import FileService
-from appkit_copilotkit_assistant.runtime import RunningThread, RunRejectedError
 
 logger = logging.getLogger(__name__)
 

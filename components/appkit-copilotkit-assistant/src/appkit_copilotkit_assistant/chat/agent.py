@@ -13,6 +13,7 @@ from appkit_assistant.backend.services.system_prompt_builder import (
 )
 from appkit_auth.users import User
 from appkit_copilotkit.a2ui_tools import a2ui_toolset
+from appkit_copilotkit.backend.runtime import AgentRegistration, RunOptions, RunOutcome
 from appkit_copilotkit.sources import ShowSources
 from appkit_copilotkit_assistant.chat import attachments
 from appkit_copilotkit_assistant.chat.attachments import ModelAbilities, plan_files
@@ -27,7 +28,6 @@ from appkit_copilotkit_assistant.chat.run_plan import RunPlan, plan_run
 from appkit_copilotkit_assistant.chat.threads import AssistantThreads
 from appkit_copilotkit_assistant.chat.usage import RunUsageReport, UsageHook
 from appkit_copilotkit_assistant.files.service import FileService
-from appkit_copilotkit_assistant.runtime import ChatAgent, RunOptions, RunOutcome
 
 logger = logging.getLogger(__name__)
 
@@ -125,12 +125,12 @@ def assistant_agent(
     files: FileService,
     *,
     usage_hook: UsageHook | None = None,
-) -> ChatAgent:
+) -> AgentRegistration:
     """The one agent all users share; everything else is decided per run."""
     agent: Agent[RunDeps, str] = Agent(
         deps_type=RunDeps, name=AGENT_ID, capabilities=[ShowSources()]
     )
-    return ChatAgent(
+    return AgentRegistration(
         AGENT_ID,
         agent,
         a2ui=True,

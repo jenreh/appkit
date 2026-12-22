@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
 import pytest
-from _assistant_test_support import make_agent, run_body, sse_events
+from _copilotkit_test_support import make_agent, run_body, sse_events
 from ag_ui.core import RunAgentInput
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -19,17 +19,19 @@ from pydantic_ai.usage import RunUsage
 
 from appkit_auth.fastapi import require_session
 from appkit_auth.users import User
-from appkit_copilotkit.backend.runtime import RunTracker, history_scope
-from appkit_copilotkit.backend.runtime.adapter import error_code
-from appkit_copilotkit.backend.runtime.agent_run import AgentRun
-from appkit_copilotkit_assistant.runtime import (
-    ChatAgent,
+from appkit_copilotkit.backend.runtime import (
+    AgentRegistration,
+    AgentRegistry,
     McpAppRequest,
     RunOptions,
     RunOutcome,
     RunRejectedError,
-    create_chat_router,
+    RunTracker,
+    create_copilotkit_router,
+    history_scope,
 )
+from appkit_copilotkit.backend.runtime.adapter import error_code
+from appkit_copilotkit.backend.runtime.agent_run import AgentRun
 
 PREFIX = "/api/assistant/chat"
 BASE = f"{PREFIX}/agent/default"
@@ -40,7 +42,7 @@ ALICE = User(id=1, name="Alice", is_verified=True, roles=["chat"])
 class Runtime:
     """The router around one agent, called as ``user``."""
 
-    agent: ChatAgent
+    agent: AgentRegistration
     user: User = field(default_factory=lambda: ALICE)
     store: InMemoryConversationStore = field(default_factory=InMemoryConversationStore)
     tracker: RunTracker = field(default_factory=RunTracker)
@@ -48,11 +50,13 @@ class Runtime:
 
     def client(self) -> TestClient:
         app = FastAPI()
+        agents = AgentRegistry()
+        agents.register(self.agent)
         app.include_router(
-            create_chat_router(
-                self.agent,
-                self.store,
+            create_copilotkit_router(
+                agents,
                 prefix=PREFIX,
+                conversation_store=self.store,
                 required_role=self.required_role,
                 tracker=self.tracker,
             )
@@ -96,7 +100,9 @@ class TestRunOptions:
             wanted = run_input.forwarded_props["model"]
             return RunOptions(model=_says(f"{wanted} for {user.name}"))
 
-        runtime = Runtime(ChatAgent("default", make_agent(), prepare_run=prepare))
+        runtime = Runtime(
+            AgentRegistration("default", make_agent(), prepare_run=prepare)
+        )
         with runtime.client() as client:
             events = _run(client, _user("hi"), forwardedProps={"model": "m2"})
         assert _text(events) == "m2 for Alice"
@@ -105,7 +111,9 @@ class TestRunOptions:
         async def prepare(_user: User, _input: RunAgentInput) -> RunOptions:
             return RunOptions(instructions="Be brief.")
 
-        runtime = Runtime(ChatAgent("default", make_agent(), prepare_run=prepare))
+        runtime = Runtime(
+            AgentRegistration("default", make_agent(), prepare_run=prepare)
+        )
         context = [{"description": "Page", "value": "home"}]
         with runtime.client() as client:
             text = _text(_run(client, _user("hi"), context=context))
@@ -116,7 +124,9 @@ class TestRunOptions:
         async def prepare(_user: User, _input: RunAgentInput) -> RunOptions:
             raise RunRejectedError("model_denied", "No access")
 
-        runtime = Runtime(ChatAgent("default", make_agent(), prepare_run=prepare))
+        runtime = Runtime(
+            AgentRegistration("default", make_agent(), prepare_run=prepare)
+        )
         with runtime.client() as client:
             events = _run(client, _user("hi"))
         assert [e["type"] for e in events] == ["RUN_STARTED", "RUN_ERROR"]
@@ -137,7 +147,9 @@ class TestRunOptions:
                 raise RuntimeError("host db.internal refused")
             return RunOptions(model=FunctionModel(stream_function=broken))
 
-        runtime = Runtime(ChatAgent("default", make_agent(), prepare_run=prepare))
+        runtime = Runtime(
+            AgentRegistration("default", make_agent(), prepare_run=prepare)
+        )
         with runtime.client() as client:
             events = _run(client, _user("hi"))
         assert events[-1]["type"] == "RUN_ERROR"
@@ -146,7 +158,7 @@ class TestRunOptions:
 
     def test_a_long_thread_keeps_working(self) -> None:
         """The request limit counts per turn, not over the whole thread."""
-        runtime = Runtime(ChatAgent("default", make_agent()))
+        runtime = Runtime(AgentRegistration("default", make_agent()))
         with runtime.client() as client:
             _run(client, _user("hi"))
             record = runtime.store._records["thread-1"]  # noqa: SLF001
@@ -156,7 +168,7 @@ class TestRunOptions:
 
     def test_a_restored_thread_says_that_nothing_ran(self) -> None:
         """Else the page would reload its thread list for every opened thread."""
-        runtime = Runtime(ChatAgent("default", make_agent()))
+        runtime = Runtime(AgentRegistration("default", make_agent()))
         with runtime.client() as client:
             ran = _run(client, _user("hi"))
             response = client.post(f"{BASE}/connect", json=run_body([]))
@@ -168,7 +180,9 @@ class TestRunOptions:
         async def prepare(_user: User, _input: RunAgentInput) -> RunOptions:
             return RunOptions(max_requests=1)
 
-        runtime = Runtime(ChatAgent("default", make_agent(), prepare_run=prepare))
+        runtime = Runtime(
+            AgentRegistration("default", make_agent(), prepare_run=prepare)
+        )
         with runtime.client() as client:
             events = _run(client, _user("what time"))
         assert events[-1]["type"] == "RUN_ERROR"
@@ -177,14 +191,16 @@ class TestRunOptions:
 class TestRequiredRole:
     @pytest.mark.parametrize("path", ["run", "connect", "stop/thread-1"])
     def test_a_missing_role_is_refused(self, path: str) -> None:
-        runtime = Runtime(ChatAgent("default", make_agent()), required_role="editor")
+        runtime = Runtime(
+            AgentRegistration("default", make_agent()), required_role="editor"
+        )
         with runtime.client() as client:
             response = client.post(f"{BASE}/{path}", json=run_body([_user("hi")]))
             assert response.status_code == 403
             assert client.get(f"{PREFIX}/info").status_code == 403
 
     def test_the_role_grants_access(self) -> None:
-        with Runtime(ChatAgent("default", make_agent())).client() as client:
+        with Runtime(AgentRegistration("default", make_agent())).client() as client:
             assert _run(client, _user("hi"))[-1]["type"] == "RUN_FINISHED"
             assert "default" in client.get(f"{PREFIX}/info").json()["agents"]
 
@@ -231,7 +247,7 @@ class TestUnfinishedRuns:
             return RunOptions(model=model, on_finish=on_finish)
 
         return Runtime(
-            ChatAgent("default", Agent(), prepare_run=prepare), tracker=tracker
+            AgentRegistration("default", Agent(), prepare_run=prepare), tracker=tracker
         )
 
     def test_a_stopped_run_keeps_the_partial_answer(
@@ -276,7 +292,7 @@ class TestUnfinishedRuns:
             order.append("loaded")
             raise RunRejectedError("done", "done")
 
-        agent = ChatAgent("default", make_agent(), prepare_run=prepare)
+        agent = AgentRegistration("default", make_agent(), prepare_run=prepare)
         adapter = AGUIAdapter(
             agent=agent.agent,
             run_input=RunAgentInput.model_validate(run_body([_user("hi")])),
@@ -310,7 +326,7 @@ class TestUnfinishedRuns:
         async def prepare(_user: User, _input: RunAgentInput) -> RunOptions:
             return RunOptions(model=_says("Answer"), on_finish=on_finish)
 
-        runtime = Runtime(ChatAgent("default", Agent(), prepare_run=prepare))
+        runtime = Runtime(AgentRegistration("default", Agent(), prepare_run=prepare))
         with runtime.client() as client:
             events = _run(client, _user("hi"))
         assert events[-1]["type"] == "RUN_FINISHED"
@@ -331,7 +347,9 @@ class TestMcpAppRequests:
             seen.append((user.user_id, request))
             return {"contents": []}
 
-        runtime = Runtime(ChatAgent("default", make_agent(), mcp_app_handler=handle))
+        runtime = Runtime(
+            AgentRegistration("default", make_agent(), mcp_app_handler=handle)
+        )
         with runtime.client() as client:
             events = _run(client, forwardedProps={"__proxiedMCPRequest": self.PROXIED})
         assert [e["type"] for e in events] == ["RUN_STARTED", "RUN_FINISHED"]
@@ -360,7 +378,7 @@ class TestMcpAppRequests:
             raise AssertionError("must not be called")
 
         runtime = Runtime(
-            ChatAgent(
+            AgentRegistration(
                 "default", make_agent(), mcp_app_handler=handle if handled else None
             )
         )
@@ -372,7 +390,9 @@ class TestMcpAppRequests:
         async def handle(_user: User, _request: McpAppRequest) -> dict:
             return {}
 
-        runtime = Runtime(ChatAgent("default", make_agent(), mcp_app_handler=handle))
+        runtime = Runtime(
+            AgentRegistration("default", make_agent(), mcp_app_handler=handle)
+        )
         runtime.tracker.claim("thread-1", 99)
         with runtime.client() as client:
             response = client.post(

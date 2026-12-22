@@ -1,22 +1,24 @@
 """A thread is read in one database session, also while another one changes it."""
 
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
+from _sql_store_support import make_sql_store
 from pydantic_ai.conversation import Conversation
-from pydantic_ai.conversation_store import ConversationEntry, InMemoryConversationStore
+from pydantic_ai.conversation_store import ConversationEntry
 from pydantic_ai.messages import ModelRequest, UserPromptPart
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
 from appkit_copilotkit.backend.database.entities import ConversationRecordEntity
 from appkit_copilotkit.backend.runtime.sql_store import SqlConversationStore
-from appkit_copilotkit.configuration import CopilotKitConfig
-from appkit_copilotkit_assistant import setup
-from appkit_copilotkit_assistant.runtime import ThreadStore
 
-pytestmark = pytest.mark.usefixtures("database")
+
+@pytest.fixture
+def store(tmp_path: Path) -> SqlConversationStore:
+    return make_sql_store(tmp_path / "threads.db")[0]
 
 
 def conversation(*texts: str) -> Conversation:
@@ -54,16 +56,16 @@ def transactions() -> Iterator[list[None]]:
     event.remove(Engine, "begin", record)
 
 
-async def test_a_thread_is_loaded_in_one_session(transactions: list[None]) -> None:
-    store = ThreadStore()
+async def test_a_thread_is_loaded_in_one_session(
+    store: SqlConversationStore, transactions: list[None]
+) -> None:
     await store.save(conversation("one", "two"), scope="user:1")
     transactions.clear()
     assert texts(await store.load("t", scope="user:1")) == ["one", "two"]
     assert len(transactions) == 1
 
 
-async def test_only_the_owner_loads_a_thread() -> None:
-    store = ThreadStore()
+async def test_only_the_owner_loads_a_thread(store: SqlConversationStore) -> None:
     await store.save(conversation("one"), scope="user:1")
     assert await store.load("t", scope="user:2") is None
     assert await store.load("gone", scope="user:1") is None
@@ -71,10 +73,9 @@ async def test_only_the_owner_loads_a_thread() -> None:
 
 @pytest.mark.usefixtures("kept_rows")
 async def test_a_thread_rewritten_meanwhile_is_read_again(
-    monkeypatch: pytest.MonkeyPatch,
+    store: SqlConversationStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    other = SqlConversationStore()
-    await other.save(conversation("old"), scope="user:1")
+    await store.save(conversation("old"), scope="user:1")
     read_history = SqlConversationStore.read_history
     reads: list[str | None] = []
 
@@ -83,21 +84,9 @@ async def test_a_thread_rewritten_meanwhile_is_read_again(
     ) -> list[ConversationEntry]:
         reads.append(head_id)
         if len(reads) == 1:
-            await other.delete("t", scope="user:1")
-            await other.save(conversation("new"), scope="user:1")
+            await store.delete("t", scope="user:1")
+            await store.save(conversation("new"), scope="user:1")
         return await read_history(self, head_id, limit=limit)
 
     monkeypatch.setattr(SqlConversationStore, "read_history", read)
-    assert texts(await ThreadStore().load("t", scope="user:1")) == ["new"]
-
-
-@pytest.mark.parametrize(
-    ("kind", "expected"),
-    [("database", ThreadStore), ("memory", InMemoryConversationStore)],
-)
-def test_the_page_uses_it_for_the_database(
-    monkeypatch: pytest.MonkeyPatch, kind: Any, expected: type
-) -> None:
-    config = CopilotKitConfig(conversation_store=kind)
-    monkeypatch.setattr(setup, "copilotkit_config", lambda: config)
-    assert type(setup.thread_store()) is expected
+    assert texts(await store.load("t", scope="user:1")) == ["new"]

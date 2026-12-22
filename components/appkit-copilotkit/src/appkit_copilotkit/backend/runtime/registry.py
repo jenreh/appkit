@@ -8,6 +8,11 @@ from typing import Any, Literal
 from pydantic_ai.agent import AbstractAgent
 
 from appkit_auth.users import User
+from appkit_copilotkit.backend.runtime.options import (
+    McpAppHandler,
+    PrepareRun,
+    SurfaceActionHandler,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +34,21 @@ class AgentRegistration:
     a2ui_catalogs: tuple[str, ...] = ()
     """Catalog ids the agent may use (empty: all bundled catalogs)."""
     a2ui_format: Literal["express", "json"] = "express"
+    prepare_run: PrepareRun | None = None
+    """Resolves the options of one run; replaces ``deps_factory``. Raise
+    ``RunRejectedError`` to refuse the run. The input is untrusted."""
+    mcp_app_handler: McpAppHandler | None = None
+    """Answers requests of MCP App pages shown in the chat."""
+    surface_action_handler: SurfaceActionHandler | None = None
+    """Answers clicks on A2UI surfaces that are not the model's own, given the
+    thread id. Resolves to the pending new state of the surface, or to
+    ``None`` to leave the click to the model."""
+    expose_errors: bool = False
+    """Send error texts to the browser; ``False`` sends only a code."""
+
+    def __post_init__(self) -> None:
+        if self.prepare_run is not None and self.deps_factory is not None:
+            raise ValueError("Set either prepare_run or deps_factory, not both")
 
     @property
     def name(self) -> str:

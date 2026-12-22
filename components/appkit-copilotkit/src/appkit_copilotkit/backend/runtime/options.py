@@ -1,4 +1,4 @@
-"""What the assistant's runtime adds to a bare CopilotKit agent."""
+"""What an agent can decide per run, and what a run leaves behind."""
 
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
@@ -14,7 +14,6 @@ from pydantic_ai.usage import RequestUsage
 
 from appkit_a2ui.actions import A2uiAction
 from appkit_auth.users import User
-from appkit_copilotkit.backend.runtime import AgentRegistration
 
 RunStatus = Literal["completed", "cancelled", "failed"]
 
@@ -81,20 +80,3 @@ McpAppHandler = Callable[[User, McpAppRequest], Awaitable[dict[str, Any]]]
 SurfaceActionHandler = Callable[
     [User, str, A2uiAction], Awaitable[Awaitable[ActivitySnapshotEvent] | None]
 ]
-
-
-@dataclass(frozen=True)
-class ChatAgent(AgentRegistration):
-    """An agent whose model, tools and limits are resolved for every run."""
-
-    prepare_run: PrepareRun | None = None
-    """Resolves the options of one run; replaces ``deps_factory``. Raise
-    ``RunRejectedError`` to refuse the run. The input is untrusted."""
-    mcp_app_handler: McpAppHandler | None = None
-    """Answers requests of MCP App pages shown in the chat."""
-    surface_action_handler: SurfaceActionHandler | None = None
-    """Answers clicks on A2UI surfaces that are not the model's own, given the
-    thread id. Resolves to the pending new state of the surface, or to
-    ``None`` to leave the click to the model."""
-    expose_errors: bool = False
-    """Send error texts to the browser; ``False`` sends only a code."""

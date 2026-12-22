@@ -6,9 +6,9 @@ from typing import Any, Final
 from pydantic_ai.mcp import MCPError
 
 from appkit_auth.users import User
+from appkit_copilotkit.backend.runtime import McpAppRequest, RunRejectedError
 from appkit_copilotkit_assistant.chat.mcp.access import selected_servers
 from appkit_copilotkit_assistant.chat.mcp.toolset import connect
-from appkit_copilotkit_assistant.runtime import McpAppRequest, RunRejectedError
 
 logger = logging.getLogger(__name__)
 

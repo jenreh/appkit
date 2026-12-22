@@ -62,10 +62,20 @@ For cards designed by the model, give the agent `generative_ui_toolset()` (or `g
 
 A frontend tool handler gets `(tool_call_id, name, args, deadline_ms)`. It returns `resolve_tool_call(...)` or `reject_tool_call(...)`. Check `tool_call_expired(deadline_ms)` first: an event that waited for a socket reconnect can arrive after the browser gave up on the call. Keep handlers idempotent.
 
-## Limits
+## Runs
 
-Pass a pydantic-ai `ConversationStore` as `create_copilotkit_router(..., conversation_store=...)` to keep each thread on the server, scoped per user. A chat that mounts again with the same `thread_id` gets its history back on `/connect`, cards included. `conversation_store(config)` builds the store that `conversation_store` in the config names: `memory` (`InMemoryConversationStore`, the default, lost on restart), `database` (`SqlConversationStore`, kept in the app database) or `none`.
+`AgentRegistration(prepare_run=...)` chooses the model, tools, instructions and limits of each run, and can refuse it with `RunRejectedError(code, message)`. Use `deps_factory` instead if only the deps differ.
+
+A failed run sends an error code and a general text to the browser. The real error is in the server log; `expose_errors=True` on the registration sends it to the browser too. One turn may make 50 model requests (`RunOptions.max_requests`).
+
+`create_copilotkit_router` also takes `required_role`, which closes all routes to users without that role, and `activity`, a `ThreadActivity` that tells a page which threads are running.
+
+## Threads
+
+Pass a pydantic-ai `ConversationStore` as `create_copilotkit_router(..., conversation_store=...)` to keep each thread on the server, scoped per user. A chat that mounts again with the same `thread_id` gets its history back on `/connect`, cards included. A stopped run keeps its partial answer, and a failed run keeps the question. `conversation_store(config)` builds the store that `conversation_store` in the config names: `memory` (`InMemoryConversationStore`, the default, lost on restart), `database` (`SqlConversationStore`, kept in the app database) or `none`.
 
 `SqlConversationStore` keeps threads in the tables `copilotkit_conversations` and `copilotkit_conversation_entries`; create them with an Alembic migration (the repository has one, `2026_12_09_add_copilotkit_conversations.py`). Message contents, titles, metadata and pending tool calls are encrypted with the database `encryption_key`. Deleting a thread also deletes the messages no other thread shares.
 
-Run tracking is in memory and single process. See `spec/appkit-copilotkit.md` in the repository for the design and the wire contract.
+## Limits
+
+Run tracking is in memory and single process. The [runtime reference](https://github.com/jenreh/appkit/blob/main/skills/appkit-copilotkit/references/runtime.md) describes the wire contract.

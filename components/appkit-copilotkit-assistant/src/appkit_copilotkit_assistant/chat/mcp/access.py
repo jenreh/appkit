@@ -17,7 +17,7 @@ from appkit_assistant.backend.services.mcp_auth_service import (
 from appkit_assistant.backend.services.mcp_token_service import MCPTokenService
 from appkit_auth.users import User
 from appkit_commons.database.session import get_asyncdb_session, get_session_manager
-from appkit_copilotkit_assistant.runtime import RunRejectedError
+from appkit_copilotkit.backend.runtime import RunRejectedError
 
 logger = logging.getLogger(__name__)
 

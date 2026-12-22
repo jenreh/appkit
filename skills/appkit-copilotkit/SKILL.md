@@ -110,7 +110,7 @@ def assistant_page() -> rx.Component:
 | `ck` (provider) | `on_error` | `(self, error: dict)` | `{"code", "message"}` |
 | `frontend_tools` | `on_tool_call` | `(self, tool_call_id: str, name: str, args: dict, deadline_ms: float \| None = None)` | must return `resolve_tool_call` / `reject_tool_call` / `None` |
 | `agent_state_sync` | `on_state_change` | `(self, state: dict)` | the agent's full state (JSON) |
-| `run_events` | `on_run_started` / `on_run_finished` / `on_run_error` | `(self, info: dict)` | `{"thread_id", "run_id"}` + `outcome` (`success`\|`interrupt`\|`cancelled`) / `message` |
+| `run_events` | `on_run_started` / `on_run_finished` / `on_run_error` | `(self, info: dict)` | `{"thread_id", "run_id"}` + `outcome` (`success`\|`interrupt`\|`cancelled`) / `code`, `message` |
 | `tool_renderers`, `card_renderers`, `human_in_the_loop` | `on_tool_call_rendered` | `(self, call: dict)` | `{"tool_call_id", "name", "status", "args", "result"}`, status `inProgress`\|`executing`\|`complete` |
 
 `on_tool_call_rendered` fires once per status change but can fire again after a

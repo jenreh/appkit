@@ -15,12 +15,13 @@ history, the entries are kept and the next delete retries them.
 import datetime as dt
 import json
 import logging
-from collections.abc import Callable, Sequence
-from contextlib import AbstractAsyncContextManager
+from collections.abc import AsyncIterator, Callable, Sequence
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any
 
 from pydantic import TypeAdapter
 from pydantic_ai import DeferredToolRequests
+from pydantic_ai.conversation import Conversation
 from pydantic_ai.conversation_store import (
     ConversationConflict,
     ConversationDetails,
@@ -61,6 +62,31 @@ class SqlConversationStore(ConversationStore):
 
     def __init__(self, session_factory: SessionFactory | None = None) -> None:
         self._session = session_factory or get_asyncdb_session
+
+    async def load(
+        self,
+        conversation_id: str,
+        *,
+        limit: int | None = None,
+        scope: str | None = None,
+    ) -> Conversation | None:
+        """Read a thread and its messages in one database session.
+
+        Each session costs several round trips, which add up when the database
+        is not on the same host.
+        """
+        async with self._session() as session:
+
+            @asynccontextmanager
+            async def shared() -> AsyncIterator[AsyncSession]:
+                # Else a thread that changed meanwhile would be read as it was.
+                session.expire_all()
+                yield session
+
+            store = SqlConversationStore(shared)
+            return await ConversationStore.load(
+                store, conversation_id, limit=limit, scope=scope
+            )
 
     async def read_record(self, conversation_id: str) -> ConversationRecord | None:
         async with self._session() as session:

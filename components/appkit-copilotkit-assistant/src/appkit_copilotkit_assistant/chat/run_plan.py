@@ -14,11 +14,11 @@ from appkit_assistant.backend.services.skill_availability import is_visible
 from appkit_assistant.roles import ASSISTANT_WEB_SEARCH_ROLE
 from appkit_auth.users import User
 from appkit_commons.database.session import get_asyncdb_session
+from appkit_copilotkit.backend.runtime import RunRejectedError
 from appkit_copilotkit_assistant.chat.mcp import selected_servers
 from appkit_copilotkit_assistant.chat.models import ChatModel, available_models
 from appkit_copilotkit_assistant.chat.providers import RunFeatures, SkillRef
 from appkit_copilotkit_assistant.chat.selection import RunSelection
-from appkit_copilotkit_assistant.runtime import RunRejectedError
 
 logger = logging.getLogger(__name__)
 

@@ -8,7 +8,12 @@ from pydantic_ai.conversation_store import ConversationStore
 
 from appkit_assistant.roles import ASSISTANT_USER_ROLE
 from appkit_commons.registry import service_registry
-from appkit_copilotkit.backend.runtime import conversation_store
+from appkit_copilotkit.backend.runtime import (
+    AgentRegistry,
+    ThreadActivity,
+    conversation_store,
+    create_copilotkit_router,
+)
 from appkit_copilotkit.configuration import copilotkit_config
 from appkit_copilotkit_assistant.chat.agent import assistant_agent
 from appkit_copilotkit_assistant.chat.providers.embedding import embedding_model
@@ -19,11 +24,6 @@ from appkit_copilotkit_assistant.files.api import create_files_router
 from appkit_copilotkit_assistant.files.blob_store import BlobStore, DatabaseBlobStore
 from appkit_copilotkit_assistant.files.index import FileIndex
 from appkit_copilotkit_assistant.files.service import FileService
-from appkit_copilotkit_assistant.runtime import (
-    ThreadActivity,
-    ThreadStore,
-    create_chat_router,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +43,7 @@ def thread_store() -> ConversationStore:
     Raises:
         RuntimeError: If ``app.copilotkit.conversation_store`` is ``none``.
     """
-    config = copilotkit_config()
-    if config.conversation_store == "database":
-        return ThreadStore()
-    store = conversation_store(config)
+    store = conversation_store(copilotkit_config())
     if store is None:
         raise RuntimeError("The assistant needs app.copilotkit.conversation_store")
     return store
@@ -77,13 +74,15 @@ def create_assistant_router(
     service_registry().register(files)
     service_registry().register(threads)
     service_registry().register(activity)
+    agents = AgentRegistry()
+    agents.register(assistant_agent(threads, files, usage_hook=usage_hook))
     router = APIRouter()
     router.include_router(create_files_router(files))
     router.include_router(
-        create_chat_router(
-            assistant_agent(threads, files, usage_hook=usage_hook),
-            store,
+        create_copilotkit_router(
+            agents,
             prefix=CHAT_PREFIX,
+            conversation_store=store,
             required_role=ASSISTANT_USER_ROLE.name,
             activity=activity,
         )

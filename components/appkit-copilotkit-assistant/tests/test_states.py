@@ -25,12 +25,15 @@ from appkit_assistant.roles import ASSISTANT_WEB_SEARCH_ROLE
 from appkit_auth.database import UserEntity
 from appkit_auth.users import User
 from appkit_commons.database.session import get_asyncdb_session
-from appkit_copilotkit.backend.runtime import history_scope
+from appkit_copilotkit.backend.runtime import (
+    RunningThread,
+    ThreadActivity,
+    history_scope,
+)
 from appkit_copilotkit.backend.runtime.sql_store import SqlConversationStore
 from appkit_copilotkit_assistant.chat.selection import RunSelection
 from appkit_copilotkit_assistant.chat.threads import AssistantThreads
 from appkit_copilotkit_assistant.models import ChatCommand
-from appkit_copilotkit_assistant.runtime import RunningThread, ThreadActivity
 from appkit_copilotkit_assistant.state import (
     ChatSelectionState,
     ChatState,

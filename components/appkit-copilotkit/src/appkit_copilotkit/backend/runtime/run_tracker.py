@@ -22,7 +22,8 @@ from pydantic_ai import CancellationToken
 logger = logging.getLogger(__name__)
 
 KEEP_ALIVE_FRAME = ": keep-alive\n\n"
-DEFAULT_MAX_FRAMES = 5000
+# A chat that comes back to a longer answer sees it only when it is complete.
+DEFAULT_MAX_FRAMES = 50_000
 DEFAULT_MAX_THREADS = 10_000
 
 _END = None
