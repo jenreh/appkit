@@ -23,20 +23,20 @@ from appkit_auth.users import User
 from appkit_copilotkit.backend.runtime import history_scope
 from appkit_copilotkit.backend.runtime.a2ui_run import filter_context
 from appkit_copilotkit.backend.runtime.a2ui_stream import A2uiStreamTransformer
-from appkit_copilotkit.backend.runtime.router import context_instructions
-from appkit_copilotkit_assistant.runtime.adapter import (
+from appkit_copilotkit.backend.runtime.adapter import (
     INTERNAL_ERROR_CODES,
     RUN_FAILED,
     RUN_FAILED_MESSAGE,
 )
-from appkit_copilotkit_assistant.runtime.history import save_unfinished
-from appkit_copilotkit_assistant.runtime.options import (
+from appkit_copilotkit.backend.runtime.chat_history import save_unfinished
+from appkit_copilotkit.backend.runtime.options import (
     ChatAgent,
     RunOptions,
     RunOutcome,
     RunRejectedError,
     RunStatus,
 )
+from appkit_copilotkit.backend.runtime.router import context_instructions
 
 logger = logging.getLogger(__name__)
 

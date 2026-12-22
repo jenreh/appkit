@@ -19,6 +19,12 @@ from appkit_a2ui.constants import (
     MCP_EXTENSION_ID,
 )
 from appkit_auth.users import User
+from appkit_copilotkit.backend.runtime.chat_history import (
+    SURFACE_SOURCE_KEY,
+    is_server_surface,
+    tool_returns,
+    tool_surface,
+)
 from appkit_copilotkit_assistant.chat.mcp.access import selected_servers
 from appkit_copilotkit_assistant.chat.mcp.templates import (
     Operations,
@@ -28,12 +34,6 @@ from appkit_copilotkit_assistant.chat.mcp.templates import (
 from appkit_copilotkit_assistant.chat.mcp.toolset import connect
 from appkit_copilotkit_assistant.chat.threads import AssistantThreads
 from appkit_copilotkit_assistant.runtime import RunRejectedError
-from appkit_copilotkit_assistant.runtime.history import (
-    SURFACE_SOURCE_KEY,
-    is_server_surface,
-    tool_returns,
-    tool_surface,
-)
 
 logger = logging.getLogger(__name__)
 

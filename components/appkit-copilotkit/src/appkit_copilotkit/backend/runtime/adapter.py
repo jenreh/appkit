@@ -9,7 +9,7 @@ from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.ui import UIEventStream
 from pydantic_ai.ui.ag_ui import AGUIAdapter, AGUIEventStream
 
-from appkit_copilotkit_assistant.runtime.options import RunRejectedError
+from appkit_copilotkit.backend.runtime.options import RunRejectedError
 
 RUN_FAILED: Final = "run_failed"
 RUN_FAILED_MESSAGE: Final = "The run failed."

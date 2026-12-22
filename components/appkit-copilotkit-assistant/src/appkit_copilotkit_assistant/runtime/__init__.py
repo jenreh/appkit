@@ -1,11 +1,11 @@
 """Chat runtime: per-run options on top of the CopilotKit runtime."""
 
-from appkit_copilotkit_assistant.runtime.activity import (
+from appkit_copilotkit.backend.runtime.activity import (
     RunningThread,
     ThreadActivity,
     ThreadStatus,
 )
-from appkit_copilotkit_assistant.runtime.options import (
+from appkit_copilotkit.backend.runtime.options import (
     ChatAgent,
     McpAppRequest,
     RunOptions,

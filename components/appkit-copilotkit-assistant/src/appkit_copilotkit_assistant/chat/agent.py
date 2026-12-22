@@ -13,6 +13,7 @@ from appkit_assistant.backend.services.system_prompt_builder import (
 )
 from appkit_auth.users import User
 from appkit_copilotkit.a2ui_tools import a2ui_toolset
+from appkit_copilotkit.sources import ShowSources
 from appkit_copilotkit_assistant.chat import attachments
 from appkit_copilotkit_assistant.chat.attachments import ModelAbilities, plan_files
 from appkit_copilotkit_assistant.chat.mcp import (
@@ -23,7 +24,6 @@ from appkit_copilotkit_assistant.chat.mcp import (
 )
 from appkit_copilotkit_assistant.chat.providers import language_model, plan_provider
 from appkit_copilotkit_assistant.chat.run_plan import RunPlan, plan_run
-from appkit_copilotkit_assistant.chat.sources import ShowSources
 from appkit_copilotkit_assistant.chat.threads import AssistantThreads
 from appkit_copilotkit_assistant.chat.usage import RunUsageReport, UsageHook
 from appkit_copilotkit_assistant.files.service import FileService

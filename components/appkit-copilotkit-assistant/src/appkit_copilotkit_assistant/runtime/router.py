@@ -25,23 +25,23 @@ from appkit_copilotkit.backend.runtime import (
     history_scope,
 )
 from appkit_copilotkit.backend.runtime.a2ui_run import inject_user_action
-from appkit_copilotkit.backend.runtime.router import SSE_CONTENT_TYPE, SSE_HEADERS
-from appkit_copilotkit.configuration import copilotkit_config
-from appkit_copilotkit_assistant.runtime.activity import ThreadActivity
-from appkit_copilotkit_assistant.runtime.adapter import ChatAdapter
-from appkit_copilotkit_assistant.runtime.agent_run import AgentRun
-from appkit_copilotkit_assistant.runtime.direct_answers import (
+from appkit_copilotkit.backend.runtime.activity import ThreadActivity
+from appkit_copilotkit.backend.runtime.adapter import ChatAdapter
+from appkit_copilotkit.backend.runtime.agent_run import AgentRun
+from appkit_copilotkit.backend.runtime.chat_history import (
+    asked_messages,
+    history_frames,
+    rejoin_frames,
+)
+from appkit_copilotkit.backend.runtime.direct_answers import (
     answer_frames,
     is_mcp_app_call,
     mcp_app_result,
     surface_action,
 )
-from appkit_copilotkit_assistant.runtime.history import (
-    asked_messages,
-    history_frames,
-    rejoin_frames,
-)
-from appkit_copilotkit_assistant.runtime.options import ChatAgent
+from appkit_copilotkit.backend.runtime.options import ChatAgent
+from appkit_copilotkit.backend.runtime.router import SSE_CONTENT_TYPE, SSE_HEADERS
+from appkit_copilotkit.configuration import copilotkit_config
 
 logger = logging.getLogger(__name__)
 

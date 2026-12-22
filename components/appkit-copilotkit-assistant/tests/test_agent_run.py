@@ -20,6 +20,8 @@ from pydantic_ai.usage import RunUsage
 from appkit_auth.fastapi import require_session
 from appkit_auth.users import User
 from appkit_copilotkit.backend.runtime import RunTracker, history_scope
+from appkit_copilotkit.backend.runtime.adapter import error_code
+from appkit_copilotkit.backend.runtime.agent_run import AgentRun
 from appkit_copilotkit_assistant.runtime import (
     ChatAgent,
     McpAppRequest,
@@ -28,8 +30,6 @@ from appkit_copilotkit_assistant.runtime import (
     RunRejectedError,
     create_chat_router,
 )
-from appkit_copilotkit_assistant.runtime.adapter import error_code
-from appkit_copilotkit_assistant.runtime.agent_run import AgentRun
 
 PREFIX = "/api/assistant/chat"
 BASE = f"{PREFIX}/agent/default"

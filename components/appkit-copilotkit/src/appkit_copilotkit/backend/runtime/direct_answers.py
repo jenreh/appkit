@@ -22,8 +22,8 @@ from ag_ui.encoder import EventEncoder
 
 from appkit_a2ui.actions import A2uiAction, parse_action
 from appkit_auth.users import User
-from appkit_copilotkit_assistant.runtime.adapter import RUN_FAILED, RUN_FAILED_MESSAGE
-from appkit_copilotkit_assistant.runtime.options import (
+from appkit_copilotkit.backend.runtime.adapter import RUN_FAILED, RUN_FAILED_MESSAGE
+from appkit_copilotkit.backend.runtime.options import (
     McpAppHandler,
     McpAppRequest,
     RunRejectedError,
