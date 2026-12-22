@@ -392,7 +392,19 @@ class TestParallelThreads:
         await add_thread(threads, "mine", 1)
         start_run(activity, "mine")
         events = await page.fire(page.chat, "delete_thread", "mine")
-        assert "stoppe" in str(events[0].args)
+        assert "antwortet noch" in str(events[0].args)
+        assert len(await threads.list(1)) == 1
+
+    async def test_a_message_is_not_deleted_while_its_answer_is_saved(
+        self, page: Page, threads: AssistantThreads, activity: ThreadActivity
+    ) -> None:
+        await add_thread(threads, "mine", 1)
+        await page.fire(page.chat, "load")
+        await page.fire(page.chat, "open_thread", "mine")
+        start_run(activity, "mine")
+        message = {"id": "u1", "turn_id": "u1", "role": "user", "text": "question"}
+        events = await page.fire(page.chat, "act_on_message", "delete", message)
+        assert "gerade geändert" in str(events[0].args)
         assert len(await threads.list(1)) == 1
 
     async def test_watching_follows_runs_until_all_are_done(

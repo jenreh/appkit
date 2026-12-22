@@ -44,6 +44,9 @@ class ThreadItem(BaseModel):
     """A ``ThreadStatus``, or empty for a thread with nothing new."""
 
 
+BEING_CHANGED: Final = "Der Chat wird gerade geändert. Bitte erneut versuchen."
+
+
 def _error(text: str) -> EventSpec:
     return rx.toast.error(text, position="top-right", close_button=True)
 
@@ -127,14 +130,14 @@ class ChatState(rx.State):
     async def delete_thread(self, thread_id: str) -> Any:
         user_id = await self._current_user_id()
         if thread_activity().find(user_id, thread_id) is not None:
-            yield _error("Der Chat antwortet noch. Bitte stoppe ihn zuerst.")
+            yield _error("Der Chat antwortet noch oder wird gespeichert.")
             return
         self.deleting_id = thread_id
         yield
         try:
             await assistant_threads().delete(user_id, thread_id)
         except ConversationConflict:
-            yield _error("Der Chat wird gerade geändert. Bitte erneut versuchen.")
+            yield _error(BEING_CHANGED)
         else:
             thread_activity().mark_seen(user_id, thread_id)
             if thread_id == self.thread_id:
@@ -213,16 +216,20 @@ class ChatState(rx.State):
 
     async def _delete_message(self, message: dict[str, str]) -> EventSpec:
         """A question goes with its answer, an answer goes alone."""
+        user_id = await self._current_user_id()
+        if thread_activity().find(user_id, self.thread_id) is not None:
+            # A stopped answer that is still being saved would bring it back.
+            return _error(BEING_CHANGED)
         whole_turn = message["role"] == "user"
         try:
             remains = await assistant_threads().remove_turn(
-                await self._current_user_id(),
+                user_id,
                 self.thread_id,
                 message["turn_id"],
                 keep_question=not whole_turn,
             )
         except ConversationConflict:
-            return _error("Der Chat wird gerade geändert. Bitte erneut versuchen.")
+            return _error(BEING_CHANGED)
         if not remains:
             self.thread_id = str(uuid4())
             await self._refresh()

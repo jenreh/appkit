@@ -59,7 +59,8 @@ class RunOptions:
     max_requests: int = 50
     """Model requests one turn may make (tool loops)."""
     on_finish: Callable[[RunOutcome], Awaitable[None]] | None = None
-    """Called once the thread is saved and before the client sees the end."""
+    """Called once the thread is saved. The client sees the end of a completed
+    run after that, and the end of a stopped or failed run before."""
 
 
 @dataclass(frozen=True)

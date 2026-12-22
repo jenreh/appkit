@@ -7,7 +7,13 @@ from pathlib import Path
 
 import httpx2
 import pytest
-from _copilotkit_test_support import FRONTEND_TOOL, make_agent, run_body, sse_events
+from _copilotkit_test_support import (
+    FRONTEND_TOOL,
+    make_agent,
+    run_body,
+    sse_events,
+    wait_until_saved,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
@@ -96,15 +102,18 @@ def test_a_stopped_run_ends_cleanly(stored: bool) -> None:
         _app(AgentRegistration("default", agent), store, tracker)
     ) as client:
         _run(client, _user("hi"))
-        assert not tracker.is_running("thread-1")
+        wait_until_saved(tracker)
         if stored:
             assert _restored(client) == [("user", "hi"), ("assistant", "Partial")]
 
 
 def test_a_failed_run_keeps_the_question() -> None:
-    app = _app(AgentRegistration("default", _failing()), InMemoryConversationStore())
+    tracker = RunTracker()
+    registration = AgentRegistration("default", _failing())
+    app = _app(registration, InMemoryConversationStore(), tracker)
     with TestClient(app) as client:
         _run(client, _user("hi"))
+        wait_until_saved(tracker)
         assert _restored(client) == [("user", "hi")]
 
 

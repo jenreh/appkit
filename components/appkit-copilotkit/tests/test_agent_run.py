@@ -5,7 +5,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
 import pytest
-from _copilotkit_test_support import make_agent, run_body, sse_events
+from _copilotkit_test_support import make_agent, run_body, sse_events, wait_until_saved
 from ag_ui.core import RunAgentInput
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -255,6 +255,7 @@ class TestUnfinishedRuns:
     ) -> None:
         with runtime.client() as client:
             _run(client, _user("hi"), forwardedProps={"model": "slow"})
+            wait_until_saved(runtime.tracker)
             assert _restored(client) == [("user", "hi"), ("assistant", "Partial")]
             _run(client, _user("more", "u2"), forwardedProps={"model": "ok"})
             assert _restored(client)[-2:] == [
@@ -269,6 +270,7 @@ class TestUnfinishedRuns:
         with runtime.client() as client:
             events = _run(client, _user("hi"), forwardedProps={"model": "failing"})
             assert events[-1]["type"] == "RUN_ERROR"
+            wait_until_saved(runtime.tracker)
             assert _restored(client) == [("user", "hi")]
             _run(client, _user("hi"), forwardedProps={"model": "ok"})
             assert _restored(client) == [("user", "hi"), ("assistant", "Answer")]

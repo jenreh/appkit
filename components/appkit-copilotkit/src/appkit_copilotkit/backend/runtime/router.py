@@ -97,12 +97,16 @@ async def _ids_from_body(request: Request) -> tuple[str | None, str | None]:
 
 
 async def _produce(
-    run: ActiveRun, frames: AsyncIterator[str], on_done: Callable[[], None]
+    active: ActiveRun, agent_run: AgentRun, on_done: Callable[[], None]
 ) -> None:
     """Drive the agent run and publish its frames, independent of clients."""
     try:
-        async for frame in frames:
-            run.publish(frame)
+        async for frame in agent_run.frames():
+            active.publish(frame)
+        # Saving can take seconds. The thread stays active until it is done, so
+        # that the next run waits for it.
+        active.close()
+        await agent_run.settle()
     except Exception:
         logger.exception("CopilotKit agent run failed")
     finally:
@@ -176,7 +180,7 @@ class _ThreadRuns:
 
         # Subscribe before the producer starts so no frame is missed.
         stream = active.stream(replay=True, keep_alive_s=self.keep_alive_s)
-        active.task = asyncio.create_task(_produce(active, agent_run.frames(), finish))
+        active.task = asyncio.create_task(_produce(active, agent_run, finish))
         return stream
 
     async def restore(

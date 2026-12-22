@@ -54,6 +54,15 @@ def context_instructions(context: Sequence[Context]) -> str | None:
     return "Context from the application:\n" + "\n".join(lines)
 
 
+@dataclass(frozen=True)
+class _Unfinished:
+    """What a stopped or failed run leaves behind."""
+
+    status: RunStatus
+    messages: Sequence[ModelMessage]
+    new_messages: Sequence[ModelMessage] = ()
+
+
 @dataclass
 class AgentRun:
     """Drives one run of ``agent`` for ``user``."""
@@ -68,7 +77,8 @@ class AgentRun:
     failed: bool = field(default=False, init=False)
     """Whether the run was refused or ended with an error."""
     _options: RunOptions = field(default_factory=RunOptions, init=False)
-    _settled: bool = field(default=False, init=False)
+    _completed: bool = field(default=False, init=False)
+    _unfinished: _Unfinished | None = field(default=None, init=False)
 
     @property
     def thread_id(self) -> str:
@@ -91,6 +101,16 @@ class AgentRun:
             events = self._events()
         async for frame in self.adapter.encode_stream(events):
             yield frame
+
+    async def settle(self) -> None:
+        """Store what a stopped or failed run left behind.
+
+        Call it after ``frames``, so that the client need not wait for it.
+        """
+        if self._unfinished is None:
+            return
+        await self._save(self._unfinished.messages)
+        await self._finish(self._unfinished.status, self._unfinished.new_messages)
 
     async def _prepare(self) -> RunOptions:
         if self.agent.prepare_run is not None:
@@ -124,7 +144,7 @@ class AgentRun:
                 events = transformer.wrap(events)
             async for event in events:
                 if isinstance(event, RunErrorEvent):
-                    yield await self._on_error(event, messages)
+                    yield self._on_error(event, messages)
                 else:
                     yield event
                 if isinstance(event, RunStartedEvent):
@@ -149,13 +169,15 @@ class AgentRun:
         return UsageLimits(request_limit=used + self._options.max_requests)
 
     async def _on_complete(self, result: AgentRunResult[Any]) -> None:
+        self._completed = True
         await self._finish("completed", result.new_messages())
 
     async def _on_cancel(self, cancelled: RunCancelled) -> None:
-        await self._save(cancelled.all_messages())
-        await self._finish("cancelled", cancelled.new_messages())
+        self._unfinished = _Unfinished(
+            "cancelled", cancelled.all_messages(), cancelled.new_messages()
+        )
 
-    async def _on_error(
+    def _on_error(
         self, event: RunErrorEvent, messages: list[ModelMessage]
     ) -> RunErrorEvent:
         self.failed = True
@@ -164,9 +186,8 @@ class AgentRun:
             self.thread_id,
             event.message[:_LOGGED_ERROR_CHARS],
         )
-        if not self._settled:
-            await self._save(messages)
-            await self._finish("failed", [])
+        if not self._completed and self._unfinished is None:
+            self._unfinished = _Unfinished("failed", tuple(messages))
         if event.code in INTERNAL_ERROR_CODES and not self.agent.expose_errors:
             event.message = RUN_FAILED_MESSAGE
         return event
@@ -180,7 +201,6 @@ class AgentRun:
     async def _finish(
         self, status: RunStatus, new_messages: Sequence[ModelMessage]
     ) -> None:
-        self._settled = True
         if self._options.on_finish is None:
             return
         outcome = RunOutcome(self.thread_id, status, tuple(new_messages))

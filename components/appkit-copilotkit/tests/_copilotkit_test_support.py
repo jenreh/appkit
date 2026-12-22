@@ -1,11 +1,14 @@
 """Shared helpers for appkit-copilotkit tests (unique name avoids clashes)."""
 
 import json
+import time
 from collections.abc import AsyncIterator
 
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage, ModelRequest, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
+
+from appkit_copilotkit.backend.runtime import RunTracker
 
 FRONTEND_TOOL = {
     "name": "set_color",
@@ -66,3 +69,12 @@ def run_body(messages: list[dict], **extra: object) -> dict:
         "messages": messages,
         **extra,
     }
+
+
+def wait_until_saved(tracker: RunTracker, thread_id: str = "thread-1") -> None:
+    """A stopped or failed run is stored after its response has ended."""
+    deadline = time.monotonic() + 3
+    while tracker.is_running(thread_id):
+        if time.monotonic() > deadline:
+            raise TimeoutError("The run did not end")
+        time.sleep(0.005)
