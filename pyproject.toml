@@ -14,7 +14,7 @@ dependencies = [
     "appkit-imagecreator",
     "appkit-mantine>=1.24.0",
     "appkit-ui",
-    "appkit-user[azure,resend]>=2.0.0",
+    "appkit-user[azure,resend]>=2.0.1",
     "httpx2>=2.18.1",
     "psycopg==3.3.10",
     "psycopg-binary==3.3.10",
