@@ -29,7 +29,7 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.usage import RunUsage
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
 
 from appkit_copilotkit.backend.runtime import (
     SqlConversationStore,
@@ -303,6 +303,21 @@ class TestSqlOnly:
         loaded = await restarted.load("t1", scope=ALICE)
         assert loaded is not None
         assert loaded.messages == messages
+
+    async def test_load_reads_without_a_transaction(self, tmp_path: Path) -> None:
+        store, _ = make_sql_store(tmp_path / "store.db")
+        await _saved(store, _turn("hi", "hello"))
+        levels: list[object] = []
+
+        def record(_connection: object, options: dict[str, object]) -> None:
+            levels.append(options.get("isolation_level"))
+
+        event.listen(Engine, "set_connection_execution_options", record)
+        try:
+            assert await store.load("t1", scope=ALICE) is not None
+        finally:
+            event.remove(Engine, "set_connection_execution_options", record)
+        assert levels == ["AUTOCOMMIT"]
 
     async def test_contents_are_encrypted_at_rest(self, tmp_path: Path) -> None:
         store, engine = make_sql_store(tmp_path / "db.sqlite")

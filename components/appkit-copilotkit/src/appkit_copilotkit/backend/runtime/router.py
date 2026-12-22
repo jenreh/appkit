@@ -52,6 +52,9 @@ from appkit_copilotkit.configuration import copilotkit_config
 logger = logging.getLogger(__name__)
 
 SSE_CONTENT_TYPE = "text/event-stream"
+# Each chat that mounts asks for the agents first. The answer depends on the
+# session, hence `Vary`, and is short-lived, because a new release may add some.
+INFO_HEADERS = {"Cache-Control": "private, max-age=60", "Vary": "Cookie"}
 SSE_HEADERS = {"Cache-Control": "no-cache", "Connection": "keep-alive"}
 
 
@@ -242,7 +245,11 @@ def create_copilotkit_router(  # noqa: PLR0913
     )
 
     @router.get("/info")
-    async def info(user: RequiredSession) -> dict[str, Any]:  # noqa: ARG001
+    async def info(
+        user: RequiredSession,  # noqa: ARG001
+        response: Response,
+    ) -> dict[str, Any]:
+        response.headers.update(INFO_HEADERS)
         return build_runtime_info(agents)
 
     @router.post("/agent/{agent_id}/run")

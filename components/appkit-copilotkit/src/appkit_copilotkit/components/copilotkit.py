@@ -33,6 +33,7 @@ _WRAPPER_IMPORT = _WRAPPER.importable_path
 # Declared here so it lands next to the wrapper, which it imports relatively.
 _CARDS = rx.asset("copilotkit_cards.jsx", shared=True)
 _CARDS_IMPORT = _CARDS.importable_path
+_MEMORY = rx.asset("copilotkit_memory.jsx", shared=True)
 
 
 def default_runtime_url(prefix: str | None = None) -> str:
@@ -114,6 +115,30 @@ class CopilotPopup(_ChatBase):
     tag = "CopilotPopup"
 
     is_modal_default_open: Var[bool]
+
+
+class ThreadPreload(CopilotKitBase):
+    """Loads threads before the user opens them, so that they show at once.
+
+    Put it outside of anything that unmounts, such as tabs. It also loads the
+    thread of an element with a ``data-preload-thread`` attribute as soon as
+    the pointer is over it.
+    """
+
+    tag = "ThreadPreload"
+
+    runtime_url: Var[str]
+    agent_id: Var[str]
+    thread_ids: Var[list[str]]
+    is_new: Var[bool]
+    """The threads have no messages yet, so there is nothing to wait for."""
+    credentials: Var[Literal["include", "same-origin", "omit"]]
+
+    @classmethod
+    def create(cls, **props: Any) -> rx.Component:
+        props.setdefault("runtime_url", default_runtime_url())
+        props.setdefault("agent_id", copilotkit_config().default_agent_id)
+        return super().create(**props)
 
 
 class FrontendTools(CopilotKitBase):

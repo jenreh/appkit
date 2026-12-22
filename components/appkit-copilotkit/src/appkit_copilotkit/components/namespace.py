@@ -20,6 +20,7 @@ from appkit_copilotkit.components.copilotkit import (
     CopilotPopup,
     CopilotSidebar,
     FrontendTools,
+    ThreadPreload,
 )
 from appkit_copilotkit.components.hooks import (
     AgentStateSync,
@@ -30,6 +31,7 @@ from appkit_copilotkit.components.hooks import (
     RunEvents,
     ToolRenderers,
 )
+from appkit_copilotkit.components.loading import loading_frame
 
 
 class CopilotKitNamespace(rx.ComponentNamespace):
@@ -39,6 +41,8 @@ class CopilotKitNamespace(rx.ComponentNamespace):
     chat = staticmethod(CopilotChat.create)
     sidebar = staticmethod(CopilotSidebar.create)
     popup = staticmethod(CopilotPopup.create)
+    loading_frame = staticmethod(loading_frame)
+    thread_preload = staticmethod(ThreadPreload.create)
     frontend_tools = staticmethod(FrontendTools.create)
     agent_context = staticmethod(AgentContext.create)
     agent_state_sync = staticmethod(AgentStateSync.create)

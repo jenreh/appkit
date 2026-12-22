@@ -10,14 +10,17 @@ from reflex_base.style import Style
 from reflex_base.vars.base import Var
 import reflex
 import reflex as rx
-from appkit_copilotkit.components.copilotkit import AgentContext, CopilotChat, CopilotKitProvider, CopilotPopup, CopilotSidebar, FrontendTools
+from appkit_copilotkit.components.copilotkit import AgentContext, CopilotChat, CopilotKitProvider, CopilotPopup, CopilotSidebar, FrontendTools, ThreadPreload
 from appkit_copilotkit.components.hooks import AgentStateSync, CardRenderers, ChatSuggestions, DefaultToolRenderer, HumanInTheLoop, RunEvents, ToolRenderers
+from appkit_copilotkit.components.loading import loading_frame
 
 class CopilotKitNamespace(rx.ComponentNamespace):
     provider = staticmethod(CopilotKitProvider.create)
     chat = staticmethod(CopilotChat.create)
     sidebar = staticmethod(CopilotSidebar.create)
     popup = staticmethod(CopilotPopup.create)
+    loading_frame = staticmethod(loading_frame)
+    thread_preload = staticmethod(ThreadPreload.create)
     frontend_tools = staticmethod(FrontendTools.create)
     agent_context = staticmethod(AgentContext.create)
     agent_state_sync = staticmethod(AgentStateSync.create)

@@ -3,6 +3,7 @@
 import types
 
 import pytest
+import reflex as rx
 from pydantic import BaseModel
 from pydantic_ai.ui import StateDeps
 
@@ -154,6 +155,19 @@ class TestNamespace:
     )
     def test_members_create_their_component(self, member: str, component: type) -> None:
         assert isinstance(getattr(ck, member)(), component)
+
+    def test_a_frame_hides_its_placeholder_once_a_chat_is_there(self) -> None:
+        frame = str(ck.loading_frame(rx.text("chat"), h="100%").render())
+        assert "data-chat-placeholder" in frame
+        assert ":has([data-copilotkit])" in frame
+        own = str(ck.loading_frame(placeholder=rx.text("wait")).render())
+        assert "wait" in own
+
+    def test_thread_preload_uses_the_runtime_of_the_provider(self) -> None:
+        preload = str(ck.thread_preload(agent_id="demo", thread_ids=["t1"]).render())
+        assert "ThreadPreload" in str(preload)
+        assert components.default_runtime_url() in preload
+        assert '"t1"' in preload
 
     def test_call_is_the_provider(self) -> None:
         assert isinstance(ck(), components.CopilotKitProvider)

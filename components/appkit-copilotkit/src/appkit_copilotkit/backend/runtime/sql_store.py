@@ -45,6 +45,7 @@ logger = logging.getLogger(__name__)
 
 SessionFactory = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
+_READ_ONLY = {"isolation_level": "AUTOCOMMIT"}
 _USAGE = TypeAdapter(RunUsage)
 _DEFERRED = TypeAdapter(DeferredToolRequests)
 
@@ -72,10 +73,12 @@ class SqlConversationStore(ConversationStore):
     ) -> Conversation | None:
         """Read a thread and its messages in one database session.
 
-        Each session costs several round trips, which add up when the database
-        is not on the same host.
+        A transaction would add round trips, which take most of the time when
+        the database is not on the same host. Both reads see committed data
+        either way, and a thread that changed in between is read again.
         """
         async with self._session() as session:
+            await session.connection(execution_options=_READ_ONLY)
 
             @asynccontextmanager
             async def shared() -> AsyncIterator[AsyncSession]:

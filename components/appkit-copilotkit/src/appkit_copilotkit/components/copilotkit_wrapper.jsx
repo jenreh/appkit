@@ -1,12 +1,12 @@
 import "@copilotkit/react-core/v2/styles.css";
 
-import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, Code, Group, Stack, Text } from "@mantine/core";
 import {
-  CopilotChat,
+  CopilotChat as Chat,
   CopilotKitProvider,
-  CopilotPopup,
-  CopilotSidebar,
+  CopilotPopup as Popup,
+  CopilotSidebar as Sidebar,
   useAgent,
   useAgentContext,
   useConfigureSuggestions,
@@ -16,7 +16,25 @@ import {
   useRenderTool,
 } from "@copilotkit/react-core/v2";
 
-export { CopilotChat, CopilotPopup, CopilotSidebar };
+import { RestoringThread, SteadyScrollView, ThreadMemory, useIsRestoring } from "./copilotkit_memory.jsx";
+
+export { ThreadPreload } from "./copilotkit_memory.jsx";
+
+/** The chat shows a thread from memory while the server restores it. */
+function withMemory(View) {
+  return function RememberingChat(props) {
+    return createElement(
+      Fragment,
+      null,
+      createElement(ThreadMemory, { agentId: props.agentId }),
+      createElement(View, { connectingIndicator: RestoringThread, scrollView: SteadyScrollView, ...props }),
+    );
+  };
+}
+
+export const CopilotChat = withMemory(Chat);
+export const CopilotPopup = withMemory(Popup);
+export const CopilotSidebar = withMemory(Sidebar);
 
 // ---------------------------------------------------------------------------
 // Frontend tool bridge: one pending promise per tool call, settled by Reflex
@@ -229,7 +247,9 @@ function formatValue(value) {
 export function useRenderedEvent(onRendered, props) {
   const { toolCallId, name, status, args, result } = props;
   const ref = useLatest(onRendered);
+  const restoring = useIsRestoring();
   useEffect(() => {
+    if (restoring) return;
     ref.current?.({ tool_call_id: toolCallId, name, status, args: args ?? {}, result: result ?? null });
     // Only status transitions are reported, not every streamed argument chunk.
     // eslint-disable-next-line react-hooks/exhaustive-deps

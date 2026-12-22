@@ -10,6 +10,7 @@ from appkit_copilotkit.components.copilotkit import (
     CopilotPopup,
     CopilotSidebar,
     FrontendTools,
+    ThreadPreload,
     default_runtime_url,
 )
 from appkit_copilotkit.components.hooks import (
@@ -37,6 +38,7 @@ __all__ = [
     "FrontendTools",
     "HumanInTheLoop",
     "RunEvents",
+    "ThreadPreload",
     "ToolRenderers",
     "default_runtime_url",
 ]

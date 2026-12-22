@@ -62,6 +62,10 @@ For cards designed by the model, give the agent `generative_ui_toolset()` (or `g
 
 A frontend tool handler gets `(tool_call_id, name, args, deadline_ms)`. It returns `resolve_tool_call(...)` or `reject_tool_call(...)`. Check `tool_call_expired(deadline_ms)` first: an event that waited for a socket reconnect can arrive after the browser gave up on the call. Keep handlers idempotent.
 
+A chat shows a placeholder while it connects. It opens at its last message without scrolling there; only new messages scroll. A thread that was already open on this page shows its last messages at once, and the server's version replaces them. Put the provider into `ck.loading_frame(...)` to also cover the time before the chat's code is loaded.
+
+`ck.thread_preload(agent_id=..., thread_ids=[...])` loads threads before the user opens them, so that they show at once. Put it outside of tabs. It also loads the thread of any element with a `data-preload-thread` attribute under the pointer. `is_new=True` marks threads that have no messages yet.
+
 ## Runs
 
 `AgentRegistration(prepare_run=...)` chooses the model, tools, instructions and limits of each run, and can refuse it with `RunRejectedError(code, message)`. Use `deps_factory` instead if only the deps differ.

@@ -21,6 +21,7 @@ _WRAPPER = rx.asset('copilotkit_wrapper.jsx', shared=True)
 _WRAPPER_IMPORT = _WRAPPER.importable_path
 _CARDS = rx.asset('copilotkit_cards.jsx', shared=True)
 _CARDS_IMPORT = _CARDS.importable_path
+_MEMORY = rx.asset('copilotkit_memory.jsx', shared=True)
 
 def default_runtime_url(prefix: str | None=None) -> str:
     ...
@@ -228,6 +229,13 @@ Args:
 
 Returns:
     The component."""
+        ...
+
+class ThreadPreload(CopilotKitBase):
+
+    @classmethod
+    def create(cls, *children, runtime_url: Var[str] | str | None=None, agent_id: Var[str] | str | None=None, thread_ids: Var[list[str]] | list[str] | None=None, is_new: Var[bool] | bool | None=None, credentials: Literal['include', 'omit', 'same-origin'] | Var[Literal['include', 'omit', 'same-origin']] | None=None, style: Sequence[Mapping[str, Any]] | Mapping[str, Any] | Var[Mapping[str, Any]] | Breakpoints | None=None, key: Any | None=None, id: Any | None=None, ref: Var | None=None, class_name: Any | None=None, custom_attrs: dict[str, Any | Var] | None=None, on_blur: Optional[EventType[()]]=None, on_click: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_context_menu: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_double_click: Optional[EventType[()] | EventType[PointerEventInfo]]=None, on_focus: Optional[EventType[()]]=None, on_mount: Optional[EventType[()]]=None, on_mouse_down: Optional[EventType[()]]=None, on_mouse_enter: Optional[EventType[()]]=None, on_mouse_leave: Optional[EventType[()]]=None, on_mouse_move: Optional[EventType[()]]=None, on_mouse_out: Optional[EventType[()]]=None, on_mouse_over: Optional[EventType[()]]=None, on_mouse_up: Optional[EventType[()]]=None, on_scroll: Optional[EventType[()]]=None, on_scroll_end: Optional[EventType[()]]=None, on_unmount: Optional[EventType[()]]=None, **props) -> 'ThreadPreload':
+        """"""
         ...
 
 class FrontendTools(CopilotKitBase):

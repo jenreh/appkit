@@ -224,3 +224,10 @@ def test_context_instructions(context: list[dict], expected: str | None) -> None
     from ag_ui.core import Context
 
     assert context_instructions([Context(**c) for c in context]) == expected
+
+
+def test_a_chat_that_mounts_again_knows_the_agents(client: TestClient) -> None:
+    headers = client.get("/api/copilotkit/info").headers
+    assert headers["cache-control"] == "private, max-age=60"
+    # Another session, such as after a logout, must not get this answer.
+    assert "Cookie" in headers["vary"]
