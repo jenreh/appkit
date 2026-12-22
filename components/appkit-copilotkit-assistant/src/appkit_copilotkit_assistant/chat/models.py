@@ -13,9 +13,24 @@ logger = logging.getLogger(__name__)
 
 PLACEHOLDER_TYPE: Final = "lorem_ipsum"
 PROVIDER_TYPES: Final = frozenset(
-    {"openai", "claude", "gemini", "perplexity", PLACEHOLDER_TYPE}
+    {
+        "openai",
+        "claude",
+        "gemini",
+        "perplexity",
+        "groq",
+        "openrouter",
+        "zai",
+        "sambanova",
+        "cloudflare",
+        "cohere",
+        "ollama",
+        PLACEHOLDER_TYPE,
+    }
 )
 """What ``processor_type`` may be; ``providers.PROVIDERS`` implements them."""
+_KEYLESS: Final = frozenset({"ollama", PLACEHOLDER_TYPE})
+_ADDRESS_PER_ACCOUNT: Final = frozenset({"cloudflare"})
 
 
 @dataclass(frozen=True)
@@ -63,9 +78,11 @@ class ChatModel:
 
     @property
     def usable(self) -> bool:
-        if self.provider == PLACEHOLDER_TYPE:
-            return True
-        return self.provider in PROVIDER_TYPES and self.api_key is not None
+        has_key = self.api_key is not None or self.provider in _KEYLESS
+        has_address = (
+            self.base_url is not None or self.provider not in _ADDRESS_PER_ACCOUNT
+        )
+        return self.provider in PROVIDER_TYPES and has_key and has_address
 
     def allows(self, user: User) -> bool:
         return self.requires_role is None or self.requires_role in user.roles

@@ -15,6 +15,7 @@ from appkit_copilotkit_assistant.chat.providers.base import (
     SkillRef,
 )
 from appkit_copilotkit_assistant.chat.providers.claude import ClaudeModels
+from appkit_copilotkit_assistant.chat.providers.compatible import COMPATIBLE
 from appkit_copilotkit_assistant.chat.providers.gemini import GeminiModels
 from appkit_copilotkit_assistant.chat.providers.lorem_ipsum import LoremIpsumModels
 from appkit_copilotkit_assistant.chat.providers.openai import OpenAIModels
@@ -28,6 +29,7 @@ PROVIDERS: Final[Mapping[str, Provider]] = MappingProxyType(
         "claude": ClaudeModels(),
         "gemini": GeminiModels(),
         "perplexity": PerplexityModels(),
+        **COMPATIBLE,
         PLACEHOLDER_TYPE: LoremIpsumModels(),
     }
 )

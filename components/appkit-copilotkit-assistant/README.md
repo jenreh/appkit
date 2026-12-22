@@ -101,6 +101,23 @@ After you change the embedding model, run `appkit-copilotkit-assistant reindex-f
 
 If your provider limits the texts per minute, as free tiers do, set `texts_per_minute` a little below that limit, so that searches still get through. A file with more passages is then stored at once and searched by words, and gets its vectors in the background. After a restart, the cleanup job continues that work. The limit counts for each server process: with several processes, divide it among them.
 
+## Models with a free tier
+
+An administrator sets up models in the admin UI. These providers can be used without paying. The limits are as of December 2026 and change often:
+
+| Provider | `processor_type` | Free use | To set |
+| --- | --- | --- | --- |
+| Google Gemini | `gemini` | Limits differ for each model | API key |
+| Groq | `groq` | Limits differ for each model | API key |
+| OpenRouter | `openrouter` | 50 requests a day for models ending in `:free` | API key |
+| Z.ai | `zai` | GLM 4.7 Flash and GLM 4.6V Flash | API key |
+| Cloudflare Workers AI | `cloudflare` | 10,000 neurons a day | API token, and the base URL `https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1` |
+| SambaNova | `sambanova` | 20 requests a day for each model | API key |
+| Cohere | `cohere` | 1,000 calls a month, for evaluation only | Trial key |
+| Ollama | `ollama` | No limit, runs on your own hardware | Base URL, if not `http://localhost:11434/v1` |
+
+Free tiers may use your input for training. Check the terms of a provider before users send it confidential text.
+
 ## How files work
 
 Files do not depend on the model provider. The server stores each file encrypted, extracts its text and builds a search index. Before each request it decides how the model gets to see a file:
@@ -155,7 +172,7 @@ The first two accept `--dry-run`, which only counts.
 - `files/` does not know `chat/`.
 - The backend does not import the page. It sends codes, and `texts.py` holds the German texts.
 
-To add a provider, write a module in `chat/providers/`, then add it to `PROVIDERS` there and to `PROVIDER_TYPES` in `chat/models.py`.
+A provider with an OpenAI-compatible chat endpoint needs only an entry in `COMPATIBLE` in `chat/providers/compatible.py`, and one in `PROVIDER_TYPES`. For any other provider, write a module in `chat/providers/`, then add it to `PROVIDERS` there and to `PROVIDER_TYPES` in `chat/models.py`.
 
 ## Limits
 

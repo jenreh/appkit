@@ -23,6 +23,13 @@ def _processor_short_label(processor_type: str) -> rx.Component:
         ("claude", rx.badge("Claude", color_scheme="orange")),
         ("perplexity", rx.badge("Perplexity", color_scheme="teal")),
         ("gemini", rx.badge("Gemini", color_scheme="green")),
+        ("groq", rx.badge("Groq", color_scheme="gray")),
+        ("openrouter", rx.badge("OpenRouter", color_scheme="gray")),
+        ("zai", rx.badge("Z.ai", color_scheme="gray")),
+        ("sambanova", rx.badge("SambaNova", color_scheme="gray")),
+        ("cloudflare", rx.badge("Cloudflare", color_scheme="gray")),
+        ("cohere", rx.badge("Cohere", color_scheme="gray")),
+        ("ollama", rx.badge("Ollama", color_scheme="gray")),
         ("lorem_ipsum", rx.badge("Test", color_scheme="gray")),
         rx.badge(processor_type, color_scheme="gray", variant="outline"),
     )
