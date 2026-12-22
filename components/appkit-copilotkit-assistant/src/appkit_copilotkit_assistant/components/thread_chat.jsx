@@ -291,6 +291,11 @@ const STYLES = `
 }
 [data-appkit-welcome] > :not(:last-child) { padding: 0 1rem; }
 
+/* The messages get the same box as the input, instead of CopilotKit's own. */
+[data-appkit-chat] :has(> [data-testid="copilot-scroll-content"]) { padding: 0; }
+[data-appkit-chat] [data-testid="copilot-scroll-content"] > div {
+  width: 100%; max-width: 50rem; margin: 0 auto; padding: 0 1rem;
+}
 [data-appkit-input] {
   pointer-events: auto; width: 100%; max-width: 50rem; margin: 0 auto; padding: 0 1rem;
   background: linear-gradient(transparent, var(--background) 1.5rem);
