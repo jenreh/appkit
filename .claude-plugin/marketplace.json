@@ -1,0 +1,15 @@
+{
+  "name": "appkit",
+  "description": "Agent skills for the appkit-assistant and appkit-imagecreator packages.",
+  "owner": {
+    "name": "Jens Rehpöhler",
+    "url": "https://github.com/jenreh"
+  },
+  "plugins": [
+    {
+      "name": "appkit",
+      "source": "./agent-plugin",
+      "description": "The AI assistant and the image creator of AppKit for Reflex apps: chat page with threads, files, MCP servers, skills and model providers, and image generation with a gallery, several providers and an admin page."
+    }
+  ]
+}

@@ -1,400 +1,152 @@
 # appkit-imagecreator
 
-[![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-
-**Multi-provider AI image generation component for Reflex applications.**
-
-appkit-imagecreator provides a unified interface for generating images using multiple AI providers including Google Gemini (Nano Banana), Azure OpenAI (GPT-Image), and Black Forest Labs (FLUX via Azure). It includes a complete Reflex UI for image generation workflows with prompt enhancement, parameter controls, and image management features.
+An image creator for Reflex apps. Users describe an image, choose a model, a style and a size, and get the result in their own gallery. They can also edit images by adding reference images.
 
 ![Image Creator](https://raw.githubusercontent.com/jenreh/appkit/refs/heads/main/components/appkit-imagecreator/docs/imagecreator.jpeg)
 
----
+It supports these providers:
 
-## ✨ Features
+- OpenAI and Azure OpenAI (GPT Image)
+- Google (Nano Banana and Imagen)
+- Black Forest Labs, directly or through Azure (FLUX)
 
-- **Multi-Provider Support** - Google Nano Banana (Gemini 2.5/3.0), Azure OpenAI GPT-Image-1, Black Forest Labs FLUX (Azure)
-- **Unified API** - Consistent interface across all image generation providers
-- **Prompt Enhancement** - AI-powered prompt improvement using GPT models
-- **Interactive UI** - Complete image generation interface with scrollable grid, floating prompt bar, and history drawer
-- **Parameter Control** - Configurable image dimensions, steps, negative prompts, and seeds
-- **Image Management** - Download, copy, and organize generated images
-- **Error Handling** - Robust error handling and user feedback
-- **Streaming Support** - Real-time generation progress and results
+Administrators set up the models in the browser. Images are stored in the database, and only their owner can open them.
 
----
+## Set it up
 
-## 🚀 Installation
+1. Install the package:
 
-### As Part of AppKit Workspace
+   ```bash
+   uv add appkit-imagecreator
+   ```
 
-If you're using the full AppKit workspace:
+2. Add the settings to your configuration class. All of them are optional, and these are the defaults:
 
-```bash
-git clone https://github.com/jenreh/appkit.git
-cd appkit
-uv sync
-```
+   ```python
+   from appkit_commons.configuration.configuration import ApplicationConfig
+   from appkit_imagecreator.configuration import ImageGeneratorConfig
 
-### Standalone Installation
 
-Install from PyPI:
+   class AppConfig(ApplicationConfig):
+       imagegenerator: ImageGeneratorConfig | None = None
+   ```
 
-```bash
-pip install appkit-imagecreator
-```
+   ```yaml
+   app:
+     imagegenerator:
+       tmp_dir: ./uploaded_files
+       cleanup_days_threshold: 60    # delete images older than this
+       openai_model: gpt-4.1-mini    # improves prompts, only for Black Forest Labs
+   ```
 
-Or with uv:
+   Load the configuration before you import the modules below, because they read it during the import.
 
-```bash
-uv add appkit-imagecreator
-```
+3. Create the tables. Copy these migrations from the AppKit repository in this order, and adjust their `down_revision`:
 
-### Dependencies
+   - `2025_12_22_add_generated_images_table.py`
+   - `2025_12_22_add_enhanced_prompt.py`
+   - `2026_01_02_add_is_uploaded_field.py`
+   - `2026_02_15_add_is_deleted_to_generated_images.py`
+   - `2026_02_16_add_image_generator_models.py`
+   - `2026_02_16_add_required_role_to_image_generator_.py`
 
-- `google-genai>=1.26.0` (Google Gemini API)
-- `httpx2>=2.18.1` (HTTP client)
-- `appkit-commons` (shared utilities)
-- `openai>=2.3.0` (OpenAI API)
+4. Copy the preview pictures of the styles from [assets/styles](https://github.com/jenreh/appkit/tree/main/assets/styles) into the `assets` folder of your app.
 
----
+5. Mount the image route:
 
-## 🏁 Quick Start
+   ```python
+   from appkit_imagecreator.backend.image_api import router as image_api_router
 
-### Basic Configuration
+   api_app.include_router(image_api_router)
+   ```
 
-Configure API keys for your preferred providers:
+6. Load the generators and start the cleanup job in the lifespan of your app:
+
+   ```python
+   from appkit_imagecreator.backend.generator_registry import generator_registry
+   from appkit_imagecreator.backend.services.image_cleanup_service import (
+       ImageCleanupService,
+   )
+
+   await generator_registry.initialize()
+   scheduler.add_service(ImageCleanupService())
+   ```
+
+7. Build the page. It needs a signed-in user, so it uses the page template of [appkit-user](https://github.com/jenreh/appkit-user):
+
+   ```python
+   from appkit_imagecreator.pages import image_generator_page
+   from appkit_imagecreator.roles import IMAGE_GEN_USER_ROLE
+   from appkit_user.authentication.components.components import requires_role
+   from appkit_user.authentication.templates import authenticated_page
+
+
+   @authenticated_page(route="/image-gallery", title="Images")
+   def image_gallery() -> rx.Component:
+       return requires_role(image_generator_page(), role=IMAGE_GEN_USER_ROLE.name)
+   ```
+
+8. Register the roles in `appkit_imagecreator.roles.IMAGE_GENERATOR_ROLES` with your user management.
+
+## Admin page
 
 ```python
-from appkit_imagecreator.configuration import ImageGeneratorConfig
-
-config = ImageGeneratorConfig(
-    google_api_key="secret:google_api_key",
-    openai_api_key="secret:openai_api_key",
-    blackforestlabs_api_key="secret:blackforestlabs_api_key",
-    tmp_dir="./generated_images",  # Optional: custom temp directory
+from appkit_imagecreator.components.image_generator_table import (
+    image_generators_table,
 )
+from appkit_user.authentication.components.components import requires_admin
+
+
+@authenticated_page(
+    route="/admin/image-generators", title="Image generators", admin_only=True
+)
+def image_generators_page() -> rx.Component:
+    return requires_admin(image_generators_table())
 ```
 
-### Using the Image Generator
+To let administrators limit a generator to a role, pass the roles as `available_roles=[{"value": name, "label": label}]` and `role_labels={name: label}`.
 
-Generate images using the registry:
+Each generator has these fields:
+
+| Field | Meaning |
+| --- | --- |
+| Model id | Unique id of the generator |
+| Model | The provider's name for the model |
+| Processor type | The class that calls the provider |
+| API key | Stored encrypted in the database |
+| Base URL | Address, for Azure or your own endpoint. Leave it empty for Google. |
+| Extra config | JSON. `on_azure` selects Azure, every other key goes to the provider's API. |
+| Required role | Only users with this role see the generator |
+
+A change applies at once in the server process that saved it. Other processes use it after a restart.
+
+> [!NOTE]
+> The migrations add example models with the key `PLACEHOLDER`. Enter a real key, or switch them off.
+
+## Use a generator in code
 
 ```python
 from appkit_imagecreator.backend.generator_registry import generator_registry
-from appkit_imagecreator.backend.models import GenerationInput
+from appkit_imagecreator.backend.models import GenerationInput, ImageResponseState
 
-# Get a generator (e.g., Azure GPT-Image-1 Mini)
-generator = generator_registry.get("azure-gpt-image-1-mini")
-
-# Create generation input
-input_data = GenerationInput(
-    prompt="A beautiful sunset over mountains",
-    width=1024,
-    height=1024,
-    negative_prompt="blurry, low quality",
-    steps=4,
-    enhance_prompt=True,
-)
-
-# Generate image
-response = await generator.generate(input_data)
-if response.state == "succeeded":
-    print(f"Generated images: {response.images}")
-else:
-    print(f"Error: {response.error}")
+generator = generator_registry.get("gpt-image-1-mini")
+response = await generator.generate(GenerationInput(prompt="A sunset over mountains"))
+if response.state == ImageResponseState.FAILED:
+    logger.error("No image: %s", response.error)
 ```
 
-### Using the UI Component
+`generate()` and `edit()` do not raise. Each item in `response.generated_images` has either `image_bytes` or an `external_url`. The registry does not check the `required_role` of a generator, so check it before you call one for a user.
 
-Add the image generator page to your Reflex app:
+## Add a provider
 
-```python
-import reflex as rx
-from appkit_imagecreator.pages import image_generator_page
+Write a subclass of `ImageGenerator` from `appkit_imagecreator.backend.models`, and override `_perform_generation`. Override `_perform_edit` too if the provider can edit images. Then store a generator with the import path of your class as processor type.
 
-app = rx.App()
-app.add_page(image_generator_page, title="Image Generator", route="/images")
+To offer the class in the admin dialog, add it to `KNOWN_PROCESSORS` in `components/image_generator_dialogs.py`.
+
+The [agent plugin](https://github.com/jenreh/appkit/blob/main/agent-plugin/skills/appkit-imagecreator/references/generators.md) has a complete example.
+
+## Tests
+
+```bash
+uv run pytest -c pyproject.toml components/appkit-imagecreator/tests
 ```
-
----
-
-## 📖 Usage
-
-### Generator Registry
-
-The registry manages all available image generators:
-
-```python
-from appkit_imagecreator.backend.generator_registry import generator_registry
-
-# List all generators
-generators = generator_registry.list_generators()
-print(generators)
-# [
-#   {"id": "azure-gpt-image-1-mini", "label": "OpenAI GPT-Image-1 mini (Azure)"},
-#   {"id": "nano-banana", "label": "Google Nano Banana"},
-#   ...
-# ]
-
-# Get a specific generator
-generator = generator_registry.get("nano-banana")
-
-# Get default generator
-default_gen = generator_registry.get_default_generator()
-```
-
-### Generation Input
-
-Configure image generation parameters:
-
-```python
-from appkit_imagecreator.backend.models import GenerationInput
-
-input_data = GenerationInput(
-    prompt="A cyberpunk city at night with neon lights",
-    width=1024,  # Image width
-    height=1024,  # Image height
-    negative_prompt="blurry, distorted, ugly",  # What to avoid
-    steps=4,  # Generation steps (higher = better quality)
-    n=1,  # Number of images to generate
-    seed=42,  # Random seed for reproducible results
-    enhance_prompt=True,  # Use AI to improve the prompt
-)
-```
-
-### Custom Generators
-
-Implement your own image generator:
-
-```python
-from appkit_imagecreator.backend.models import (
-    ImageGenerator,
-    GenerationInput,
-    ImageGeneratorResponse,
-    ImageResponseState,
-)
-
-
-class CustomGenerator(ImageGenerator):
-    def __init__(self, api_key: str, backend_server: str):
-        super().__init__(
-            id="custom-gen",
-            label="Custom Generator",
-            model="custom-model",
-            api_key=api_key,
-            backend_server=backend_server,
-        )
-
-    async def _perform_generation(
-        self, input_data: GenerationInput
-    ) -> ImageGeneratorResponse:
-        # Your generation logic here
-        # Save image to temp and return URL
-        image_url = await self._save_image_to_tmp_and_get_url(
-            image_bytes, "custom", "png"
-        )
-        return ImageGeneratorResponse(
-            state=ImageResponseState.SUCCEEDED, images=[image_url]
-        )
-
-
-# Register your generator
-generator_registry.register(CustomGenerator(api_key, backend_server))
-```
-
-### UI Components
-
-#### Main Page
-
-The complete image generator interface:
-
-```python
-from appkit_imagecreator.pages import image_generator_page
-
-# Add to your app
-app.add_page(image_generator_page, route="/image-generator")
-```
-
-#### Individual Components
-
-Use specific UI components:
-
-```python
-from appkit_imagecreator.components.images import image_grid
-from appkit_imagecreator.components.prompt import prompt_input_bar
-from appkit_imagecreator.components.history import history_drawer
-
-
-def custom_layout():
-    return rx.box(
-        image_grid(),  # Image display grid
-        prompt_input_bar(),  # Floating generation controls
-        history_drawer(),  # Sidebar history
-    )
-```
-
----
-
-## 🔧 Configuration
-
-### ImageGeneratorConfig
-
-Configure API keys and settings:
-
-```python
-from appkit_imagecreator.configuration import ImageGeneratorConfig
-
-config = ImageGeneratorConfig(
-    google_api_key="secret:google_gemini_key",  # For Nano Banana (Gemini) models
-    openai_api_key="secret:openai_key",  # For Azure GPT-Image models
-    blackforestlabs_api_key="secret:bfl_key",  # For Azure Flux models
-    openai_base_url="https://api.openai.com/v1",  # Optional custom endpoint
-    tmp_dir="./tmp/images",  # Temp directory for generated images
-)
-```
-
-### Provider-Specific Setup
-
-#### Google (Nano Banana / Gemini)
-
-Uses the Google GenAI SDK. Configuration uses `google_api_key`.
-
-Available Generators:
-
-- `nano-banana`: Google Nano Banana (Gemini 2.5 Flash Image)
-- `nano-banana-pro`: Google Nano Banana Pro (Gemini 3 Pro Image Preview)
-
-```python
-generator = generator_registry.get("nano-banana")
-```
-
-#### OpenAI (Azure)
-
-Configured for Azure OpenAI endpoints via `openai_api_key` and `openai_base_url`.
-
-Available Generators:
-
-- `azure-gpt-image-1-mini`: OpenAI GPT-Image-1 mini (Azure)
-- `azure-gpt-image-1.5`: OpenAI GPT-Image-1.5 (Azure)
-- `FLUX.1-Kontext-pro`: Blackforest Labs FLUX.1-Kontext-pro (via compatible endpoint)
-
-```python
-gpt_gen = generator_registry.get("azure-gpt-image-1-mini")
-```
-
-#### Black Forest Labs (Azure)
-
-Uses `blackforestlabs_api_key` and `blackforestlabs_base_url`.
-
-Available Generators:
-
-- `azure-flux-2-pro`: Blackforest Labs FLUX.2-pro (Azure)
-
-```python
-flux_gen = generator_registry.get("azure-flux-2-pro")
-```
-
----
-
-## 📋 API Reference
-
-### Core Classes
-
-- `ImageGenerator` - Abstract base class for image generators
-- `GenerationInput` - Input parameters for image generation
-- `ImageGeneratorResponse` - Response containing generated images or errors
-- `ImageGeneratorRegistry` - Registry managing all generators
-
-### Generators
-
-- `NanoBananaImageGenerator` - Google Nano Banana (Gemini) integration
-- `GoogleImageGenerator` - Base Google GenAI integration (for Nano Banana)
-- `OpenAIImageGenerator` - OpenAI/Azure GPT-Image integration
-- `BlackForestLabsImageGenerator` - Black Forest Labs FLUX integration
-
-### Component API
-
-- `image_generator_page()` - Complete image generation page
-- `image_grid()` - Main scrollable image grid
-- `prompt_input_bar()` - Floating input with generation controls (size, style, quality)
-- `history_drawer()` - Slide-out drawer showing generation history
-
-### State Management
-
-- `CopyLocalState` - State for image copy/download operations
-
----
-
-## 🔒 Security
-
-> [!IMPORTANT]
-> API keys are handled securely using the appkit-commons configuration system. Never hardcode secrets in your code.
-
-- Use `SecretStr` for API key configuration
-- Secrets resolved from environment variables or Key Vault
-- Temporary images stored securely with unique filenames
-- No sensitive data logged in generation processes
-
----
-
-## 🤝 Integration Examples
-
-### With AppKit User Management
-
-Restrict image generation to authenticated users:
-
-```python
-from appkit_user import authenticated, requires_role
-from appkit_imagecreator.pages import image_generator_page
-
-
-@authenticated()
-@requires_role("image_generator")
-def protected_image_page():
-    return image_generator_page()
-```
-
-### Custom Prompt Enhancement
-
-Override prompt enhancement logic:
-
-```python
-class CustomGenerator(OpenAIImageGenerator):
-    async def _enhance_prompt(self, prompt: str) -> str:
-        # Your custom enhancement logic
-        enhanced = await self.client.chat.completions.create(
-            model="gpt-4",
-            messages=[
-                {"role": "user", "content": f"Enhance this image prompt: {prompt}"}
-            ],
-        )
-        return enhanced.choices[0].message.content
-```
-
-### Batch Generation
-
-Generate multiple images with different parameters:
-
-```python
-async def batch_generate(prompts: list[str]) -> list[str]:
-    generator = generator_registry.get("azure-gpt-image-1-mini")
-    images = []
-
-    for prompt in prompts:
-        input_data = GenerationInput(prompt=prompt, n=1)
-        response = await generator.generate(input_data)
-        if response.state == "succeeded":
-            images.extend(response.images)
-
-    return images
-```
-
----
-
-## 📚 Related Components
-
-- **[appkit-mantine](https://github.com/jenreh/appkit-mantine)** - UI components used in the image generator interface
-- **[appkit-user](https://github.com/jenreh/appkit-user)** - User authentication for protected image generation
-- **[appkit-commons](./../appkit-commons)** - Shared utilities and configuration
-- **[appkit-assistant](./../appkit-assistant)** - AI assistant that can integrate with image generation

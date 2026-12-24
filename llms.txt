@@ -1,6 +1,6 @@
 # AppKit
 
-> A production-ready Reflex application framework and uv workspace with Mantine 9 UI, enterprise authentication, AI assistant and CopilotKit agent tooling, image generation, and shared infrastructure. Python 3.14, Reflex 0.11, Mantine 9.9.
+> A production-ready Reflex application framework and uv workspace with Mantine 9 UI, enterprise authentication, AI assistant and CopilotKit agent tooling, image generation, and shared infrastructure. Python 3.14, Reflex 0.12, Mantine 9.9.
 
 AppKit is both a runnable application and a set of reusable packages published to PyPI. You can run the full app locally or depend on individual packages such as `appkit-assistant` in another Reflex project. The Mantine components, their example gallery, `appkit-commons`, `appkit-user` and `appkit-copilotkit` (with `appkit-a2ui`) have their own repositories. MCP servers live in the separate [appkit-mcp-servers](https://github.com/jenreh/appkit-mcp-servers) project.
 
@@ -9,13 +9,15 @@ AppKit is both a runnable application and a set of reusable packages published t
 - [Project Overview](README.md): Features, packages, getting started, configuration, task commands, and project layout
 - [Agent Guide](AGENTS.md): Golden rules, development workflow, coding standards, and Reflex conventions for AI agents
 - [Claude Guide](CLAUDE.md): Same rules as the agent guide, loaded by Claude Code
-- [Test Guide](README_TEST_GUIDE.md): Test philosophy, isolation, async testing, and fixtures
+- [Test Guide](README_TEST_GUIDE.md): Running the tests, shared fixtures, and rules
+- [Assistant Upgrade Guide](docs/upgrade-assistant-2.md): From appkit-assistant 1.x to 2.0
+- [appkit-vault](docs/appkit-vault.md): Local secret store for development
 - [Screenshots](docs/SCREENSHOTS.md): Full-size screenshots of the app
 
 ## Packages
 
 - [Mantine UI](https://github.com/jenreh/appkit-mantine/blob/main/README.md): Typed Reflex wrappers for Mantine 9 components (inputs, layout, overlays, charts, schedule, maps, rich text editor)
-- [Commons](components/appkit-commons/README.md): Configuration, service registry, database entities, repositories, encryption, middleware, and scheduler
+- [Commons](https://github.com/jenreh/appkit-commons/blob/main/README.md): Configuration, service registry, database entities, repositories, encryption, middleware, and scheduler
 - [User Management](https://github.com/jenreh/appkit-user/blob/main/README.md): OAuth login, sessions, RBAC, profile pages, password reset, and user admin
 - [AI Assistant](components/appkit-assistant/README.md): Assistant UI and services with model registry, MCP integration, and file cleanup
 - [CopilotKit](https://github.com/jenreh/appkit-copilotkit/blob/main/components/appkit-copilotkit/README.md): CopilotKit v2 React UI as Reflex components with a Python AG-UI runtime for pydantic-ai agents
@@ -24,12 +26,12 @@ AppKit is both a runnable application and a set of reusable packages published t
 
 ## Agent Skills
 
-Shipped skills that describe the package APIs, which are not in model training data.
+Skills that describe the package APIs, which are not in model training data. The folder `agent-plugin/` is an agent plugin, see [plugin.json](agent-plugin/plugin.json).
 
-- [appkit-mantine-reference](skills/appkit-mantine-reference/SKILL.md): Full `mn.*` component API, with per-area references in [references/](skills/appkit-mantine-reference/references/)
-- [appkit-copilotkit](skills/appkit-copilotkit/SKILL.md): Building, wiring, and testing agent chats with `appkit_copilotkit`
-- [appkit-commons](skills/appkit-commons/SKILL.md): Configuration, service registry, repositories, scheduler, middleware, and path prefixes
-- [appkit-user](skills/appkit-user/SKILL.md): Session guard, OAuth providers, authenticated pages, role gates, and login page factories
+- [appkit-assistant](agent-plugin/skills/appkit-assistant/SKILL.md): Setup, admin page, model providers, files, MCP servers, and tests of the AI assistant
+- [appkit-imagecreator](agent-plugin/skills/appkit-imagecreator/SKILL.md): Setup, generators, own providers, and tests of the image creator
+
+The skills of `appkit-commons`, `appkit-user`, `appkit-mantine` and `appkit-copilotkit` are in the `agent-plugin/` folder of their own repositories.
 
 ## Configuration
 
@@ -78,7 +80,7 @@ Shipped skills that describe the package APIs, which are not in model training d
 - `app/` - Demo application, pages, navbar, and CopilotKit demo agents
 - `app/pages/examples/` - CopilotKit example pages
 - `components/` - uv workspace packages, each with its own `src/` and `tests/`
-- `skills/` - Agent skills shipped with the packages
+- `agent-plugin/` - Agent skills for the packages, published as a plugin
 - `configuration/` - YAML profiles and logging configuration
 - `alembic/` - Database migrations
 - `assets/` - CSS, JavaScript, icons, email templates, and image styles
@@ -87,6 +89,5 @@ Shipped skills that describe the package APIs, which are not in model training d
 
 ## Optional
 
-- [Prompt Templates](.github/prompts/): Reusable prompts for refining ideas, cleanup, and creating AGENTS.md
 - [Alembic Migrations](alembic/versions/): Database schema history
 - [Form Validation Patterns](https://github.com/jenreh/appkit-user/blob/main/components/appkit-auth/src/appkit_auth/users/password_policy.py): Password rules and validation helpers

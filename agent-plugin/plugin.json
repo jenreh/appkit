@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "appkit",
+  "version": "1.25.0",
+  "description": "The AI assistant and the image creator of AppKit for Reflex apps: chat page with threads, files, MCP servers, skills and model providers, and image generation with a gallery, several providers and an admin page.",
+  "author": {
+    "name": "Jens Rehpöhler"
+  },
+  "homepage": "https://github.com/jenreh/appkit",
+  "repository": "https://github.com/jenreh/appkit",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "ai-assistant",
+    "appkit",
+    "image-generation",
+    "mcp",
+    "pydantic-ai",
+    "python",
+    "reflex"
+  ]
+}
