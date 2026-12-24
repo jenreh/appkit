@@ -110,7 +110,6 @@ class _StubImageGallery:
             "Anime": {"prompt": "anime style", "path": "styles/anime.png"},
             "Realistic": {"prompt": "realistic photo", "path": "styles/realistic.png"},
         }
-        self.config_popup_open = False
         self.selected_size = "Square (1024x1024)"
         self.selected_width = 1024
         self.selected_height = 1024
@@ -284,11 +283,9 @@ class TestHelpers:
     def test_close_all_popups(self) -> None:
         s = _StubImageGallery()
         s.style_popup_open = True
-        s.config_popup_open = True
         s.count_popup_open = True
         ImageGalleryState._close_all_popups(s)
         assert not s.style_popup_open
-        assert not s.config_popup_open
         assert not s.count_popup_open
 
     def test_is_image_selected_true(self) -> None:
@@ -321,26 +318,11 @@ class TestPopupHandlers:
 
     def test_toggle_style_popup_closes_others(self) -> None:
         s = _StubImageGallery()
-        s.config_popup_open = True
         s.count_popup_open = True
         fn = _unwrap("toggle_style_popup")
         fn(s)
         assert s.style_popup_open is True
-        assert s.config_popup_open is False
         assert s.count_popup_open is False
-
-    def test_toggle_config_popup_opens(self) -> None:
-        s = _StubImageGallery()
-        fn = _unwrap("toggle_config_popup")
-        fn(s)
-        assert s.config_popup_open is True
-
-    def test_toggle_config_popup_closes(self) -> None:
-        s = _StubImageGallery()
-        s.config_popup_open = True
-        fn = _unwrap("toggle_config_popup")
-        fn(s)
-        assert s.config_popup_open is False
 
     def test_toggle_count_popup_opens(self) -> None:
         s = _StubImageGallery()

@@ -114,8 +114,7 @@ class ImageGalleryState(rx.State):
     style_popup_open: bool = False
     styles_preset: dict[str, dict[str, str]] = prefixed_styles(styles_preset)
 
-    # Config popup state
-    config_popup_open: bool = False
+    # Image size and quality
     selected_size: str = "Square (1024x1024)"
     selected_width: int = 1024
     selected_height: int = 1024
@@ -225,7 +224,6 @@ class ImageGalleryState(rx.State):
     def _close_all_popups(self) -> None:
         """Close all popup menus."""
         self.style_popup_open = False
-        self.config_popup_open = False
         self.count_popup_open = False
 
     def _is_image_selected(self, image_id: int) -> bool:
@@ -451,13 +449,6 @@ class ImageGalleryState(rx.State):
         was_open = self.style_popup_open
         self._close_all_popups()
         self.style_popup_open = not was_open
-
-    @rx.event
-    def toggle_config_popup(self) -> None:
-        """Toggle the config popup."""
-        was_open = self.config_popup_open
-        self._close_all_popups()
-        self.config_popup_open = not was_open
 
     @rx.event
     def toggle_count_popup(self) -> None:
