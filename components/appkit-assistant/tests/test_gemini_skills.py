@@ -231,13 +231,10 @@ class TestGeminiSkillProvider:
 
 
 class TestProviderSelection:
-    def test_provider_for(self) -> None:
+    def test_service_offers_both_providers(self) -> None:
         service = SkillService()
-        assert isinstance(service.provider_for("gemini"), GeminiSkillProvider)
-        assert service.provider_for("openai") is service
-        assert service.provider_for(None) is service
         assert isinstance(service, OpenAISkillProvider)
-        assert get_skill_service().gemini is not None
+        assert isinstance(get_skill_service().gemini, GeminiSkillProvider)
 
 
 class TestSkillModelFields:

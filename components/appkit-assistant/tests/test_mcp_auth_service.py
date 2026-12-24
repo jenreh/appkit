@@ -532,7 +532,7 @@ class TestEnsureValidToken:
 
 
 # ============================================================================
-# get_user_token, save_user_token, delete_user_token
+# get_user_token, save_user_token
 # ============================================================================
 
 
@@ -579,50 +579,6 @@ class TestDBOperations:
         svc.save_user_token(session, 1, 1, token_result)
         assert existing.access_token == "new-at"
         assert existing.refresh_token == "new-rt"
-
-    def test_delete_user_token_exists(self) -> None:
-        svc = MCPAuthService(redirect_uri="https://app.test/callback")
-        session = MagicMock()
-        token = MagicMock()
-        session.scalars.return_value.first.return_value = token
-
-        result = svc.delete_user_token(session, 1, 1)
-        assert result is True
-        session.delete.assert_called_once_with(token)
-
-    def test_delete_user_token_not_found(self) -> None:
-        svc = MCPAuthService(redirect_uri="https://app.test/callback")
-        session = MagicMock()
-        session.scalars.return_value.first.return_value = None
-
-        result = svc.delete_user_token(session, 1, 1)
-        assert result is False
-
-
-# ============================================================================
-# update_server_oauth_config
-# ============================================================================
-
-
-class TestUpdateServerOAuthConfig:
-    def test_updates_server(self) -> None:
-        svc = MCPAuthService(redirect_uri="https://app.test/callback")
-        session = MagicMock()
-        server = MagicMock()
-        discovery = OAuthDiscoveryResult(
-            issuer="https://auth.test",
-            authorization_endpoint="https://auth.test/authorize",
-            token_endpoint="https://auth.test/token",
-            scopes_supported=["openid", "profile"],
-        )
-
-        result = svc.update_server_oauth_config(session, server, discovery)
-        assert result.oauth_issuer == "https://auth.test"
-        assert result.oauth_authorize_url == "https://auth.test/authorize"
-        assert result.oauth_token_url == "https://auth.test/token"
-        assert result.oauth_scopes == "openid profile"
-        session.add.assert_called_once()
-        session.commit.assert_called_once()
 
 
 # ============================================================================

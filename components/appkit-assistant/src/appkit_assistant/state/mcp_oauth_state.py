@@ -55,7 +55,6 @@ class MCPOAuthState(rx.State):
     server_name: str = ""
 
     # Stored from URL params
-    _code: str = ""
     _state: str = ""
     _server_id: int | None = None
 
@@ -118,7 +117,6 @@ class MCPOAuthState(rx.State):
             yield
             return
 
-        self._code = code
         self._state = state
         self._server_id = server_id
 

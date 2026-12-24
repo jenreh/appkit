@@ -90,7 +90,6 @@ class _StubMCPServerState:
 
     load_servers = _unwrap("load_servers")
     load_servers_with_toast = _unwrap("load_servers_with_toast")
-    get_server = _unwrap("get_server")
     add_server = _unwrap("add_server")
     modify_server = _unwrap("modify_server")
     delete_server = _unwrap("delete_server")
@@ -103,7 +102,6 @@ class _StubMCPServerState:
     open_edit_modal = _unwrap("open_edit_modal")
     close_edit_modal = _unwrap("close_edit_modal")
     set_available_roles = _unwrap("set_available_roles")
-    set_current_server = _unwrap("set_current_server")
 
 
 # ================================================================
@@ -112,21 +110,6 @@ class _StubMCPServerState:
 
 
 class TestComputedVars:
-    def test_server_count(self) -> None:
-        state = _StubMCPServerState()
-        state.servers = [_server(), _server(2)]
-        assert _CV["server_count"].fget(state) == 2
-
-    def test_has_servers_true(self) -> None:
-        state = _StubMCPServerState()
-        state.servers = [_server()]
-        assert _CV["has_servers"].fget(state) is True
-
-    def test_has_servers_false(self) -> None:
-        state = _StubMCPServerState()
-        state.servers = []
-        assert _CV["has_servers"].fget(state) is False
-
     def test_filtered_servers_no_filter(self) -> None:
         state = _StubMCPServerState()
         s = MagicMock()
@@ -181,13 +164,6 @@ class TestSimpleMethods:
         state.set_available_roles(roles, labels)
         assert state.available_roles == roles
         assert state.role_labels == labels
-
-    @pytest.mark.asyncio
-    async def test_set_current_server(self) -> None:
-        state = _StubMCPServerState()
-        s = _server()
-        await state.set_current_server(s)
-        assert state.current_server is s
 
     @pytest.mark.asyncio
     async def test_open_add_modal(self) -> None:
@@ -304,51 +280,6 @@ class TestLoadServers:
             results = [r async for r in state.load_servers_with_toast()]
         # Should yield toast error
         assert len(results) >= 1
-
-
-# ================================================================
-# Get server
-# ================================================================
-
-
-class TestGetServer:
-    @pytest.mark.asyncio
-    async def test_found(self) -> None:
-        state = _StubMCPServerState()
-        s = _server()
-        with (
-            patch(
-                f"{_PATCH}.get_asyncdb_session",
-                return_value=_db_context(),
-            ),
-            patch(f"{_PATCH}.mcp_server_repo") as repo,
-        ):
-            repo.find_by_id = AsyncMock(return_value=s)
-            await state.get_server(1)
-        assert state.current_server is not None
-
-    @pytest.mark.asyncio
-    async def test_not_found(self) -> None:
-        state = _StubMCPServerState()
-        with (
-            patch(
-                f"{_PATCH}.get_asyncdb_session",
-                return_value=_db_context(),
-            ),
-            patch(f"{_PATCH}.mcp_server_repo") as repo,
-        ):
-            repo.find_by_id = AsyncMock(return_value=None)
-            await state.get_server(999)
-        assert state.current_server is None
-
-    @pytest.mark.asyncio
-    async def test_error(self) -> None:
-        state = _StubMCPServerState()
-        with patch(
-            f"{_PATCH}.get_asyncdb_session",
-            side_effect=RuntimeError("db"),
-        ):
-            await state.get_server(1)
         # Should not raise
 
 

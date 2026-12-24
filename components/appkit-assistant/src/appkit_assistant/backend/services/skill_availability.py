@@ -27,7 +27,6 @@ from appkit_commons.database.session import get_asyncdb_session
 logger = logging.getLogger(__name__)
 
 GEMINI: Final[str] = "gemini"
-SKILL_PROVIDERS: Final[tuple[str, str]] = ("openai", GEMINI)
 
 # A model is any object with model_id, processor_type, api_key and base_url.
 Model = Any

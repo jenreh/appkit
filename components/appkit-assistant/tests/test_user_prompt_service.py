@@ -1,12 +1,11 @@
 # ruff: noqa: ARG002, SLF001, S105, S106
-"""Tests for user_prompt_service - validate_handle & is_owner."""
+"""Tests for user_prompt_service - validate_handle."""
 
 from __future__ import annotations
 
 import pytest
 
 from appkit_assistant.backend.services.user_prompt_service import (
-    is_owner,
     validate_handle,
 )
 
@@ -74,11 +73,3 @@ class TestValidateHandle:
         ok, err = validate_handle(handle)
         assert ok is True
         assert err == ""
-
-
-class TestIsOwner:
-    def test_same_user(self) -> None:
-        assert is_owner(1, 1) is True
-
-    def test_different_user(self) -> None:
-        assert is_owner(1, 2) is False

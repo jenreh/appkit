@@ -128,25 +128,6 @@ class SystemPromptCache:
             else:
                 logger.debug("Cache invalidation called but cache was empty")
 
-    def set_ttl(self, seconds: int) -> None:
-        """Update cache TTL.
-
-        Args:
-            seconds: New TTL in seconds.
-        """
-        self._ttl_seconds = seconds
-        logger.debug("Cache TTL updated to %d seconds", seconds)
-
-    @property
-    def is_cached(self) -> bool:
-        """Check if prompt is currently cached and valid."""
-        return self._is_cache_valid()
-
-    @property
-    def cached_version(self) -> int | None:
-        """Get the currently cached prompt version (if any)."""
-        return self._cached_version if self._is_cache_valid() else None
-
 
 # Global cache instance
 _prompt_cache = SystemPromptCache()
@@ -164,8 +145,3 @@ async def get_system_prompt() -> str:
 async def invalidate_prompt_cache() -> None:
     """Convenience function to invalidate the prompt cache."""
     await _prompt_cache.invalidate()
-
-
-def get_cache_instance() -> SystemPromptCache:
-    """Get the global cache instance for advanced usage."""
-    return _prompt_cache

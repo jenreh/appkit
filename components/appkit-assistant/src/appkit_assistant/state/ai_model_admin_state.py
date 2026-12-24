@@ -48,16 +48,6 @@ class AIModelAdminState(rx.State):
             if search in m.text.lower() or search in m.model_id.lower()
         ]
 
-    @rx.var
-    def model_count(self) -> int:
-        """Return total number of AI models."""
-        return len(self.models)
-
-    @rx.var
-    def has_models(self) -> bool:
-        """Return whether any models exist."""
-        return len(self.models) > 0
-
     @rx.event
     def set_available_roles(
         self,

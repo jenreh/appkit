@@ -47,7 +47,6 @@ class _StubMCPOAuthState:
         self.status: str = "processing"
         self.message: str = "Verarbeite Anmeldung..."
         self.server_name: str = ""
-        self._code: str = ""
         self._state: str = ""
         self._server_id: int | None = None
         self.router = MagicMock()

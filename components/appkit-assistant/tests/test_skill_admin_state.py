@@ -127,20 +127,6 @@ class TestComputedVars:
         result = _CV["filtered_skills"].fget(state)
         assert len(result) == 1
 
-    def test_skill_count(self) -> None:
-        state = _make_state()
-        state.skills = [_mock_skill(), _mock_skill()]
-        assert _CV["skill_count"].fget(state) == 2
-
-    def test_has_skills_true(self) -> None:
-        state = _make_state()
-        state.skills = [_mock_skill()]
-        assert _CV["has_skills"].fget(state) is True
-
-    def test_has_skills_false(self) -> None:
-        state = _make_state()
-        assert _CV["has_skills"].fget(state) is False
-
     def test_has_skill_models_true(self) -> None:
         state = _make_state()
         state.model_columns = [{"value": "gpt-4", "label": "GPT-4"}]

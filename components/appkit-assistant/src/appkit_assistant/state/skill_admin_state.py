@@ -63,16 +63,6 @@ class SkillAdminState(rx.State):
         term = self.search_filter.lower()
         return [s for s in self.skills if term in s.name.lower()]
 
-    @rx.var
-    def skill_count(self) -> int:
-        """Number of skills."""
-        return len(self.skills)
-
-    @rx.var
-    def has_skills(self) -> bool:
-        """Whether any skills exist."""
-        return len(self.skills) > 0
-
     @requires_admin
     async def open_create_modal(self) -> AsyncGenerator[Any, Any]:
         """Open the create skill modal with every model checked."""

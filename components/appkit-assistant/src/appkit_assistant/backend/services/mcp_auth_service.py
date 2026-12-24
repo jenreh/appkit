@@ -25,9 +25,6 @@ from appkit_assistant.backend.database.models import (
     AssistantMCPUserToken,
     MCPServer,
 )
-from appkit_assistant.backend.schemas import (
-    MCPAuthType,
-)
 from appkit_auth.database import OAuthStateEntity
 from appkit_auth.public_path import public_url
 from appkit_commons.configuration.configuration import ReflexConfig
@@ -701,29 +698,6 @@ class MCPAuthService:
         session.refresh(new_token)
         return new_token
 
-    def delete_user_token(
-        self,
-        session: Session,
-        user_id: int,
-        mcp_server_id: int,
-    ) -> bool:
-        """Delete a user's token for an MCP server.
-
-        Args:
-            session: Database session.
-            user_id: The user's ID.
-            mcp_server_id: The MCP server's ID.
-
-        Returns:
-            True if a token was deleted, False otherwise.
-        """
-        token = self.get_user_token(session, user_id, mcp_server_id)
-        if token:
-            session.delete(token)
-            session.commit()
-            return True
-        return False
-
     def is_token_valid(self, token: AssistantMCPUserToken) -> bool:
         """Check if a token is still valid (not expired).
 
@@ -778,32 +752,3 @@ class MCPAuthService:
             token.mcp_server_id,
             result,
         )
-
-    def update_server_oauth_config(
-        self,
-        session: Session,
-        server: MCPServer,
-        discovery_result: OAuthDiscoveryResult,
-    ) -> MCPServer:
-        """Update server with discovered OAuth configuration.
-
-        Args:
-            session: Database session.
-            server: The MCP server to update.
-            discovery_result: The discovery result with OAuth metadata.
-
-        Returns:
-            The updated server.
-        """
-        server.oauth_issuer = discovery_result.issuer
-        server.oauth_authorize_url = discovery_result.authorization_endpoint
-        server.oauth_token_url = discovery_result.token_endpoint
-        if discovery_result.scopes_supported:
-            server.oauth_scopes = " ".join(discovery_result.scopes_supported)
-        server.oauth_discovered_at = datetime.now(UTC)
-        server.auth_type = MCPAuthType.OAUTH_DISCOVERY
-
-        session.add(server)
-        session.commit()
-        session.refresh(server)
-        return server

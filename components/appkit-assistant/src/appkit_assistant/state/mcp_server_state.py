@@ -129,28 +129,6 @@ class MCPServerState(rx.State):
             )
 
     @requires_admin
-    async def get_server(self, server_id: int) -> None:
-        """Get a specific MCP server by ID."""
-        try:
-            async with get_asyncdb_session() as session:
-                server = await mcp_server_repo.find_by_id(session, server_id)
-                if server:
-                    self.current_server = MCPServerConfigModel.model_validate(server)
-                else:
-                    self.current_server = None
-
-            if not self.current_server:
-                logger.warning("MCP server with ID %d not found", server_id)
-        except Exception as e:
-            logger.error("Failed to get MCP server %d: %s", server_id, e)
-
-    @rx.event
-    @requires_admin
-    async def set_current_server(self, server: MCPServerConfigModel) -> None:
-        """Set the current server."""
-        self.current_server = server
-
-    @requires_admin
     async def add_server(self, form_data: dict[str, Any]) -> AsyncGenerator[Any, Any]:
         """Add a new MCP server."""
         self.loading = True
@@ -517,13 +495,3 @@ class MCPServerState(rx.State):
         except ValueError:
             # Re-raise ValueError exceptions (invalid dictionary or key-value pairs)
             raise
-
-    @rx.var
-    def server_count(self) -> int:
-        """Get the number of servers."""
-        return len(self.servers)
-
-    @rx.var
-    def has_servers(self) -> bool:
-        """Check if there are any servers."""
-        return len(self.servers) > 0

@@ -130,20 +130,6 @@ class TestComputedVars:
         result = _CV["filtered_models"].fget(state)
         assert len(result) == 1
 
-    def test_model_count(self) -> None:
-        state = _make_state()
-        state.models = [MagicMock(), MagicMock()]
-        assert _CV["model_count"].fget(state) == 2
-
-    def test_has_models_true(self) -> None:
-        state = _make_state()
-        state.models = [MagicMock()]
-        assert _CV["has_models"].fget(state) is True
-
-    def test_has_models_false(self) -> None:
-        state = _make_state()
-        assert _CV["has_models"].fget(state) is False
-
 
 # ============================================================================
 # Setters & modals

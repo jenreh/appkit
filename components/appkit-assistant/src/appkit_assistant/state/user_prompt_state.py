@@ -323,12 +323,6 @@ class UserPromptState(State):
         self._reset_modal()
 
     @rx.event
-    def handle_modal_open_change(self, is_open: bool) -> None:
-        """Handle dialog open state change from UI."""
-        if not is_open:
-            self._reset_modal()
-
-    @rx.event
     def set_modal_handle(self, value: str) -> None:
         """Set modal handle and validate."""
         self.modal_handle = value
@@ -348,11 +342,6 @@ class UserPromptState(State):
         if len(value) > MAX_PROMPT_LENGTH:
             return f"Der Prompt max. {MAX_PROMPT_LENGTH} Zeichen"
         return ""
-
-    @rx.event
-    def set_modal_description(self, value: str) -> None:
-        """Set modal description."""
-        self.modal_description = value
 
     @rx.event
     def set_modal_description_and_validate(self, value: str) -> None:

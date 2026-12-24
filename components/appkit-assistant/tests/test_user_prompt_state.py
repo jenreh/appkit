@@ -102,11 +102,9 @@ class _StubUserPromptState:
     open_edit_modal = _unwrap("open_edit_modal")
     open_new_modal = _unwrap("open_new_modal")
     close_modal = _unwrap("close_modal")
-    handle_modal_open_change = _unwrap("handle_modal_open_change")
     set_modal_handle = _unwrap("set_modal_handle")
     _get_description_error = _unwrap("_get_description_error")
     _get_prompt_error = _unwrap("_get_prompt_error")
-    set_modal_description = _unwrap("set_modal_description")
     set_modal_description_and_validate = _unwrap("set_modal_description_and_validate")
     set_modal_prompt = _unwrap("set_modal_prompt")
     set_modal_prompt_and_validate = _unwrap("set_modal_prompt_and_validate")
@@ -211,18 +209,6 @@ class TestResetAndModals:
         state.close_modal()
         assert state.modal_open is False
 
-    def test_handle_modal_open_change_close(self) -> None:
-        state = _StubUserPromptState()
-        state.modal_open = True
-        state.handle_modal_open_change(False)
-        assert state.modal_open is False
-
-    def test_handle_modal_open_change_open(self) -> None:
-        state = _StubUserPromptState()
-        state.handle_modal_open_change(True)
-        # No reset happens on open
-        assert state.modal_open is False  # Not set by this method
-
 
 # ================================================================
 # Setters
@@ -230,11 +216,6 @@ class TestResetAndModals:
 
 
 class TestSetters:
-    def test_set_modal_description(self) -> None:
-        state = _StubUserPromptState()
-        state.set_modal_description("desc")
-        assert state.modal_description == "desc"
-
     def test_set_modal_prompt(self) -> None:
         state = _StubUserPromptState()
         state.set_modal_prompt("text")

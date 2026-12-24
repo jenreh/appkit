@@ -37,8 +37,7 @@ class TestCacheInit:
         assert c1 is c2
 
     def test_defaults(self, fresh_cache: SystemPromptCache) -> None:
-        assert fresh_cache.is_cached is False
-        assert fresh_cache.cached_version is None
+        assert fresh_cache._is_cache_valid() is False
         assert fresh_cache._ttl_seconds == CACHE_TTL_SECONDS
 
 
@@ -140,36 +139,3 @@ class TestInvalidate:
         self, fresh_cache: SystemPromptCache
     ) -> None:
         await fresh_cache.invalidate()  # Should not raise
-
-
-class TestSetTtl:
-    def test_set_ttl(self, fresh_cache: SystemPromptCache) -> None:
-        fresh_cache.set_ttl(60)
-        assert fresh_cache._ttl_seconds == 60
-
-
-class TestProperties:
-    def test_is_cached_false_when_empty(self, fresh_cache: SystemPromptCache) -> None:
-        assert fresh_cache.is_cached is False
-
-    def test_is_cached_true_when_valid(self, fresh_cache: SystemPromptCache) -> None:
-        fresh_cache._cached_prompt = "test"
-        fresh_cache._cached_version = 1
-        fresh_cache._cache_timestamp = datetime.now(UTC)
-        assert fresh_cache.is_cached is True
-
-    def test_cached_version_when_valid(self, fresh_cache: SystemPromptCache) -> None:
-        fresh_cache._cached_prompt = "test"
-        fresh_cache._cached_version = 5
-        fresh_cache._cache_timestamp = datetime.now(UTC)
-        assert fresh_cache.cached_version == 5
-
-    def test_cached_version_none_when_expired(
-        self, fresh_cache: SystemPromptCache
-    ) -> None:
-        fresh_cache._cached_prompt = "test"
-        fresh_cache._cached_version = 5
-        fresh_cache._cache_timestamp = datetime.now(UTC) - timedelta(
-            seconds=CACHE_TTL_SECONDS + 10
-        )
-        assert fresh_cache.cached_version is None

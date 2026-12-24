@@ -347,14 +347,6 @@ class SkillService(OpenAISkillProvider):
     def __init__(self) -> None:
         self.gemini = GeminiSkillProvider()
 
-    def provider_for(
-        self, processor_type: str | None
-    ) -> OpenAISkillProvider | GeminiSkillProvider:
-        """Return the skill provider for a model's ``processor_type``."""
-        if processor_type == GEMINI_PROVIDER:
-            return self.gemini
-        return self
-
 
 def get_skill_service() -> SkillService:
     """Return a SkillService singleton."""

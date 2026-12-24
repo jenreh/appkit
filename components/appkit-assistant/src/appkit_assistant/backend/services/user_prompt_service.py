@@ -31,8 +31,3 @@ def validate_handle(handle: str) -> tuple[bool, str]:
         )
 
     return True, ""
-
-
-def is_owner(prompt_user_id: int, current_user_id: int) -> bool:
-    """Check if the current user is the owner of the prompt."""
-    return prompt_user_id == current_user_id
