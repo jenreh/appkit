@@ -52,5 +52,10 @@ jobs:
       # PYSEC-2026-282 (apscheduler deserialization RCE) has no fixed release. It
       # needs write access to the APScheduler data store; the demo app schedules
       # with PGQueuer. Drop the ignore once a fixed apscheduler ships.
+      # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath crash) has no fixed release either.
+      # Nothing here uses ImageMath. The audit fails again once a fix ships.
       - name: Audit uv.lock against known vulnerabilities
-        run: uv audit --frozen --ignore PYSEC-2026-282
+        run: >-
+          uv audit --frozen
+          --ignore PYSEC-2026-282
+          --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
