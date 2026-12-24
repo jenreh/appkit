@@ -115,7 +115,7 @@ class ImageGalleryState(rx.State):
     styles_preset: dict[str, dict[str, str]] = prefixed_styles(styles_preset)
 
     # Image size and quality
-    selected_size: str = "Square (1024x1024)"
+    selected_size: str = "Square (1:1)"
     selected_width: int = 1024
     selected_height: int = 1024
     selected_quality: str = "Auto"

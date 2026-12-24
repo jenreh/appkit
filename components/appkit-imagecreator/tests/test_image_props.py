@@ -3,7 +3,7 @@
 import reflex as rx
 
 from appkit_imagecreator.components.image_props import image_props_popup
-from appkit_imagecreator.state import SIZE_OPTIONS
+from appkit_imagecreator.state import SIZE_OPTIONS, ImageGalleryState
 from appkit_mantine.menu import Menu, MenuRadioGroup, MenuRadioItem
 
 
@@ -42,3 +42,14 @@ def test_the_check_icon_is_imported() -> None:
     }
 
     assert "Check" in tags
+
+
+def test_the_default_size_is_one_of_the_options() -> None:
+    fields = ImageGalleryState.get_fields()
+    default = {
+        "label": fields["selected_size"].default,
+        "width": fields["selected_width"].default,
+        "height": fields["selected_height"].default,
+    }
+
+    assert default in [{key: option[key] for key in default} for option in SIZE_OPTIONS]

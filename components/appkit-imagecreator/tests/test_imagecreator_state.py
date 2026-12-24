@@ -110,7 +110,7 @@ class _StubImageGallery:
             "Anime": {"prompt": "anime style", "path": "styles/anime.png"},
             "Realistic": {"prompt": "realistic photo", "path": "styles/realistic.png"},
         }
-        self.selected_size = "Square (1024x1024)"
+        self.selected_size = "Square (1:1)"
         self.selected_width = 1024
         self.selected_height = 1024
         self.selected_quality = "Auto"
