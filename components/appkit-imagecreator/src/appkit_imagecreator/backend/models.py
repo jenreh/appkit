@@ -63,7 +63,7 @@ class ImageGeneratorModel(Base):
     base_url: Mapped[str | None] = mapped_column(String, default=None)
     extra_config: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     required_role: Mapped[str | None] = mapped_column(String, default=None)
-    active: Mapped[bool] = mapped_column(default=True, nullable=False)
+    active: Mapped[bool] = mapped_column(default=True, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
@@ -105,7 +105,10 @@ class GeneratedImage(Base):
     is_uploaded: Mapped[bool] = mapped_column(default=False, nullable=False, index=True)
     is_deleted: Mapped[bool] = mapped_column(default=False, nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        nullable=False,
+        index=True,
     )
 
 

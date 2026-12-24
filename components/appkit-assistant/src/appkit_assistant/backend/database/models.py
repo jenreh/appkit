@@ -2,12 +2,27 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import DateTime, Index, Integer, LargeBinary, String, Text
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
 from appkit_assistant.backend.schemas import MCPAuthType, ThreadStatus
 from appkit_commons.database.entities import ArrayType, Base, EncryptedString
+
+
+class EncryptedText(EncryptedString):
+    """An encrypted string in a ``TEXT`` column."""
+
+    impl = Text
+    cache_ok = True  # SQLAlchemy does not inherit this from EncryptedString
 
 
 class EncryptedJSON(EncryptedString):
@@ -31,6 +46,7 @@ class MCPServer(Base):
     """Model for MCP (Model Context Protocol) server configuration."""
 
     __tablename__ = "assistant_mcp_servers"
+    __table_args__ = (Index("ix_mcp_server_id", "id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
@@ -68,7 +84,7 @@ class SystemPrompt(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    prompt: Mapped[str] = mapped_column(String(20000), nullable=False)
     version: Mapped[int] = mapped_column(nullable=False)
     user_id: Mapped[int] = mapped_column(nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -113,10 +129,22 @@ class AssistantMCPUserToken(Base):
     """Model for storing user-specific OAuth tokens for MCP servers."""
 
     __tablename__ = "assistant_mcp_user_token"
+    __table_args__ = (
+        Index(
+            "ix_assistant_mcp_user_token_user_server",
+            "user_id",
+            "mcp_server_id",
+            unique=True,
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(index=True, nullable=False)
-    mcp_server_id: Mapped[int] = mapped_column(index=True, nullable=False)
+    mcp_server_id: Mapped[int] = mapped_column(
+        ForeignKey("assistant_mcp_servers.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
 
     access_token: Mapped[str] = mapped_column(EncryptedString, nullable=False)
     refresh_token: Mapped[str | None] = mapped_column(EncryptedString, default=None)
@@ -150,7 +178,11 @@ class AssistantFileUpload(Base):
     vector_store_name: Mapped[str] = mapped_column(
         String(255), default="", nullable=False
     )
-    thread_id: Mapped[int] = mapped_column(index=True, nullable=False)
+    thread_id: Mapped[int] = mapped_column(
+        ForeignKey("assistant_thread.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
     user_id: Mapped[int] = mapped_column(index=True, nullable=False)
     file_size: Mapped[int] = mapped_column(default=0, nullable=False)
     ai_model: Mapped[str] = mapped_column(
@@ -181,8 +213,8 @@ class UserPrompt(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(index=True, nullable=False)
     handle: Mapped[str] = mapped_column(String(50), nullable=False)
-    description: Mapped[str] = mapped_column(String(100), default="", nullable=False)
-    prompt_text: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str] = mapped_column(String(2000), default="", nullable=False)
+    prompt_text: Mapped[str] = mapped_column(String(20000), nullable=False)
 
     version: Mapped[int] = mapped_column(nullable=False)
     is_latest: Mapped[bool] = mapped_column(default=False, nullable=False)
@@ -212,7 +244,7 @@ class Skill(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     openai_id: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    description: Mapped[str | None] = mapped_column(String(500), default=None)
+    description: Mapped[str | None] = mapped_column(String(5000), default=None)
     default_version: Mapped[str] = mapped_column(
         String(20), default="1", nullable=False
     )
@@ -257,7 +289,7 @@ class AssistantAIModel(Base):
     supports_skills: Mapped[bool] = mapped_column(default=False, nullable=False)
     active: Mapped[bool] = mapped_column(default=True, nullable=False)
     requires_role: Mapped[str | None] = mapped_column(default=None)
-    api_key: Mapped[str | None] = mapped_column(EncryptedString, default=None)
+    api_key: Mapped[str | None] = mapped_column(EncryptedText, default=None)
     base_url: Mapped[str | None] = mapped_column(String(500), default=None)
     on_azure: Mapped[bool] = mapped_column(default=False, nullable=False)
     enable_tracking: Mapped[bool] = mapped_column(default=True, nullable=False)
