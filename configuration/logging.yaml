@@ -98,6 +98,10 @@ loggers:
     level: WARNING
     handlers: [console]
     propagate: 0
+  alembic.autogenerate:
+    level: WARNING
+    handlers: [console]
+    propagate: 0
   mcp.server:
     level: WARNING
     handlers: [console]

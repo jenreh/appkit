@@ -1,8 +1,9 @@
-from logging.config import fileConfig
-
+from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.sql.schema import SchemaItem
 
+from appkit_assistant.files.entities import Vector
 from appkit_auth.database import is_app_object
+from appkit_commons.configuration.logging import init_logging
 from appkit_commons.database.entities import Base
 
 from alembic import context
@@ -12,10 +13,10 @@ from app import configuration
 # access to the values within the .ini file in use.
 config = context.config
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+init_logging(configuration)
+
+# SQLAlchemy does not know the type of pgvector. The dimension is not compared.
+ischema_names["vector"] = lambda *_: Vector()  # ty: ignore[invalid-assignment]
 
 # add your model's MetaData object here
 # for 'autogenerate' support
