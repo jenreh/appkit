@@ -17,12 +17,12 @@ from appkit_assistant.roles import (
     ASSISTANT_PERPLEXITY_MODEL_ROLE,
     ASSISTANT_USER_ROLE,
 )
+from appkit_assistant.state import FilesAdminState
 from appkit_assistant.state.ai_model_admin_state import AIModelAdminState
 from appkit_assistant.state.mcp_server_state import MCPServerState
 from appkit_assistant.state.skill_admin_state import SkillAdminState
 from appkit_assistant.state.system_prompt_state import SystemPromptState
-from appkit_copilotkit_assistant.state import FilesAdminState
-from appkit_copilotkit_assistant.ui import files_admin_table
+from appkit_assistant.ui import files_admin_table
 from appkit_ui.components.header import header
 from appkit_user.authentication.access import admin_state
 from appkit_user.authentication.components.components import (

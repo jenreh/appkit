@@ -1,6 +1,6 @@
 # Upgrade the assistant to 2.0
 
-The chat of `appkit-assistant` was replaced by the new package `appkit-copilotkit-assistant`. `appkit-assistant` keeps the admin pages and their data. Models, MCP servers, skills, system prompts and saved prompts stay as they are.
+Version 2.0 of `appkit-assistant` has a new chat, built on `appkit-copilotkit`. The admin pages and their data are the same as before. Models, MCP servers, skills, system prompts and saved prompts stay as they are.
 
 ## Before you start
 
@@ -9,7 +9,7 @@ The chat of `appkit-assistant` was replaced by the new package `appkit-copilotki
 
 ## Steps
 
-1. Install the new package and set up the page, routes and cleanup job as its [README](https://github.com/jenreh/appkit/blob/main/components/appkit-copilotkit-assistant/README.md) describes.
+1. Update `appkit-assistant` and set up the page, routes and cleanup job as its [README](https://github.com/jenreh/appkit/blob/main/components/appkit-assistant/README.md) describes.
 
 2. Remove what no longer exists from your app:
 
@@ -28,7 +28,7 @@ The chat of `appkit-assistant` was replaced by the new package `appkit-copilotki
 
    Models that your app registered in code with `ModelManager` have no replacement. Add them in the admin page, or write a provider module.
 
-3. Replace the settings `app.assistant.file_upload.*` with `app.copilotkit_assistant.files.*`. The old ones are ignored.
+3. Replace the settings `app.assistant.file_upload.*` with `app.assistant.files.*`. The old ones are ignored.
 
 4. Run the migrations:
 
@@ -39,11 +39,11 @@ The chat of `appkit-assistant` was replaced by the new package `appkit-copilotki
 5. Copy the old threads. Try it first, then run it:
 
    ```bash
-   uv run appkit-copilotkit-assistant migrate-threads --dry-run
+   uv run appkit-assistant migrate-threads --dry-run
    ```
 
    ```bash
-   uv run appkit-copilotkit-assistant migrate-threads
+   uv run appkit-assistant migrate-threads
    ```
 
    You can repeat the command at any time. It skips threads that were copied before.
@@ -51,11 +51,11 @@ The chat of `appkit-assistant` was replaced by the new package `appkit-copilotki
 6. Delete the files that 1.x uploaded to OpenAI. They do not expire there, and the old cleanup job no longer exists. Each file is deleted with the key of the model it was uploaded for, so keep those models until this is done:
 
    ```bash
-   uv run appkit-copilotkit-assistant delete-openai-files --dry-run
+   uv run appkit-assistant delete-openai-files --dry-run
    ```
 
    ```bash
-   uv run appkit-copilotkit-assistant delete-openai-files
+   uv run appkit-assistant delete-openai-files
    ```
 
 7. If an MCP server uses OAuth and your app has a `frontend_path`, check the redirect address that you registered there. It now contains the path, for example `https://example.com/appkit/assistant/mcp/callback`.

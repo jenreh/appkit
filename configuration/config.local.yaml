@@ -27,7 +27,7 @@ app:
       token_expiry_minutes: 3
       max_requests_per_hour: 3
 
-  copilotkit_assistant:
+  assistant:
     files:
       embedding:
         model: gemini-embedding-2

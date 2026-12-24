@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator
 from pydantic_ai.messages import ModelMessage, ModelRequest, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, FunctionModel
 
-from appkit_copilotkit_assistant.chat.models import ChatModel
+from appkit_assistant.chat.models import ChatModel
 
 from app.copilotkit_model import MODEL_ID
 

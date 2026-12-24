@@ -79,6 +79,17 @@ app:
   assistant:
     # Set to a model ID (e.g. "gpt-5-mini") to pin the default; empty = first available
     default_model: "gpt-5-mini"
+    files:
+      max_file_size_mb: 50
+      max_files_per_thread: 10
+      retention_days: 30
+      cleanup_interval_minutes: 60
+      # Adds search by meaning (any OpenAI-compatible endpoint). After a change:
+      # appkit-assistant reindex-files
+      # embedding:
+      #   model: text-embedding-3-small
+      #   api_key: secret:openai-api-key
+      #   dimensions: 1024
 
   copilotkit:
     prefix: /api/copilotkit
@@ -99,19 +110,6 @@ app:
     #     model: openai:gpt-5-mini
     #     api_key: secret:openai-api-key
     #     generative_ui: true
-
-  copilotkit_assistant:
-    files:
-      max_file_size_mb: 50
-      max_files_per_thread: 10
-      retention_days: 30
-      cleanup_interval_minutes: 60
-      # Adds search by meaning (any OpenAI-compatible endpoint). After a change:
-      # appkit-copilotkit-assistant reindex-files
-      # embedding:
-      #   model: text-embedding-3-small
-      #   api_key: secret:openai-api-key
-      #   dimensions: 1024
 
   imagegenerator:
     tmp_dir: ./uploaded_files

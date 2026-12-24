@@ -55,8 +55,7 @@ Small previews are shown below. See the [full-size screenshot gallery](./docs/SC
 | Package | Purpose |
 | --- | --- |
 | [`appkit-ui`](./components/appkit-ui) | Shared layout, templates, and navigation helpers for AppKit-style applications. |
-| [`appkit-copilotkit-assistant`](./components/appkit-copilotkit-assistant) | AI assistant: chat page, threads, tools, MCP, files with search. |
-| [`appkit-assistant`](./components/appkit-assistant) | Administration and data of the assistant: models, MCP servers, skills, prompts. Coming from 1.x? See the [upgrade guide](./docs/upgrade-assistant-2.md). |
+| [`appkit-assistant`](./components/appkit-assistant) | AI assistant: chat page with threads, tools, MCP and file search, and the administration of models, MCP servers, skills and prompts. Coming from 1.x? See the [upgrade guide](./docs/upgrade-assistant-2.md). |
 | [`appkit-copilotkit`](https://github.com/jenreh/appkit-copilotkit) (own repository) | CopilotKit chat components for Reflex and a Python runtime for pydantic-ai agents. |
 | [`appkit-a2ui`](https://github.com/jenreh/appkit-copilotkit/tree/main/components/appkit-a2ui) (in the same repository) | A2UI surfaces drawn with Mantine components. |
 | [`appkit-imagecreator`](./components/appkit-imagecreator) | Image generation workflows, galleries, generator registry, and generated-image cleanup. |

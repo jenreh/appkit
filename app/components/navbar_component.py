@@ -3,8 +3,8 @@ from typing import Any
 import reflex as rx
 
 import appkit_mantine as mn
+from appkit_assistant.ui import forget_assistant
 from appkit_auth.public_path import public_path
-from appkit_copilotkit_assistant.ui import forget_assistant
 from appkit_mantine.states import LoadingState
 from appkit_ui.components.header import SIDEBAR_WIDTH
 from appkit_user.authentication.components.components import requires_admin

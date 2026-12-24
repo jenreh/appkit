@@ -5,7 +5,7 @@ import reflex as rx
 import appkit_mantine as mn
 from appkit_assistant.backend.schemas import Suggestion
 from appkit_assistant.roles import ASSISTANT_USER_ROLE
-from appkit_copilotkit_assistant.ui import assistant_chat, load_assistant, thread_list
+from appkit_assistant.ui import assistant_chat, load_assistant, thread_list
 from appkit_ui.components.header import header
 from appkit_user.authentication.components.components import (
     default_fallback,

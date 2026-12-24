@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 from _model_test_support import EXAMPLE_MODEL
 
+from appkit_assistant.chat.models import ChatModel
 from appkit_auth.users import User
 from appkit_copilotkit.backend.runtime import RunRejectedError, state_deps_factory
-from appkit_copilotkit_assistant.chat.models import ChatModel
 
 from app import copilotkit_model
 from app.copilotkit_demo import TodoState

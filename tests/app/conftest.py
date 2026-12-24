@@ -8,8 +8,8 @@ from _model_test_support import EXAMPLE_MODEL, ModelScript
 from _route_test_support import failing_handler, web_handler
 from pydantic_ai.models import Model
 
+from appkit_assistant.chat.models import ChatModel
 from appkit_auth.users import User
-from appkit_copilotkit_assistant.chat.models import ChatModel
 
 from app import copilotkit_model, route_planner
 

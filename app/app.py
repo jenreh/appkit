@@ -8,7 +8,12 @@ from fastapi import FastAPI
 from starlette.types import ASGIApp
 
 import appkit_mantine as am
+from appkit_assistant.files.cleanup import ExpiredFilesCleanup
 from appkit_assistant.pages import mcp_oauth_callback_page  # noqa: F401
+from appkit_assistant.setup import (
+    assistant_files,
+    create_assistant_router,
+)
 from appkit_auth.cleanup import SessionCleanupService
 from appkit_commons.middleware import (
     ForceHTTPSMiddleware,
@@ -23,11 +28,6 @@ from appkit_copilotkit.backend.runtime import (
     register_configured_agents,
 )
 from appkit_copilotkit.configuration import copilotkit_config
-from appkit_copilotkit_assistant.files.cleanup import ExpiredFilesCleanup
-from appkit_copilotkit_assistant.setup import (
-    assistant_files,
-    create_assistant_router,
-)
 from appkit_imagecreator.backend.generator_registry import generator_registry
 from appkit_imagecreator.backend.image_api import router as image_api_router
 from appkit_imagecreator.backend.services.image_cleanup_service import (

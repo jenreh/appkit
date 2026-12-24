@@ -6,7 +6,7 @@ This test suite provides comprehensive coverage (≥80%) for the AppKit backend 
 
 - **appkit-commons**: Configuration, database, scheduler, registry, security
 - **appkit-imagecreator**: Image generation backend (registry, repositories, services)
-- **appkit-assistant**: AI assistant backend (processors, services, repositories, models)
+- **appkit-assistant**: AI assistant (chat, providers, files, services, repositories, states)
 
 ## Philosophy
 

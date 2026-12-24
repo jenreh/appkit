@@ -1,19 +1,30 @@
 [project]
 dependencies = [
+    "ag-ui-protocol>=1.0.0",
     "appkit-auth>=2.0.0",
     "appkit-commons>=2.1.0",
+    "appkit-copilotkit>=0.6.0",
     "appkit-mantine>=1.24.0",
     "appkit-ui",
     "appkit-user>=2.0.0",
+    "cryptography>=51.0.1",
+    "fastapi>=0.167.0",
     "httpx2>=2.18.1",
     "openai>=3.42.1",
-    "reflex>=0.12.0",
+    "openpyxl>=3.1.5",
+    "pydantic-ai-slim[ag-ui,anthropic,google,mcp,openai]>=2.80.0",
+    "pypdf>=7.4.2",
+    "python-docx>=1.2.0",
+    "python-dotenv>=1.2.0",
+    "python-multipart>=0.0.37",
+    "python-pptx>=1.0.2",
     "pyyaml>=6.0.3",
+    "reflex>=0.12.0",
     "sqlalchemy>=2.0.0",
 ]
 name = "appkit-assistant"
 version = "1.25.0"
-description = "Add your description here"
+description = "AI assistant for Reflex apps: chat, models, tools, MCP, files and administration"
 readme = "README.md"
 authors = [{ name = "Jens Rehpöhler" }]
 requires-python = ">=3.13"
@@ -24,6 +35,9 @@ keywords = [
     "ui",
     "components",
     "web",
+    "copilotkit",
+    "assistant",
+    "pydantic-ai",
 ]
 classifiers = [
     "Intended Audience :: Developers",
@@ -33,6 +47,9 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Software Development :: User Interfaces",
 ]
+
+[project.scripts]
+appkit-assistant = "appkit_assistant.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/jenreh/appkit"

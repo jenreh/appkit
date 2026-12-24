@@ -8,7 +8,6 @@ from appkit_commons.configuration.configuration import (
 )
 from appkit_commons.registry import service_registry
 from appkit_copilotkit.configuration import CopilotKitConfig
-from appkit_copilotkit_assistant.configuration import CopilotKitAssistantConfig
 from appkit_imagecreator.configuration import ImageGeneratorConfig
 from appkit_user.configuration import AuthenticationConfiguration
 
@@ -20,7 +19,6 @@ class AppConfig(ApplicationConfig):
     imagegenerator: ImageGeneratorConfig | None = None
     assistant: AssistantConfig | None = None
     copilotkit: CopilotKitConfig | None = None
-    copilotkit_assistant: CopilotKitAssistantConfig | None = None
 
 
 @lru_cache(maxsize=1)

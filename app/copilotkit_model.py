@@ -9,16 +9,16 @@ from typing import Any, Final
 
 from ag_ui.core import RunAgentInput
 
-from appkit_auth.users import User
-from appkit_copilotkit.backend.runtime import RunOptions, RunRejectedError
-from appkit_copilotkit.backend.runtime.options import PrepareRun
-from appkit_copilotkit.backend.runtime.registry import DepsFactory
-from appkit_copilotkit_assistant.chat.models import ChatModel, available_models
-from appkit_copilotkit_assistant.chat.providers import (
+from appkit_assistant.chat.models import ChatModel, available_models
+from appkit_assistant.chat.providers import (
     RunFeatures,
     language_model,
     plan_provider,
 )
+from appkit_auth.users import User
+from appkit_copilotkit.backend.runtime import RunOptions, RunRejectedError
+from appkit_copilotkit.backend.runtime.options import PrepareRun
+from appkit_copilotkit.backend.runtime.registry import DepsFactory
 
 logger = logging.getLogger(__name__)
 

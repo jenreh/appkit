@@ -10,7 +10,7 @@ This replaces the earlier rule that `appkit-copilotkit` stays bare-metal.
 
 ## Rules for every step
 
-- Dependencies point one way: `appkit_copilotkit` never imports `appkit_assistant` or `appkit_copilotkit_assistant`. A test enforces this from step 1 on.
+- Dependencies point one way: `appkit_copilotkit` never imports `appkit_assistant`. A test enforces this from step 1 on.
 - The foundation sends codes and takes texts as props. Its default texts are English.
 - Move files with `git mv` in one commit and change behaviour in the next, so that reviews show the real changes.
 - No compatibility imports in the assistant package. It has not been released, so its paths may change.
@@ -90,11 +90,13 @@ The assistant builds its own `AgentRegistry` with one agent and mounts a second 
 - `ThreadStore`, which loads a thread in one database session, was added to the assistant while this plan was written. It is now `SqlConversationStore.load`, so every app gets it.
 - Only the two example agents that use a real model set `expose_errors=True`. The scripted ones cannot fail at a provider.
 
+> On 2026-12-24 `appkit-copilotkit-assistant` was merged into `appkit-assistant`. Steps 2 to 4 use the new paths.
+
 ## Step 2: `ck.thread_chat`
 
 ### Moves
 
-From `appkit_copilotkit_assistant/` to `appkit_copilotkit/`:
+From `appkit_assistant/` to `appkit_copilotkit/`:
 
 - `components/thread_chat.py` and the six `.jsx` files
 - `ChatCommand`, `MessageAction` and `AttachmentSpec` into `models.py`

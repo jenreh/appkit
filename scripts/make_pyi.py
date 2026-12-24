@@ -36,7 +36,6 @@ COMPONENT_PACKAGES: dict[str, str] = {
     "ui": "appkit_ui",
     "assistant": "appkit_assistant",
     "imagecreator": "appkit_imagecreator",
-    "copilotkit-assistant": "appkit_copilotkit_assistant",
 }
 
 
