@@ -23,7 +23,7 @@ dependencies = [
     "sqlalchemy>=2.0.0",
 ]
 name = "appkit-assistant"
-version = "1.25.0"
+version = "2.0.0"
 description = "AI assistant for Reflex apps: chat, models, tools, MCP, files and administration"
 readme = "README.md"
 authors = [{ name = "Jens Rehpöhler" }]

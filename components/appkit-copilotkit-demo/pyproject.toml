@@ -1,6 +1,6 @@
 [project]
 name = "appkit-copilotkit-demo"
-version = "1.25.0"
+version = "2.0.0"
 description = "Demo agents and pages for appkit-copilotkit"
 readme = "README.md"
 authors = [{ name = "Jens Rehpöhler" }]
