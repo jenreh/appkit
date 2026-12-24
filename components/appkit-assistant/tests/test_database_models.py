@@ -5,7 +5,9 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.sql.cache_key import NO_CACHE
 
+from appkit_assistant.backend.database.models import EncryptedJSON
 from appkit_assistant.backend.schemas import MCPAuthType, ThreadStatus
 
 
@@ -530,3 +532,8 @@ class TestAssistantAIModel:
 
         assert model.on_azure is True
         assert model.base_url == "https://myazure.openai.azure.com"
+
+
+def test_encrypted_json_supports_statement_caching() -> None:
+    """SQLAlchemy ignores an inherited cache_ok, so the type sets its own."""
+    assert EncryptedJSON()._static_cache_key is not NO_CACHE

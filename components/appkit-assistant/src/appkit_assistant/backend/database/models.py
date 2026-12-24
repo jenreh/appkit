@@ -13,6 +13,8 @@ from appkit_commons.database.entities import ArrayType, Base, EncryptedString
 class EncryptedJSON(EncryptedString):
     """Custom type for storing encrypted JSON data."""
 
+    cache_ok = True  # SQLAlchemy does not inherit this from EncryptedString
+
     def process_bind_param(self, value: Any, dialect: Any) -> str | None:
         if value is not None:
             value = json.dumps(value)
