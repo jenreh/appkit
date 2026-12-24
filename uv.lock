@@ -11,6 +11,7 @@ resolution-markers = [
 members = [
     "appkit",
     "appkit-assistant",
+    "appkit-copilotkit-demo",
     "appkit-imagecreator",
     "appkit-ui",
 ]
@@ -163,6 +164,7 @@ dependencies = [
     { name = "appkit-assistant" },
     { name = "appkit-commons", extra = ["apscheduler", "azure", "cli", "pgqueuer"] },
     { name = "appkit-copilotkit" },
+    { name = "appkit-copilotkit-demo" },
     { name = "appkit-imagecreator" },
     { name = "appkit-mantine" },
     { name = "appkit-ui" },
@@ -199,6 +201,7 @@ requires-dist = [
     { name = "appkit-assistant", editable = "components/appkit-assistant" },
     { name = "appkit-commons", extras = ["apscheduler", "pgqueuer", "azure", "cli"], specifier = ">=2.0.0" },
     { name = "appkit-copilotkit", specifier = ">=0.6.0" },
+    { name = "appkit-copilotkit-demo", editable = "components/appkit-copilotkit-demo" },
     { name = "appkit-imagecreator", editable = "components/appkit-imagecreator" },
     { name = "appkit-mantine", specifier = ">=1.24.0" },
     { name = "appkit-ui", editable = "components/appkit-ui" },
@@ -393,6 +396,37 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b4/72/6070993b8dce61a027eeb346b5ca5c6f48b479f37c77cfe0afe87ce345d5/appkit_copilotkit-0.6.0.tar.gz", hash = "sha256:c9fe798796072f6fc46bf0696c571b931a70b767a0f2ab9499c14360b3895303", size = 64618, upload-time = "2026-12-24T05:24:41.737Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/06/d3/2d32e5c2716ecd6476282da623195062d4c4f762dc98bf3d004f2f0ba1a1/appkit_copilotkit-0.6.0-py3-none-any.whl", hash = "sha256:05f6069a3259c00d9a98972fe39cb36fa431767fc3422487a08a40a0db303eb4", size = 85193, upload-time = "2026-12-24T05:24:40.536Z" },
+]
+
+[[package]]
+name = "appkit-copilotkit-demo"
+version = "1.25.0"
+source = { editable = "components/appkit-copilotkit-demo" }
+dependencies = [
+    { name = "ag-ui-protocol" },
+    { name = "appkit-a2ui" },
+    { name = "appkit-assistant" },
+    { name = "appkit-auth" },
+    { name = "appkit-copilotkit" },
+    { name = "appkit-mantine" },
+    { name = "httpx2" },
+    { name = "pydantic" },
+    { name = "pydantic-ai-slim", extra = ["ag-ui"] },
+    { name = "reflex" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "ag-ui-protocol", specifier = ">=1.0.0" },
+    { name = "appkit-a2ui", specifier = ">=0.6.0" },
+    { name = "appkit-assistant", editable = "components/appkit-assistant" },
+    { name = "appkit-auth", specifier = ">=2.0.0" },
+    { name = "appkit-copilotkit", specifier = ">=0.6.0" },
+    { name = "appkit-mantine", specifier = ">=1.24.0" },
+    { name = "httpx2", specifier = ">=2.18.1" },
+    { name = "pydantic", specifier = ">=2.0.0" },
+    { name = "pydantic-ai-slim", extras = ["ag-ui"], specifier = ">=2.80.0" },
+    { name = "reflex", specifier = ">=0.12.0" },
 ]
 
 [[package]]

@@ -28,6 +28,8 @@ from appkit_copilotkit.backend.runtime import (
     register_configured_agents,
 )
 from appkit_copilotkit.configuration import copilotkit_config
+from appkit_copilotkit_demo.pages import STYLESHEET as COPILOTKIT_DEMO_STYLESHEET
+from appkit_copilotkit_demo.setup import register_demo_agents
 from appkit_imagecreator.backend.generator_registry import generator_registry
 from appkit_imagecreator.backend.image_api import router as image_api_router
 from appkit_imagecreator.backend.services.image_cleanup_service import (
@@ -48,18 +50,11 @@ from appkit_user.user_management.pages import (
 from app.components.navbar import app_navbar
 from app.components.templates import default_layout
 from app.components.welcome import app_welcome
-from app.copilotkit_a2ui_demo import register_a2ui_agent
-from app.copilotkit_dashboard_demo import register_dashboard_agent
-from app.copilotkit_demo import register_demo_agent
-from app.copilotkit_genui_demo import register_genui_agent
-from app.copilotkit_route_demo import register_route_agent
 
 # Import pages to ensure they are registered
 from app.pages.assistant.admin_assistant import admin_assistant_page  # noqa: F401
 from app.pages.assistant.assistant import assistant_page  # noqa: F401
-from app.pages.examples.copilotkit_examples import (
-    copilotkit_examples,  # noqa: F401
-)
+from app.pages.copilotkit_demo import copilotkit_demo_page  # noqa: F401
 from app.pages.image_creator import image_gallery  # noqa: F401
 from app.pages.image_generators import image_generators_page  # noqa: F401
 from app.pages.index import index  # noqa: F401
@@ -83,7 +78,7 @@ base_stylesheets = [
     "https://fonts.googleapis.com/css2?family=Roboto+Flex:wght@400;500;600;700;800&display=swap",
     "https://fonts.googleapis.com/css2?family=Audiowide&family=Honk:SHLN@5&family=Major+Mono+Display&display=swap",
     "css/appkit.css",
-    "css/copilotkit.css",
+    COPILOTKIT_DEMO_STYLESHEET,
     "css/react-zoom.css",
 ]
 
@@ -148,11 +143,7 @@ copilotkit_settings = copilotkit_config()
 if copilotkit_settings.enabled:
     copilotkit_agents = agent_registry()
     register_configured_agents(copilotkit_agents, copilotkit_settings)
-    register_demo_agent(copilotkit_agents)
-    register_route_agent(copilotkit_agents)
-    register_dashboard_agent(copilotkit_agents)
-    register_genui_agent(copilotkit_agents, copilotkit_settings)
-    register_a2ui_agent(copilotkit_agents, copilotkit_settings)
+    register_demo_agents(copilotkit_agents, copilotkit_settings)
     api_app.include_router(
         create_copilotkit_router(
             copilotkit_agents,

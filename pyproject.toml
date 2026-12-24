@@ -10,6 +10,7 @@ dependencies = [
     "appkit-assistant",
     "appkit-commons[apscheduler,pgqueuer,azure,cli]>=2.0.0",
     "appkit-copilotkit>=0.6.0",
+    "appkit-copilotkit-demo",
     "appkit-imagecreator",
     "appkit-mantine>=1.24.0",
     "appkit-ui",
@@ -43,6 +44,7 @@ dev = [
 [tool.setuptools.packages.find]
 where = [
     "components/appkit-assistant/src",
+    "components/appkit-copilotkit-demo/src",
     "components/appkit-imagecreator/src",
     "components/appkit-ui/src",
 ]
@@ -51,6 +53,7 @@ where = [
 packages = [
     "app",
     "appkit_assistant",
+    "appkit_copilotkit_demo",
     "appkit_imagecreator",
     "appkit_ui",
 ]
@@ -64,6 +67,7 @@ exclude = ["**/__pycache__"]
 
 [tool.uv.sources]
 appkit-assistant = { workspace = true }
+appkit-copilotkit-demo = { workspace = true }
 appkit-imagecreator = { workspace = true }
 appkit-ui = { workspace = true }
 
@@ -85,6 +89,11 @@ replace = 'version: {new_version}'
 
 [[tool.bumpversion.files]]
 filename = "components/appkit-assistant/pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "components/appkit-copilotkit-demo/pyproject.toml"
 search = 'version = "{current_version}"'
 replace = 'version = "{new_version}"'
 
@@ -197,6 +206,7 @@ cache_dir = ".cache/pytest"
 norecursedirs = [".cache", "__pycache__", ".venv*", "node_modules"]
 testpaths = [
     "components/appkit-assistant/tests",
+    "components/appkit-copilotkit-demo/tests",
     "components/appkit-imagecreator/tests",
     "tests/app",
 ]
@@ -317,6 +327,7 @@ omit = [
     "*/migrations/*",
     # Reflex UI component rendering — not unit-testable
     "*/appkit_assistant/components/*.py",
+    "*/appkit_copilotkit_demo/*/ui.py",
     "*/appkit_imagecreator/components/*.py",
     "*/appkit_ui/components/*.py",
     # Route definitions & role constants
@@ -328,6 +339,7 @@ omit = [
 source = [
     "components/appkit-imagecreator/src/appkit_imagecreator",
     "components/appkit-assistant/src/appkit_assistant",
+    "components/appkit-copilotkit-demo/src/appkit_copilotkit_demo",
 ]
 
 [tool.coverage.report]

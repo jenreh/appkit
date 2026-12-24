@@ -50,22 +50,24 @@ The skills of `appkit-commons`, `appkit-user`, `appkit-mantine` and `appkit-copi
 - [Image Creator Page](app/pages/image_creator.py): Image generation and gallery
 - [User Pages](app/pages/users.py): User administration
 - [Profile Page](app/pages/profile.py): User profile
-- [CopilotKit Demo Agents](app/copilotkit_demo.py): Scripted pydantic-ai agents that run without an API key; see also `copilotkit_dashboard_demo.py`, `copilotkit_genui_demo.py`, and `copilotkit_route_demo.py`
+- [CopilotKit Demo Page](app/pages/copilotkit_demo.py): Route, layout and login guard of the CopilotKit demo
 
 ## Examples
 
 - [Mantine Components](https://github.com/jenreh/appkit-mantine/tree/main/examples/gallery): Gallery app with one page per component area, in the appkit-mantine repository
-- [CopilotKit](app/pages/examples/copilotkit_examples.py): Agent chat page with four tabs, one agent each
-- [CopilotKit Generative UI](app/pages/examples/copilotkit_genui_examples.py): Agent that designs `mn.*` cards on the fly
-- [CopilotKit Dashboard](app/pages/examples/copilotkit_dashboard_examples.py): Sales dashboard driven by agent tools
-- [CopilotKit Route Planner](app/pages/examples/copilotkit_route_examples.py): Trip planning on a map
+- [CopilotKit Demo](components/appkit-copilotkit-demo/README.md): Package with five agent demos, one folder and one tab each
+- [CopilotKit Todos](components/appkit-copilotkit-demo/src/appkit_copilotkit_demo/todos/agent.py): Tools, approval, page context, and shared state
+- [CopilotKit Route Planner](components/appkit-copilotkit-demo/src/appkit_copilotkit_demo/route_planner/agent.py): Trip planning on a map
+- [CopilotKit Dashboard](components/appkit-copilotkit-demo/src/appkit_copilotkit_demo/sales_dashboard/agent.py): Sales dashboard driven by agent tools
+- [CopilotKit Generative UI](components/appkit-copilotkit-demo/src/appkit_copilotkit_demo/generative_ui/agent.py): Agent that designs `mn.*` cards on the fly
+- [CopilotKit A2UI](components/appkit-copilotkit-demo/src/appkit_copilotkit_demo/a2ui/agent.py): Agent that draws A2UI surfaces
 
 ## Testing & Quality
 
 - [Test Configuration](pyproject.toml): `[tool.pytest.ini_options]` lists the test paths of each package; async tests run in auto mode
 - [Coverage](pyproject.toml): `[tool.coverage.report]` fails below 80%
 - [Linting](pyproject.toml): `[tool.ruff]` for lint and format, `[tool.ty]` for type checks
-- [App Tests](tests/app/): Tests for the CopilotKit demo agents, route planner, and sales dashboard
+- [CopilotKit Demo Tests](components/appkit-copilotkit-demo/tests/): Tests for the demo agents, page states, and domain modules
 
 ## CI/CD
 
@@ -77,8 +79,7 @@ The skills of `appkit-commons`, `appkit-user`, `appkit-mantine` and `appkit-copi
 
 ## Project Structure
 
-- `app/` - Demo application, pages, navbar, and CopilotKit demo agents
-- `app/pages/examples/` - CopilotKit example pages
+- `app/` - Demo application, pages, and navbar
 - `components/` - uv workspace packages, each with its own `src/` and `tests/`
 - `agent-plugin/` - Agent skills for the packages, published as a plugin
 - `configuration/` - YAML profiles and logging configuration

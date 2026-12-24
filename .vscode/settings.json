@@ -62,6 +62,7 @@
   "python.testing.pytestArgs": [
     "tests",
     "components/appkit-assistant/tests",
+    "components/appkit-copilotkit-demo/tests",
     "components/appkit-imagecreator/tests",
   ],
   "terminal.integrated.defaultProfile.linux": "zsh",
