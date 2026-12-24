@@ -58,6 +58,10 @@ loggers:
     level: DEBUG
     handlers: [console]
     propagate: 0
+  appkit_user.authentication.decorators:
+    level: INFO
+    handlers: [console]
+    propagate: 0
   appkit_mantine:
     level: DEBUG
     handlers: [console]
