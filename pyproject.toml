@@ -6,10 +6,10 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
-    "appkit-a2ui",
+    "appkit-a2ui>=0.6.0",
     "appkit-assistant",
     "appkit-commons[apscheduler,pgqueuer,azure,cli]>=2.0.0",
-    "appkit-copilotkit",
+    "appkit-copilotkit>=0.6.0",
     "appkit-copilotkit-assistant",
     "appkit-imagecreator",
     "appkit-mantine>=1.24.0",
@@ -37,15 +37,13 @@ dev = [
     "types-pyyaml==6.0.12.20261220",
     "betterleaks==2.0.3",
     # optional extras that ty needs to resolve all imports
-    "appkit-a2ui[fastmcp]",
+    "appkit-a2ui[fastmcp]>=0.6.0",
     "appkit-commons[aws]>=2.0.0",
 ]
 
 [tool.setuptools.packages.find]
 where = [
-    "components/appkit-a2ui/src",
     "components/appkit-assistant/src",
-    "components/appkit-copilotkit/src",
     "components/appkit-copilotkit-assistant/src",
     "components/appkit-imagecreator/src",
     "components/appkit-ui/src",
@@ -54,9 +52,7 @@ where = [
 [tool.hatch.build.targets.wheel]
 packages = [
     "app",
-    "appkit_a2ui",
     "appkit_assistant",
-    "appkit_copilotkit",
     "appkit_copilotkit_assistant",
     "appkit_imagecreator",
     "appkit_ui",
@@ -70,9 +66,7 @@ members = ["components/*"]
 exclude = ["**/__pycache__"]
 
 [tool.uv.sources]
-appkit-a2ui = { workspace = true }
 appkit-assistant = { workspace = true }
-appkit-copilotkit = { workspace = true }
 appkit-copilotkit-assistant = { workspace = true }
 appkit-imagecreator = { workspace = true }
 appkit-ui = { workspace = true }
@@ -197,7 +191,6 @@ cache_dir = ".cache/pytest"
 norecursedirs = [".cache", "__pycache__", ".venv*", "node_modules"]
 testpaths = [
     "components/appkit-assistant/tests",
-    "components/appkit-copilotkit/tests",
     "components/appkit-copilotkit-assistant/tests",
     "components/appkit-imagecreator/tests",
     "tests/app",
@@ -330,7 +323,6 @@ omit = [
 source = [
     "components/appkit-imagecreator/src/appkit_imagecreator",
     "components/appkit-assistant/src/appkit_assistant",
-    "components/appkit-copilotkit/src/appkit_copilotkit",
     "components/appkit-copilotkit-assistant/src/appkit_copilotkit_assistant",
 ]
 

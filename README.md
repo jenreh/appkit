@@ -57,8 +57,8 @@ Small previews are shown below. See the [full-size screenshot gallery](./docs/SC
 | [`appkit-ui`](./components/appkit-ui) | Shared layout, templates, and navigation helpers for AppKit-style applications. |
 | [`appkit-copilotkit-assistant`](./components/appkit-copilotkit-assistant) | AI assistant: chat page, threads, tools, MCP, files with search. |
 | [`appkit-assistant`](./components/appkit-assistant) | Administration and data of the assistant: models, MCP servers, skills, prompts. Coming from 1.x? See the [upgrade guide](./docs/upgrade-assistant-2.md). |
-| [`appkit-copilotkit`](./components/appkit-copilotkit) | CopilotKit chat components for Reflex and a Python runtime for pydantic-ai agents. |
-| [`appkit-a2ui`](./components/appkit-a2ui) | A2UI surfaces drawn with Mantine components. |
+| [`appkit-copilotkit`](https://github.com/jenreh/appkit-copilotkit) (own repository) | CopilotKit chat components for Reflex and a Python runtime for pydantic-ai agents. |
+| [`appkit-a2ui`](https://github.com/jenreh/appkit-copilotkit/tree/main/components/appkit-a2ui) (in the same repository) | A2UI surfaces drawn with Mantine components. |
 | [`appkit-imagecreator`](./components/appkit-imagecreator) | Image generation workflows, galleries, generator registry, and generated-image cleanup. |
 | [`appkit-commons`](https://github.com/jenreh/appkit-commons) (own repository) | Configuration, registry, database entities, repositories, encryption helpers, middleware, and scheduler support. |
 | [`appkit-mantine`](https://github.com/jenreh/appkit-mantine) (own repository) | Mantine 9 components for Reflex with typed Python wrappers and an example gallery. |

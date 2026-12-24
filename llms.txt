@@ -2,7 +2,7 @@
 
 > A production-ready Reflex application framework and uv workspace with Mantine 9 UI, enterprise authentication, AI assistant and CopilotKit agent tooling, image generation, and shared infrastructure. Python 3.14, Reflex 0.11, Mantine 9.9.
 
-AppKit is both a runnable application and a set of reusable packages published to PyPI. You can run the full app locally or depend on individual packages such as `appkit-assistant` in another Reflex project. The Mantine components, their example gallery, `appkit-commons` and `appkit-user` have their own repositories. MCP servers live in the separate [appkit-mcp-servers](https://github.com/jenreh/appkit-mcp-servers) project.
+AppKit is both a runnable application and a set of reusable packages published to PyPI. You can run the full app locally or depend on individual packages such as `appkit-assistant` in another Reflex project. The Mantine components, their example gallery, `appkit-commons`, `appkit-user` and `appkit-copilotkit` (with `appkit-a2ui`) have their own repositories. MCP servers live in the separate [appkit-mcp-servers](https://github.com/jenreh/appkit-mcp-servers) project.
 
 ## Documentation
 
@@ -18,7 +18,7 @@ AppKit is both a runnable application and a set of reusable packages published t
 - [Commons](components/appkit-commons/README.md): Configuration, service registry, database entities, repositories, encryption, middleware, and scheduler
 - [User Management](https://github.com/jenreh/appkit-user/blob/main/README.md): OAuth login, sessions, RBAC, profile pages, password reset, and user admin
 - [AI Assistant](components/appkit-assistant/README.md): Assistant UI and services with model registry, MCP integration, and file cleanup
-- [CopilotKit](components/appkit-copilotkit/README.md): CopilotKit v2 React UI as Reflex components with a Python AG-UI runtime for pydantic-ai agents
+- [CopilotKit](https://github.com/jenreh/appkit-copilotkit/blob/main/components/appkit-copilotkit/README.md): CopilotKit v2 React UI as Reflex components with a Python AG-UI runtime for pydantic-ai agents
 - [Image Creator](components/appkit-imagecreator/README.md): Multi-provider image generation, galleries, and generator registry
 - [UI Shared](components/appkit-ui/README.md): Shared layouts, page templates, and navigation helpers
 

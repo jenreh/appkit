@@ -20,7 +20,7 @@ dependencies = [
     "appkit-assistant",
     "appkit-auth>=2.0.0",
     "appkit-commons>=2.0.0",
-    "appkit-copilotkit",
+    "appkit-copilotkit>=0.6.0",
     "appkit-mantine>=1.24.0",
     "appkit-user>=2.0.0",
     "cryptography>=51.0.1",
@@ -47,7 +47,6 @@ Issues = "https://github.com/jenreh/appkit/issues"
 
 [tool.uv.sources]
 appkit-assistant = { workspace = true }
-appkit-copilotkit = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

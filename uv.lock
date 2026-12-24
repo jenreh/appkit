@@ -10,9 +10,7 @@ resolution-markers = [
 [manifest]
 members = [
     "appkit",
-    "appkit-a2ui",
     "appkit-assistant",
-    "appkit-copilotkit",
     "appkit-copilotkit-assistant",
     "appkit-imagecreator",
     "appkit-ui",
@@ -199,10 +197,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
-    { name = "appkit-a2ui", editable = "components/appkit-a2ui" },
+    { name = "appkit-a2ui", specifier = ">=0.6.0" },
     { name = "appkit-assistant", editable = "components/appkit-assistant" },
     { name = "appkit-commons", extras = ["apscheduler", "pgqueuer", "azure", "cli"], specifier = ">=2.0.0" },
-    { name = "appkit-copilotkit", editable = "components/appkit-copilotkit" },
+    { name = "appkit-copilotkit", specifier = ">=0.6.0" },
     { name = "appkit-copilotkit-assistant", editable = "components/appkit-copilotkit-assistant" },
     { name = "appkit-imagecreator", editable = "components/appkit-imagecreator" },
     { name = "appkit-mantine", specifier = ">=1.24.0" },
@@ -217,7 +215,7 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "aiosqlite", specifier = "==0.22.1" },
-    { name = "appkit-a2ui", extras = ["fastmcp"], editable = "components/appkit-a2ui" },
+    { name = "appkit-a2ui", extras = ["fastmcp"], specifier = ">=0.6.0" },
     { name = "appkit-commons", extras = ["aws"], specifier = ">=2.0.0" },
     { name = "betterleaks", specifier = "==2.0.3" },
     { name = "bump-my-version", specifier = "==1.8.8" },
@@ -235,37 +233,23 @@ dev = [
 
 [[package]]
 name = "appkit-a2ui"
-version = "0.2.0"
-source = { editable = "components/appkit-a2ui" }
+version = "0.6.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "a2ui-agent-sdk" },
     { name = "appkit-mantine" },
     { name = "pydantic" },
     { name = "reflex" },
 ]
+sdist = { url = "https://files.pythonhosted.org/packages/1f/59/9cfb0e1ed44c5a8efbfe4dd58e08dfe09feb6662709d4895b61c56041072/appkit_a2ui-0.6.0.tar.gz", hash = "sha256:0eab755e8d18de165bc292c8fe1807ab97bebe726e2458c9c1aaddce5dcc804e", size = 28545, upload-time = "2026-12-24T05:24:38.599Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/91/30/8ff92e580756bccfbf34122945dbf00c8da9fff1363d818d9231ad2ecc17/appkit_a2ui-0.6.0-py3-none-any.whl", hash = "sha256:e671476cd12c914da23f23e162fa34f49d3ffe808559e65fb27d11d9841bf1c2", size = 32595, upload-time = "2026-12-24T05:24:37.796Z" },
+]
 
 [package.optional-dependencies]
 fastmcp = [
     { name = "fastmcp" },
 ]
-
-[package.dev-dependencies]
-dev = [
-    { name = "fastmcp" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "a2ui-agent-sdk", specifier = "~=0.14" },
-    { name = "appkit-mantine", specifier = ">=1.24.0" },
-    { name = "fastmcp", marker = "extra == 'fastmcp'", specifier = ">=4.0,<5" },
-    { name = "pydantic", specifier = ">=2.11" },
-    { name = "reflex", specifier = ">=0.12.0" },
-]
-provides-extras = ["fastmcp"]
-
-[package.metadata.requires-dev]
-dev = [{ name = "fastmcp", specifier = ">=4.0,<5" }]
 
 [[package]]
 name = "appkit-assistant"
@@ -287,7 +271,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "appkit-auth", specifier = ">=2.0.0" },
-    { name = "appkit-commons", specifier = ">=2.0.0" },
+    { name = "appkit-commons", specifier = ">=2.1.0" },
     { name = "appkit-mantine", specifier = ">=1.24.0" },
     { name = "appkit-ui", editable = "components/appkit-ui" },
     { name = "appkit-user", specifier = ">=2.0.0" },
@@ -332,7 +316,7 @@ resend = [
 
 [[package]]
 name = "appkit-commons"
-version = "2.0.0"
+version = "2.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorlog" },
@@ -344,9 +328,9 @@ dependencies = [
     { name = "sqlalchemy-utils" },
     { name = "starlette" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/84/77/3fe13089de6b1c171cbd66f9c04d1b86b53e05c460333bc00ae8a5e08248/appkit_commons-2.0.0.tar.gz", hash = "sha256:d72b892716dd7f7b5776cfa6e76375deed4aaae264166372df2ac401b32ff36a", size = 48042, upload-time = "2026-12-19T23:17:00.926Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8d/1f/aa0564d328926520634eaa00a944be624a0bc4f588383d46ebac251f7614/appkit_commons-2.1.0.tar.gz", hash = "sha256:c25640cfa759961fb66ac67b3963fab3019288bd6388cd780388254e07e48f44", size = 48497, upload-time = "2026-12-24T05:43:35.451Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/bc/65d7d4bb457a51f8c5b43aa6f3a7106c246939bc342a1e1f00029fd96a03/appkit_commons-2.0.0-py3-none-any.whl", hash = "sha256:0ec8d78ccc163c7bc7c36427f0aa6d50c77b08c0cc053b1f7fd19cc3de931cae", size = 62678, upload-time = "2026-12-19T23:16:59.991Z" },
+    { url = "https://files.pythonhosted.org/packages/4b/9d/289ccfea5f2a12649db07ac998d02633ddb0af51b964f0fa16bacd5b5392/appkit_commons-2.1.0-py3-none-any.whl", hash = "sha256:d564f79244ab6ce48fd8c2cb1e8b1fe96c1c28dacd8ca1946327c4e8a6e9e114", size = 63225, upload-time = "2026-12-24T05:43:34.572Z" },
 ]
 
 [package.optional-dependencies]
@@ -372,8 +356,8 @@ pgqueuer = [
 
 [[package]]
 name = "appkit-copilotkit"
-version = "0.5.0"
-source = { editable = "components/appkit-copilotkit" }
+version = "0.6.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ag-ui-protocol" },
     { name = "appkit-a2ui" },
@@ -382,21 +366,14 @@ dependencies = [
     { name = "appkit-mantine" },
     { name = "appkit-user" },
     { name = "fastapi" },
+    { name = "pydantic" },
     { name = "pydantic-ai-slim", extra = ["ag-ui"] },
     { name = "reflex" },
+    { name = "sqlalchemy" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "ag-ui-protocol", specifier = ">=1.0.0" },
-    { name = "appkit-a2ui", editable = "components/appkit-a2ui" },
-    { name = "appkit-auth", specifier = ">=2.0.0" },
-    { name = "appkit-commons", specifier = ">=2.0.0" },
-    { name = "appkit-mantine", specifier = ">=1.24.0" },
-    { name = "appkit-user", specifier = ">=2.0.0" },
-    { name = "fastapi", specifier = ">=0.167.0" },
-    { name = "pydantic-ai-slim", extras = ["ag-ui"], specifier = ">=2.80.0" },
-    { name = "reflex", specifier = ">=0.12.0" },
+sdist = { url = "https://files.pythonhosted.org/packages/b4/72/6070993b8dce61a027eeb346b5ca5c6f48b479f37c77cfe0afe87ce345d5/appkit_copilotkit-0.6.0.tar.gz", hash = "sha256:c9fe798796072f6fc46bf0696c571b931a70b767a0f2ab9499c14360b3895303", size = 64618, upload-time = "2026-12-24T05:24:41.737Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/d3/2d32e5c2716ecd6476282da623195062d4c4f762dc98bf3d004f2f0ba1a1/appkit_copilotkit-0.6.0-py3-none-any.whl", hash = "sha256:05f6069a3259c00d9a98972fe39cb36fa431767fc3422487a08a40a0db303eb4", size = 85193, upload-time = "2026-12-24T05:24:40.536Z" },
 ]
 
 [[package]]
@@ -430,7 +407,7 @@ requires-dist = [
     { name = "appkit-assistant", editable = "components/appkit-assistant" },
     { name = "appkit-auth", specifier = ">=2.0.0" },
     { name = "appkit-commons", specifier = ">=2.0.0" },
-    { name = "appkit-copilotkit", editable = "components/appkit-copilotkit" },
+    { name = "appkit-copilotkit", specifier = ">=0.6.0" },
     { name = "appkit-mantine", specifier = ">=1.24.0" },
     { name = "appkit-user", specifier = ">=2.0.0" },
     { name = "cryptography", specifier = ">=51.0.1" },
@@ -479,14 +456,15 @@ requires-dist = [
 
 [[package]]
 name = "appkit-mantine"
-version = "1.24.0"
+version = "1.25.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
+    { name = "pydantic" },
     { name = "reflex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/97/c4/5b9e7d4e25fb0274308798aa57a0a423d184c28ea135c51ba4cd1afadf54/appkit_mantine-1.24.0.tar.gz", hash = "sha256:69679d1e1308c2ea9213311e1d76d04e6bbc0e5dd8aa8ee593bb40fbf718d3ad", size = 308098, upload-time = "2026-12-10T19:47:53.5Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/73/81/45b19d0bedfd85816a3db10bf08863d089726c13b19a389b9944b9361e0a/appkit_mantine-1.25.0.tar.gz", hash = "sha256:5d614ec49c394db55c4da6c9f22a259b4d964236d43bfade8f184001fc7ae8ae", size = 272707, upload-time = "2026-12-21T21:56:49.948Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/db/17/1864591933673aaed9e858e691a429bb6bdddd5bfb01a8235739c9da37e2/appkit_mantine-1.24.0-py3-none-any.whl", hash = "sha256:b7b11db0cec7d14ea691ba0cbbe05a571dd9db65bb8fe8dc082c164e0bd7e78a", size = 381939, upload-time = "2026-12-10T19:38:27.331Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/0c/9f1a2f264af9c28079f3507dfae2a31764464bf8f030e486e9f043a6f297/appkit_mantine-1.25.0-py3-none-any.whl", hash = "sha256:118635c77e5ae6aea93ef511aaf2775508aab6783cd4db3bcc82db3b2fdefe06", size = 379055, upload-time = "2026-12-21T21:56:48.766Z" },
 ]
 
 [[package]]

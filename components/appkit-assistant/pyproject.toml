@@ -1,7 +1,7 @@
 [project]
 dependencies = [
     "appkit-auth>=2.0.0",
-    "appkit-commons>=2.0.0",
+    "appkit-commons>=2.1.0",
     "appkit-mantine>=1.24.0",
     "appkit-ui",
     "appkit-user>=2.0.0",

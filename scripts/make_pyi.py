@@ -17,7 +17,7 @@ the CWD; we therefore spawn one subprocess per package.
 Usage::
 
     python scripts/make_pyi.py            # regenerate stubs for every package
-    python scripts/make_pyi.py ui a2ui # regenerate stubs for named packages
+    python scripts/make_pyi.py ui assistant # regenerate stubs for named packages
 """
 
 from __future__ import annotations
@@ -36,9 +36,7 @@ COMPONENT_PACKAGES: dict[str, str] = {
     "ui": "appkit_ui",
     "assistant": "appkit_assistant",
     "imagecreator": "appkit_imagecreator",
-    "copilotkit": "appkit_copilotkit",
     "copilotkit-assistant": "appkit_copilotkit_assistant",
-    "a2ui": "appkit_a2ui",
 }
 
 
