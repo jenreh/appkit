@@ -5,6 +5,7 @@ import reflex as rx
 import appkit_mantine as mn
 from appkit_imagecreator.admin_state import ImageGeneratorAdminState
 from appkit_imagecreator.backend.models import ImageGeneratorModel
+from appkit_imagecreator.components.controls import ghost_button
 from appkit_imagecreator.components.image_generator_dialogs import (
     ImageGeneratorValidationState,
     add_image_generator_button,
@@ -115,9 +116,9 @@ def image_generator_table_row(
         # Actions column
         mn.table.td(
             mn.group(
-                rx.icon_button(
+                ghost_button(
                     rx.icon("square-pen", size=19),
-                    variant="ghost",
+                    padding="6px",
                     on_click=[
                         lambda: ImageGeneratorAdminState.get_generator(generator.id),
                         ImageGeneratorValidationState.initialize(generator),
@@ -149,7 +150,7 @@ def image_generators_table(
     return mn.stack(
         add_image_generator_modal(),
         edit_image_generator_modal(),
-        rx.flex(
+        mn.flex(
             add_image_generator_button(),
             mn.text_input(
                 placeholder="Generator filtern...",
@@ -160,7 +161,6 @@ def image_generators_table(
                 size="sm",
                 w="18rem",
             ),
-            rx.spacer(),
             width="100%",
             margin_bottom="md",
             gap="12px",

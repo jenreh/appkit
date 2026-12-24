@@ -23,6 +23,8 @@ classifiers = [
 dependencies = [
     "appkit-auth>=2.0.0",
     "appkit-commons>=2.0.0",
+    "appkit-mantine>=1.24.0",
+    "appkit-ui",
     "appkit-user>=2.0.0",
     "fastapi>=0.167.0",
     "google-genai>=3.9.0",

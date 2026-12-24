@@ -216,7 +216,7 @@ def _modal_footer(
     on_cancel: rx.EventHandler,
 ) -> rx.Component:
     """Footer buttons for add/edit modals."""
-    return rx.flex(
+    return mn.flex(
         mn.button(
             "Abbrechen",
             variant="subtle",
@@ -348,7 +348,7 @@ def _generator_modal(
     """Shared modal structure for add/edit generator."""
     return mn.modal(
         rx.form.root(
-            rx.flex(
+            mn.flex(
                 mn.scroll_area.autosize(
                     image_generator_form_fields(),
                     max_height="60vh",

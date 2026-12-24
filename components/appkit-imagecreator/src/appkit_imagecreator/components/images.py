@@ -4,6 +4,16 @@ import reflex as rx
 
 import appkit_mantine as mn
 from appkit_imagecreator.backend.models import GeneratedImageModel
+from appkit_imagecreator.components.controls import (
+    EASING,
+    POPUP_ACCENT,
+    POPUP_BACKGROUND,
+    POPUP_FONT,
+    POPUP_ITEM_RADIUS,
+    ghost_button,
+    solid_icon_button,
+    themed_image,
+)
 from appkit_imagecreator.state import ImageGalleryState
 
 # -----------------------------------------------------------------------------
@@ -13,82 +23,52 @@ from appkit_imagecreator.state import ImageGalleryState
 
 def _image_card(image: GeneratedImageModel) -> rx.Component:
     """Render a single image card in the grid."""
-    # Upload badge for uploaded images (top right)
     upload_badge = rx.cond(
         image.is_uploaded,
-        rx.box(
-            rx.icon_button(
-                rx.icon("upload", size=14, color="white"),
-                position="absolute",
-                top="8px",
-                right="8px",
-                z_index="10",
-                background=rx.color("blue", 9),
-                border_radius="full",
-                padding="4px",
-            ),
+        solid_icon_button(
+            "upload",
+            icon_size=14,
+            color_scheme="blue",
+            position="absolute",
+            top="8px",
+            right="8px",
+            z_index="10",
+            width="32px",
+            height="32px",
+            border_radius="var(--radius-2)",
+            cursor="default",
         ),
     )
 
     # Action buttons container - shown on hover
-    # Each button stops event propagation via empty lambda wrapper
     action_buttons = rx.fragment(
         # X button - remove from view (top left)
-        rx.box(
-            rx.icon_button(
-                rx.icon("x", size=14),
-                size="1",
-                variant="solid",
-                color_scheme="gray",
-                border_radius="full",
-                cursor="pointer",
-                on_click=lambda: ImageGalleryState.fade_out_and_remove_image(image.id),
-            ),
+        solid_icon_button(
+            "x",
+            on_click=lambda: ImageGalleryState.fade_out_and_remove_image(image.id),
             position="absolute",
             top="8px",
             left="8px",
             z_index="10",
         ),
-        rx.box(
-            rx.hstack(
-                rx.icon_button(
-                    rx.icon("download", size=14),
-                    size="1",
-                    variant="solid",
-                    color_scheme="gray",
-                    border_radius="full",
-                    cursor="pointer",
-                    on_click=lambda: ImageGalleryState.download_image(image.id),
-                ),
-                rx.icon_button(
-                    rx.icon("plus", size=14),
-                    size="1",
-                    variant="solid",
-                    color_scheme="gray",
-                    border_radius="full",
-                    cursor="pointer",
-                    on_click=lambda: ImageGalleryState.add_image_to_prompt(image.id),
-                ),
-                rx.icon_button(
-                    rx.icon("pencil", size=14),
-                    size="1",
-                    variant="solid",
-                    color_scheme="gray",
-                    border_radius="full",
-                    cursor="pointer",
-                    on_click=lambda: ImageGalleryState.copy_config_to_prompt(image.id),
-                ),
-                rx.icon_button(
-                    rx.icon("zoom-in", size=14),
-                    size="1",
-                    variant="solid",
-                    color_scheme="gray",
-                    border_radius="full",
-                    cursor="pointer",
-                    on_click=lambda: ImageGalleryState.open_zoom_modal(image.id),
-                ),
-                spacing="1",
+        mn.group(
+            solid_icon_button(
+                "download",
+                on_click=lambda: ImageGalleryState.download_image(image.id),
             ),
+            solid_icon_button(
+                "plus",
+                on_click=lambda: ImageGalleryState.add_image_to_prompt(image.id),
+            ),
+            solid_icon_button(
+                "pencil",
+                on_click=lambda: ImageGalleryState.copy_config_to_prompt(image.id),
+            ),
+            solid_icon_button(
+                "zoom-in",
+                on_click=lambda: ImageGalleryState.open_zoom_modal(image.id),
+            ),
+            gap="4px",
             position="absolute",
             bottom="8px",
             right="8px",
@@ -96,26 +76,25 @@ def _image_card(image: GeneratedImageModel) -> rx.Component:
         ),
     )
 
-    hover_overlay = rx.box(
+    hover_overlay = mn.box(
         action_buttons,
         upload_badge,
         position="absolute",
         inset="0",
         background="transparent",
-        opacity="0",
+        style={"opacity": "0"},
         transition="opacity 0.2s ease-in-out",
         border_radius="8px",
         class_name="hover-overlay",
     )
 
-    return rx.box(
-        rx.image(
+    return mn.box(
+        themed_image(
             src=image.image_url,
             key=f"img-{image.id}",
             width="100%",
             height="100%",
-            object_fit="cover",
-            loading="lazy",
+            custom_attrs={"loading": "lazy"},
             border_radius="8px",
             cursor="pointer",
         ),
@@ -144,18 +123,19 @@ def _image_card(image: GeneratedImageModel) -> rx.Component:
 
 def _uploading_card() -> rx.Component:
     """Render a loading card while images are being uploaded."""
-    return rx.box(
-        rx.box(
+    return mn.box(
+        mn.box(
             # Content overlay
-            rx.vstack(
+            mn.stack(
                 rx.spinner(size="3"),
-                rx.text(
+                mn.text(
                     "Uploading images...",
-                    size="2",
-                    color=rx.color("gray", 11),
-                    text_align="center",
+                    size="14px",
+                    lh="20px",
+                    c="var(--gray-11)",
+                    ta="center",
                 ),
-                spacing="3",
+                gap="12px",
                 position="absolute",
                 top="50%",
                 left="50%",
@@ -237,11 +217,11 @@ def _generating_card() -> rx.Component:
 }
 """
 
-    return rx.box(
-        rx.box(
+    return mn.box(
+        mn.box(
             # Gradient background with blur effect
             rx.el.style(css_code),
-            rx.box(
+            mn.box(
                 # This box renders the animated gradient via the class above.
                 class_name="generating-bg",
                 position="absolute",
@@ -249,20 +229,15 @@ def _generating_card() -> rx.Component:
                 border_radius="8px",
             ),
             # Content overlay
-            rx.vstack(
-                rx.text(
+            mn.stack(
+                mn.text(
                     ImageGalleryState.generating_prompt,
-                    size="2",
-                    color=rx.color("gray", 11),
-                    text_align="center",
-                    max_width="80%",
-                    overflow="hidden",
-                    text_overflow="ellipsis",
-                    style={
-                        "display": "-webkit-box",
-                        "-webkit-line-clamp": "4",
-                        "-webkit-box-orient": "vertical",
-                    },
+                    size="14px",
+                    lh="20px",
+                    c="var(--gray-11)",
+                    ta="center",
+                    maw="80%",
+                    line_clamp=4,
                 ),
                 position="absolute",
                 top="50%",
@@ -274,20 +249,15 @@ def _generating_card() -> rx.Component:
                 justify="center",
             ),
             # Cancel button (x)
-            rx.icon_button(
-                rx.icon("x", size=14),
-                size="1",
-                variant="solid",
-                color_scheme="gray",
+            solid_icon_button(
+                "x",
                 position="absolute",
                 top="8px",
                 left="8px",
-                border_radius="full",
-                cursor="pointer",
                 on_click=ImageGalleryState.cancel_generation,
             ),
             # Edit button at bottom
-            rx.box(
+            mn.box(
                 rx.icon("pencil", size=14, color=rx.color("gray", 9)),
                 position="absolute",
                 bottom="8px",
@@ -326,7 +296,7 @@ def image_grid() -> rx.Component:
 """
     return rx.cond(
         ImageGalleryState.loading_images,
-        rx.center(
+        mn.center(
             rx.spinner(size="3"),
             width="100%",
             padding="64px",
@@ -335,9 +305,9 @@ def image_grid() -> rx.Component:
             ImageGalleryState.has_images
             | ImageGalleryState.is_generating
             | ImageGalleryState.is_uploading,
-            rx.box(
+            mn.box(
                 rx.el.style(fade_in_css),
-                rx.box(
+                mn.box(
                     # Show uploading card first when uploading
                     rx.cond(
                         ImageGalleryState.is_uploading,
@@ -362,20 +332,22 @@ def image_grid() -> rx.Component:
                 padding="24px",
                 padding_bottom="200px",  # Space for floating input
             ),
-            rx.center(
-                rx.vstack(
+            mn.center(
+                mn.stack(
                     rx.icon("image", size=48, color=rx.color("gray", 8)),
-                    rx.text(
+                    mn.text(
                         "No images yet",
-                        size="3",
-                        color=rx.color("gray", 9),
+                        size="16px",
+                        lh="24px",
+                        c="var(--gray-9)",
                     ),
-                    rx.text(
+                    mn.text(
                         "Start by entering a prompt below",
-                        size="2",
-                        color=rx.color("gray", 8),
+                        size="14px",
+                        lh="20px",
+                        c="var(--gray-8)",
                     ),
-                    spacing="2",
+                    gap="8px",
                     align="center",
                 ),
                 width="100%",
@@ -390,184 +362,195 @@ def image_grid() -> rx.Component:
 # -----------------------------------------------------------------------------
 
 
+_ZOOM_TRANSITION = {
+    "duration": 200,
+    "exitDuration": 100,
+    "timingFunction": EASING,
+    "transition": {
+        "in": {"opacity": 1, "transform": "translateY(0) scale(1)"},
+        "out": {"opacity": 0, "transform": "translateY(5px) scale(0.97)"},
+        "transitionProperty": "transform, opacity",
+    },
+}
+
+
+_ZOOM_SHADOW = (
+    "var(--shadow-6, 0 0 0 1px color-mix(in oklab, var(--gray-a3), var(--gray-3) 25%), "
+    "0 12px 60px var(--black-a3), 0 16px 64px var(--gray-a2), "
+    "0 16px 36px -20px var(--gray-a7))"
+)
+
+
+def _zoom_detail(label: str, value: str | rx.Var[str]) -> rx.Component:
+    """Render one labeled value in the details of the zoomed image."""
+    return mn.group(
+        mn.text(label, size="14px", lh="20px", c="var(--gray-9)"),
+        mn.text(value, size="14px", lh="20px"),
+        gap="8px",
+    )
+
+
+def _zoom_prompt() -> rx.Component:
+    """Render the prompt and, if there is one, the enhanced prompt."""
+    image = ImageGalleryState.zoom_image
+    return mn.scroll_area(
+        mn.text(image.prompt, size="16px", lh="1.6", fw="500"),
+        rx.cond(
+            image.enhanced_prompt,
+            mn.box(
+                mn.text(
+                    "Optimierter Prompt:",
+                    size="14px",
+                    lh="20px",
+                    fw="500",
+                    c="var(--gray-9)",
+                ),
+                mn.text(
+                    image.enhanced_prompt,
+                    size="14px",
+                    lh="1.5",
+                    c="var(--gray-11)",
+                ),
+                margin_top="8px",
+            ),
+        ),
+        min_height="80px",
+        max_height="528px",
+    )
+
+
+def _zoom_navigation_button(
+    icon: str, label: str, enabled: rx.Var[bool], on_click: rx.EventHandler
+) -> rx.Component:
+    return mn.action_icon(
+        rx.icon(icon, size=20),
+        variant="subtle",
+        size="lg",
+        disabled=~enabled,
+        opacity=rx.cond(enabled, "1", "0.25"),
+        aria_label=label,
+        on_click=on_click,
+    )
+
+
+def _zoom_details() -> rx.Component:
+    """Render the side panel with close button, details and navigation."""
+    image = ImageGalleryState.zoom_image
+    border = f"1px solid {rx.color('gray', 5)}"
+    return mn.flex(
+        mn.flex(
+            ghost_button(
+                rx.icon("x", size=24),
+                color_scheme=POPUP_ACCENT,
+                padding="6px",
+                margin="-6px",
+                border_radius=POPUP_ITEM_RADIUS,
+                cursor="pointer",
+                on_click=ImageGalleryState.close_zoom_modal,
+            ),
+            justify="flex-end",
+            width="100%",
+            padding="16px 16px 0",
+            flex_shrink="0",
+        ),
+        rx.cond(
+            image.is_not_none(),
+            mn.stack(
+                _zoom_prompt(),
+                mn.divider(color="var(--gray-a6)", width="100%"),
+                _zoom_detail("Modell:", image.model),
+                _zoom_detail(
+                    "Qualität:", rx.cond(image.quality, image.quality, "auto")
+                ),
+                _zoom_detail("Größe:", f"{image.width}x{image.height}"),
+                gap="12px",
+                align="flex-start",
+                width="100%",
+                padding="8px 24px 24px",
+                flex="1",
+            ),
+        ),
+        mn.group(
+            _zoom_navigation_button(
+                "chevron-left",
+                "Previous image",
+                ImageGalleryState.can_navigate_previous,
+                ImageGalleryState.navigate_to_previous_image,
+            ),
+            _zoom_navigation_button(
+                "chevron-right",
+                "Next image",
+                ImageGalleryState.can_navigate_next,
+                ImageGalleryState.navigate_to_next_image,
+            ),
+            gap="6px",
+            padding="12px 16px 16px",
+            border_top=border,
+            flex_shrink="0",
+        ),
+        direction="column",
+        flex="1",
+        min_width="300px",
+        border_left=border,
+        background=rx.color("gray", 2),
+        overflow="hidden",
+    )
+
+
 def image_zoom_modal() -> rx.Component:
     """Modal for viewing image in full size with details."""
-    return rx.dialog.root(
-        rx.dialog.content(
-            rx.flex(
-                # Image side
-                rx.box(
-                    rx.cond(
-                        ImageGalleryState.zoom_image.is_not_none(),
-                        rx.image(
-                            src=ImageGalleryState.zoom_image.image_url,
-                            max_width="100%",
-                            max_height="80vh",
-                            object_fit="contain",
-                            border_radius="8px",
-                        ),
+    return mn.modal(
+        mn.flex(
+            mn.center(
+                rx.cond(
+                    ImageGalleryState.zoom_image.is_not_none(),
+                    themed_image(
+                        src=ImageGalleryState.zoom_image.image_url,
+                        fit="contain",
+                        max_width="100%",
+                        max_height="80vh",
+                        width="auto",
+                        flex="none",
+                        border_radius="8px",
                     ),
-                    flex="2",
-                    display="flex",
-                    justify_content="center",
-                    align_items="center",
-                    padding="24px",
                 ),
-                # Details side
-                rx.box(
-                    # Close button row
-                    rx.flex(
-                        rx.spacer(),
-                        rx.dialog.close(
-                            rx.icon_button(
-                                rx.icon("x", size=20),
-                                variant="ghost",
-                                size="2",
-                                cursor="pointer",
-                            ),
-                        ),
-                        width="100%",
-                        padding_x="16px",
-                        padding_top="16px",
-                        flex_shrink="0",
-                    ),
-                    # Scrollable content
-                    rx.cond(
-                        ImageGalleryState.zoom_image.is_not_none(),
-                        rx.vstack(
-                            mn.scroll_area(
-                                rx.text(
-                                    ImageGalleryState.zoom_image.prompt,
-                                    size="3",
-                                    line_height="1.6",
-                                    weight="medium",
-                                ),
-                                rx.cond(
-                                    ImageGalleryState.zoom_image.enhanced_prompt,
-                                    rx.box(
-                                        rx.text(
-                                            "Optimierter Prompt:",
-                                            size="2",
-                                            color=rx.color("gray", 9),
-                                            weight="medium",
-                                        ),
-                                        rx.text(
-                                            ImageGalleryState.zoom_image.enhanced_prompt,
-                                            size="2",
-                                            color=rx.color("gray", 11),
-                                            line_height="1.5",
-                                        ),
-                                        margin_top="8px",
-                                    ),
-                                ),
-                                min_height="80px",
-                                max_height="528px",
-                            ),
-                            rx.separator(size="4"),
-                            rx.hstack(
-                                rx.text(
-                                    "Modell:",
-                                    size="2",
-                                    color=rx.color("gray", 9),
-                                ),
-                                rx.text(
-                                    ImageGalleryState.zoom_image.model,
-                                    size="2",
-                                ),
-                                spacing="2",
-                            ),
-                            rx.hstack(
-                                rx.text(
-                                    "Qualität:",
-                                    size="2",
-                                    color=rx.color("gray", 9),
-                                ),
-                                rx.text(
-                                    rx.cond(
-                                        ImageGalleryState.zoom_image.quality,
-                                        ImageGalleryState.zoom_image.quality,
-                                        "auto",
-                                    ),
-                                    size="2",
-                                ),
-                                spacing="2",
-                            ),
-                            rx.hstack(
-                                rx.text(
-                                    "Größe:",
-                                    size="2",
-                                    color=rx.color("gray", 9),
-                                ),
-                                rx.text(
-                                    f"{ImageGalleryState.zoom_image.width}x"
-                                    f"{ImageGalleryState.zoom_image.height}",
-                                    size="2",
-                                ),
-                                spacing="2",
-                            ),
-                            spacing="3",
-                            align="start",
-                            width="100%",
-                            padding="24px",
-                            padding_top="8px",
-                            flex="1",
-                        ),
-                    ),
-                    # Fixed bottom toolbar with navigation buttons
-                    rx.box(
-                        rx.hstack(
-                            mn.action_icon(
-                                rx.icon("chevron-left", size=20),
-                                variant="subtle",
-                                size="lg",
-                                disabled=~ImageGalleryState.can_navigate_previous,
-                                opacity=rx.cond(
-                                    ImageGalleryState.can_navigate_previous,
-                                    "1",
-                                    "0.25",
-                                ),
-                                aria_label="Previous image",
-                                on_click=ImageGalleryState.navigate_to_previous_image,
-                            ),
-                            mn.action_icon(
-                                rx.icon("chevron-right", size=20),
-                                variant="subtle",
-                                size="lg",
-                                disabled=~ImageGalleryState.can_navigate_next,
-                                opacity=rx.cond(
-                                    ImageGalleryState.can_navigate_next,
-                                    "1",
-                                    "0.25",
-                                ),
-                                aria_label="Next image",
-                                on_click=ImageGalleryState.navigate_to_next_image,
-                            ),
-                            spacing="0",
-                            gap="6px",
-                        ),
-                        padding="16px",
-                        padding_top="12px",
-                        border_top=f"1px solid {rx.color('gray', 5)}",
-                        flex_shrink="0",
-                    ),
-                    display="flex",
-                    flex_direction="column",
-                    flex="1",
-                    min_width="300px",
-                    border_left=f"1px solid {rx.color('gray', 5)}",
-                    background=rx.color("gray", 2),
-                    overflow="hidden",
-                ),
-                direction="row",
-                width="100%",
-                height="100%",
+                flex="2",
+                padding="24px",
             ),
-            max_width="90vw",
-            width="1200px",
-            max_height="90vh",
-            padding="0",
-            overflow="hidden",
+            _zoom_details(),
+            width="100%",
+            height="100%",
         ),
-        open=ImageGalleryState.zoom_modal_open,
-        on_open_change=lambda _: ImageGalleryState.close_zoom_modal(),
+        opened=ImageGalleryState.zoom_modal_open,
+        on_close=ImageGalleryState.close_zoom_modal,
+        centered=True,
+        with_close_button=False,
+        padding=0,
+        overlay_props={
+            "color": "var(--color-overlay, var(--black-a6))",
+            "backgroundOpacity": 1,
+        },
+        transition_props=_ZOOM_TRANSITION,
+        # Apps restyle ``.mantine-Modal-*`` for their form dialogs. An own name keeps
+        # the borderless image view out of those rules.
+        special_props=[rx.Var('{"__staticSelector": "ImageZoom"}')],
+        custom_attrs={
+            "styles": {
+                "inner": {
+                    "padding": "32px 16px max(32px, 6vh)",
+                },
+                "content": {
+                    "flex": "0 1 auto",
+                    "width": "1200px",
+                    "maxWidth": "90vw",
+                    "maxHeight": "90vh",
+                    "overflow": "hidden",
+                    "borderRadius": "18px",
+                    "background": POPUP_BACKGROUND,
+                    "boxShadow": _ZOOM_SHADOW,
+                    "color": "var(--gray-12)",
+                    "fontFamily": POPUP_FONT,
+                },
+            },
+        },
     )

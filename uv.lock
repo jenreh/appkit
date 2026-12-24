@@ -402,6 +402,8 @@ source = { editable = "components/appkit-imagecreator" }
 dependencies = [
     { name = "appkit-auth" },
     { name = "appkit-commons" },
+    { name = "appkit-mantine" },
+    { name = "appkit-ui" },
     { name = "appkit-user" },
     { name = "fastapi" },
     { name = "google-genai" },
@@ -416,6 +418,8 @@ dependencies = [
 requires-dist = [
     { name = "appkit-auth", specifier = ">=2.0.0" },
     { name = "appkit-commons", specifier = ">=2.0.0" },
+    { name = "appkit-mantine", specifier = ">=1.24.0" },
+    { name = "appkit-ui", editable = "components/appkit-ui" },
     { name = "appkit-user", specifier = ">=2.0.0" },
     { name = "fastapi", specifier = ">=0.167.0" },
     { name = "google-genai", specifier = ">=3.9.0" },

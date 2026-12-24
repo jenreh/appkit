@@ -1,5 +1,11 @@
 import reflex as rx
 
+import appkit_mantine as mn
+from appkit_imagecreator.components.controls import (
+    POPUP_ACCENT,
+    ghost_button,
+    popup,
+)
 from appkit_imagecreator.state import SIZE_OPTIONS, ImageGalleryState
 
 # -----------------------------------------------------------------------------
@@ -9,17 +15,17 @@ from appkit_imagecreator.state import SIZE_OPTIONS, ImageGalleryState
 
 def _size_option(option: dict) -> rx.Component:
     """Render a size option item."""
-    return rx.box(
-        rx.hstack(
+    return mn.box(
+        mn.group(
             rx.cond(
                 ImageGalleryState.selected_size == option["label"],
-                rx.icon("check", size=16, color=rx.color("accent", 9)),
-                rx.box(width="16px"),
+                rx.icon("check", size=16, color=rx.color(POPUP_ACCENT, 9)),
+                mn.box(width="16px"),
             ),
             rx.icon(option["icon"], size=17),
-            rx.text(option["label"], size="2", width="100%"),
-            spacing="2",
-            align="center",
+            mn.text(option["label"], size="14px", lh="20px", width="100%"),
+            gap="8px",
+            wrap="nowrap",
             width="100%",
         ),
         padding="8px 12px",
@@ -44,31 +50,19 @@ def _active_size_icon() -> rx.Component:
 
 def image_props_popup() -> rx.Component:
     """Popup for selecting size and quality."""
-    return rx.popover.root(
-        rx.tooltip(
-            rx.popover.trigger(
-                rx.button(
-                    _active_size_icon(),
-                    cursor="pointer",
-                    padding="8px",
-                    variant="ghost",
-                ),
-            ),
-            content="Wähle die Größe des Bildes",
+    return popup(
+        ghost_button(
+            _active_size_icon(),
+            cursor="pointer",
+            on_click=ImageGalleryState.toggle_config_popup,
         ),
-        rx.popover.content(
-            rx.vstack(
-                rx.vstack(
-                    *[_size_option(opt) for opt in SIZE_OPTIONS],
-                    spacing="1",
-                    width="100%",
-                ),
-                spacing="3",
-                min_width="200px",
-            ),
-            side="top",
-            align="center",
+        mn.stack(
+            *[_size_option(opt) for opt in SIZE_OPTIONS],
+            gap="4px",
+            align="flex-start",
+            min_width="200px",
         ),
-        open=ImageGalleryState.config_popup_open,
-        on_open_change=lambda _: ImageGalleryState.toggle_config_popup(),
+        label="Wähle die Größe des Bildes",
+        opened=ImageGalleryState.config_popup_open,
+        on_toggle=ImageGalleryState.toggle_config_popup,
     )

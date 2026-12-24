@@ -5,6 +5,7 @@ import reflex as rx
 
 import appkit_mantine as mn
 from appkit_imagecreator.backend.models import GeneratedImageModel
+from appkit_imagecreator.components.controls import solid_icon_button, themed_image
 from appkit_imagecreator.state import ImageGalleryState
 
 
@@ -14,29 +15,25 @@ def _history_image_card(image: GeneratedImageModel) -> rx.Component:
     Shows only X button on hover (no pencil/edit button).
     Clicking the image adds it to the main grid.
     """
-    delete_button = rx.icon_button(
-        rx.icon("trash", size=14),
-        size="1",
-        variant="solid",
+    delete_button = solid_icon_button(
+        "trash",
         color_scheme="red",
-        radius="full",
         border_radius="6px",
         position="absolute",
         top="4px",
         right="4px",
-        cursor="pointer",
         z_index="10",
         on_click=lambda: ImageGalleryState.delete_image_from_db(image.id),
     )
 
     hover_overlay = rx.cond(
         ImageGalleryState.deleting_image_id != image.id,
-        rx.box(
+        mn.box(
             delete_button,
             position="absolute",
             inset="0",
             background="rgba(0,0,0,0.3)",
-            opacity="0",
+            style={"opacity": "0"},
             transition="opacity 0.2s ease-in-out",
             border_radius="6px",
             class_name="history-hover-overlay",
@@ -46,8 +43,8 @@ def _history_image_card(image: GeneratedImageModel) -> rx.Component:
 
     deleting_overlay = rx.cond(
         ImageGalleryState.deleting_image_id == image.id,
-        rx.box(
-            rx.center(
+        mn.box(
+            mn.center(
                 rx.spinner(size="3", color="white"),
                 width="100%",
                 height="100%",
@@ -62,14 +59,14 @@ def _history_image_card(image: GeneratedImageModel) -> rx.Component:
         rx.fragment(),
     )
 
-    return rx.box(
-        rx.box(
-            rx.image(
+    return mn.box(
+        mn.box(
+            themed_image(
                 src=image.image_url,
                 width="120px",
                 height="120px",
-                object_fit="cover",
-                loading="lazy",
+                max_width="100%",
+                custom_attrs={"loading": "lazy"},
                 border_radius="6px",
                 cursor="pointer",
             ),
@@ -98,17 +95,19 @@ def _history_date_group(
     date_label: str, images: list[GeneratedImageModel]
 ) -> rx.Component:
     """Render a group of images for a specific date."""
-    return rx.vstack(
-        rx.heading(
+    return mn.stack(
+        mn.title(
             date_label,
-            size="5",
-            weight="bold",
-            color=rx.color("gray", 12),
+            order=1,
+            size="16px",
+            fw="700",
+            lh="1.55",
+            c="var(--gray-12)",
             padding_left="12px",
             padding_top="8px",
             padding_bottom="8px",
         ),
-        rx.box(
+        mn.box(
             rx.foreach(
                 images,
                 _history_image_card,
@@ -121,22 +120,21 @@ def _history_date_group(
             padding_bottom="16px",
         ),
         width="100%",
-        spacing="0",
-        align="start",
+        gap="0",
+        align="flex-start",
     )
 
 
 def history_drawer() -> rx.Component:
-    """History drawer using rx.drawer that slides in from the right.
+    """History drawer that slides in from the right.
 
     Shows all images of the user grouped by date with delete capability.
     Clicking an image adds it to the main grid.
     """
-    drawer_content = rx.vstack(
+    drawer_content = mn.stack(
         rx.cond(
             ImageGalleryState.history_images.length() > 0,
             mn.scroll_area(
-                # rx.box(
                 rx.foreach(
                     ImageGalleryState.history_images_by_date,
                     lambda group: _history_date_group(group[0], group[1]),
@@ -144,15 +142,16 @@ def history_drawer() -> rx.Component:
                 width="100%",
                 height="calc(100vh - 102px)",
             ),
-            rx.center(
-                rx.vstack(
+            mn.center(
+                mn.stack(
                     rx.icon("image-off", size=32, color=rx.color("gray", 8)),
-                    rx.text(
+                    mn.text(
                         "Noch keine Bilder in der Historie",
-                        size="2",
-                        color=rx.color("gray", 9),
+                        size="16px",
+                        lh="1.55",
+                        c="var(--gray-9)",
                     ),
-                    spacing="2",
+                    gap="0",
                     align="center",
                 ),
                 flex="1",
@@ -160,10 +159,8 @@ def history_drawer() -> rx.Component:
             ),
         ),
         width="100%",
-        display="flex",
-        padding="0",
-        margin="0",
-        flex_direction="column",
+        gap="12px",
+        align="flex-start",
     )
 
     return mn.drawer(
