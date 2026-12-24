@@ -19,6 +19,7 @@ app:
     username: secret:mn-db-user
     password: secret:mn-db-password
     host: secret:mn-db-host
+    listen_host: secret:mn-db-listen-host
     port: 5432
     name: secret:mn-db-name
     encryption_key: secret:mn-db-encryption-key
