@@ -4,7 +4,6 @@ import reflex as rx
 
 from appkit_commons.configuration.configuration import ReflexConfig
 from appkit_commons.configuration.logging import init_logging
-from appkit_commons.database.configuration import DatabaseConfig
 from appkit_commons.registry import service_registry
 
 from app import configuration
@@ -12,7 +11,6 @@ from app import configuration
 init_logging(configuration)
 logger = logging.getLogger(__name__)
 
-database: DatabaseConfig | None = service_registry().get(DatabaseConfig)
 reflex: ReflexConfig | None = service_registry().get(ReflexConfig)
 
 config = rx.Config(
@@ -26,8 +24,8 @@ config = rx.Config(
     # redirects, route checks, cookie name and storage keys from it.
     frontend_path=reflex.frontend_path if reflex else "",
     trusted_proxy_hops=reflex.trusted_proxy_hops if reflex else 0,
-    db_url=database.url,
-    async_db_url=database.url,
+    # No db_url: Alembic manages the schema and appkit_commons opens the sessions.
+    # With it, Reflex compares models and database at startup and reports changes.
     telemetry_enabled=False,
     show_built_with_reflex=False,
     plugins=[
