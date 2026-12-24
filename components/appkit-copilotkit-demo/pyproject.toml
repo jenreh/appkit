@@ -1,0 +1,46 @@
+[project]
+name = "appkit-copilotkit-demo"
+version = "1.25.0"
+description = "Demo agents and pages for appkit-copilotkit"
+readme = "README.md"
+authors = [{ name = "Jens Rehpöhler" }]
+requires-python = ">=3.13"
+license = { text = "MIT" }
+classifiers = [
+    "Private :: Do Not Upload",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+]
+dependencies = [
+    "ag-ui-protocol>=1.0.0",
+    "appkit-a2ui>=0.6.0",
+    "appkit-assistant",
+    "appkit-auth>=2.0.0",
+    "appkit-copilotkit>=0.6.0",
+    "appkit-mantine>=1.24.0",
+    "httpx2>=2.18.1",
+    "pydantic>=2.0.0",
+    "pydantic-ai-slim[ag-ui]>=2.80.0",
+    "reflex>=0.12.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+norecursedirs = [".cache", "__pycache__"]
+
+[tool.coverage.run]
+branch = true
+source = ["src/appkit_copilotkit_demo"]
+omit = ["*/tests/*", "*/ui.py", "*/pages.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/appkit_copilotkit_demo"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

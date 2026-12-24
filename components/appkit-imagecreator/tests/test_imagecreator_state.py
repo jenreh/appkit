@@ -110,8 +110,7 @@ class _StubImageGallery:
             "Anime": {"prompt": "anime style", "path": "styles/anime.png"},
             "Realistic": {"prompt": "realistic photo", "path": "styles/realistic.png"},
         }
-        self.config_popup_open = False
-        self.selected_size = "Square (1024x1024)"
+        self.selected_size = "Square (1:1)"
         self.selected_width = 1024
         self.selected_height = 1024
         self.selected_quality = "Auto"
@@ -284,11 +283,9 @@ class TestHelpers:
     def test_close_all_popups(self) -> None:
         s = _StubImageGallery()
         s.style_popup_open = True
-        s.config_popup_open = True
         s.count_popup_open = True
         ImageGalleryState._close_all_popups(s)
         assert not s.style_popup_open
-        assert not s.config_popup_open
         assert not s.count_popup_open
 
     def test_is_image_selected_true(self) -> None:
@@ -321,26 +318,11 @@ class TestPopupHandlers:
 
     def test_toggle_style_popup_closes_others(self) -> None:
         s = _StubImageGallery()
-        s.config_popup_open = True
         s.count_popup_open = True
         fn = _unwrap("toggle_style_popup")
         fn(s)
         assert s.style_popup_open is True
-        assert s.config_popup_open is False
         assert s.count_popup_open is False
-
-    def test_toggle_config_popup_opens(self) -> None:
-        s = _StubImageGallery()
-        fn = _unwrap("toggle_config_popup")
-        fn(s)
-        assert s.config_popup_open is True
-
-    def test_toggle_config_popup_closes(self) -> None:
-        s = _StubImageGallery()
-        s.config_popup_open = True
-        fn = _unwrap("toggle_config_popup")
-        fn(s)
-        assert s.config_popup_open is False
 
     def test_toggle_count_popup_opens(self) -> None:
         s = _StubImageGallery()
@@ -1028,6 +1010,7 @@ class TestGenerateImages:
 
         # Mock generator
         mock_client = AsyncMock()
+        mock_client.model.required_role = None
         mock_client.generate = AsyncMock(
             return_value=ImageGeneratorResponse(
                 state=ImageResponseState.SUCCEEDED,
@@ -1087,6 +1070,7 @@ class TestGenerateImages:
         s._mock_user_session = mock_user
 
         mock_client = AsyncMock()
+        mock_client.model.required_role = None
         mock_client.generate = AsyncMock(
             return_value=ImageGeneratorResponse(
                 state=ImageResponseState.FAILED,
@@ -1116,11 +1100,60 @@ class TestGenerateImages:
         mock_user.user.user_id = 1
         s._mock_user_session = mock_user
 
+        mock_reg.get.return_value.model.required_role = None
+
         # Set cancellation flag in advance; will be checked after snapshot
         s._generation_cancelled = True
 
         fn = _unwrap("generate_images")
         [r async for r in fn(s)]
+        assert s.is_generating is False
+
+    @pytest.mark.parametrize(
+        ("required_role", "roles", "allowed"),
+        [
+            ("image_gen_google", ["image_generator"], False),
+            ("image_gen_google", ["image_generator", "image_gen_google"], True),
+            (None, [], True),
+        ],
+        ids=["role missing", "role present", "no role needed"],
+    )
+    @pytest.mark.parametrize("with_reference", [False, True], ids=["new", "edit"])
+    @patch("appkit_imagecreator.state.get_asyncdb_session")
+    @patch("appkit_imagecreator.state.image_repo")
+    @patch("appkit_imagecreator.state.generator_registry")
+    async def test_only_users_with_the_role_reach_the_generator(
+        self,
+        mock_reg: MagicMock,
+        mock_repo: MagicMock,
+        mock_session: MagicMock,
+        with_reference: bool,
+        required_role: str | None,
+        roles: list[str],
+        allowed: bool,
+    ) -> None:
+        s = _StubImageGallery()
+        s.prompt = "a cat"
+        s._mock_user_session = MagicMock()
+        s._mock_user_session.user.roles = roles
+        if with_reference:
+            s.selected_images = [_make_image()]
+        mock_session.return_value.__aenter__ = AsyncMock()
+        mock_session.return_value.__aexit__ = AsyncMock(return_value=False)
+        mock_repo.find_by_id = AsyncMock()
+        failed = ImageGeneratorResponse(state=ImageResponseState.FAILED)
+        client = mock_reg.get.return_value
+        client.model.required_role = required_role
+        client.generate = AsyncMock(return_value=failed)
+        client.edit = AsyncMock(return_value=failed)
+
+        # A client can send any id, also one the page does not offer.
+        _unwrap("set_generator")(s, "restricted")
+        events = [event async for event in _unwrap("generate_images")(s)]
+
+        called = client.edit if with_reference else client.generate
+        assert called.await_count == int(allowed)
+        assert ("keine Berechtigung" in str(events)) is not allowed
         assert s.is_generating is False
 
 

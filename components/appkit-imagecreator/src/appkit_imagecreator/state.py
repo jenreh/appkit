@@ -87,6 +87,11 @@ CONTENT_TYPE_MAP = {
 }
 
 
+def _may_use(required_role: str | None, user_roles: list[str]) -> bool:
+    """Whether a user with ``user_roles`` may use a generator."""
+    return not required_role or required_role in user_roles
+
+
 class ImageGalleryState(rx.State):
     """State for the image gallery UI.
 
@@ -114,9 +119,8 @@ class ImageGalleryState(rx.State):
     style_popup_open: bool = False
     styles_preset: dict[str, dict[str, str]] = prefixed_styles(styles_preset)
 
-    # Config popup state
-    config_popup_open: bool = False
-    selected_size: str = "Square (1024x1024)"
+    # Image size and quality
+    selected_size: str = "Square (1:1)"
     selected_width: int = 1024
     selected_height: int = 1024
     selected_quality: str = "Auto"
@@ -225,7 +229,6 @@ class ImageGalleryState(rx.State):
     def _close_all_popups(self) -> None:
         """Close all popup menus."""
         self.style_popup_open = False
-        self.config_popup_open = False
         self.count_popup_open = False
 
     def _is_image_selected(self, image_id: int) -> bool:
@@ -268,9 +271,7 @@ class ImageGalleryState(rx.State):
         """Refresh generator list from registry and validate selection."""
         all_generators = generator_registry.list_generators()
         self.generators = [
-            gen
-            for gen in all_generators
-            if not gen["required_role"] or gen["required_role"] in user_roles
+            gen for gen in all_generators if _may_use(gen["required_role"], user_roles)
         ]
 
         valid_ids = {g["id"] for g in self.generators}
@@ -453,13 +454,6 @@ class ImageGalleryState(rx.State):
         self.style_popup_open = not was_open
 
     @rx.event
-    def toggle_config_popup(self) -> None:
-        """Toggle the config popup."""
-        was_open = self.config_popup_open
-        self._close_all_popups()
-        self.config_popup_open = not was_open
-
-    @rx.event
     def toggle_count_popup(self) -> None:
         """Toggle the count selection popup."""
         was_open = self.count_popup_open
@@ -613,6 +607,7 @@ class ImageGalleryState(rx.State):
             async with self:
                 user_session: UserSession = await self.get_state(UserSession)
                 user_id = user_session.user.user_id if user_session.user else None
+                user_roles = user_session.user.roles if user_session.user else []
 
             if not user_id:
                 yield rx.toast.error(
@@ -658,6 +653,15 @@ class ImageGalleryState(rx.State):
                 quality = self.selected_quality
                 should_enhance = self.enhance_prompt
                 count = self.selected_count
+
+            # The browser can send any generator id, not only the offered ones.
+            if not _may_use(client.model.required_role, user_roles):
+                logger.warning("User %s may not use generator %s", user_id, model)
+                yield rx.toast.error(
+                    "Du hast keine Berechtigung für dieses Modell.",
+                    close_button=True,
+                )
+                return
 
             # Toast outside state lock
             if warn_max_refs:

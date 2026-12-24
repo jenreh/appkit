@@ -7,9 +7,9 @@ enterprise authentication, AI assistants, image generation, and MCP integration.
 
 <p>
 <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.14%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.14" /></a>
-<a href="https://reflex.dev/"><img src="https://img.shields.io/badge/Reflex-0.11%2B-5646ED?style=flat-square" alt="Reflex 0.11+" /></a>
+<a href="https://reflex.dev/"><img src="https://img.shields.io/badge/Reflex-0.12%2B-5646ED?style=flat-square" alt="Reflex 0.12+" /></a>
 <a href="https://mantine.dev/"><img src="https://img.shields.io/badge/Mantine-9.9.0-339AF0?style=flat-square" alt="Mantine 9.9.0" /></a>
-<a href="./pyproject.toml"><img src="https://img.shields.io/badge/version-1.23-2F855A?style=flat-square" alt="Version 1.23" /></a>
+<a href="./pyproject.toml"><img src="https://img.shields.io/badge/version-1.25-2F855A?style=flat-square" alt="Version 1.25" /></a>
 </p>
 
 <p>
@@ -17,6 +17,7 @@ enterprise authentication, AI assistants, image generation, and MCP integration.
 <a href="#screenshots">Screenshots</a> |
 <a href="#packages">Packages</a> |
 <a href="#getting-started">Getting Started</a> |
+<a href="#skills-for-coding-agents">Agent Skills</a> |
 <a href="#configuration">Configuration</a> |
 <a href="#development">Development</a>
 </p>
@@ -58,6 +59,7 @@ Small previews are shown below. See the [full-size screenshot gallery](./docs/SC
 | [`appkit-assistant`](./components/appkit-assistant) | AI assistant: chat page with threads, tools, MCP and file search, and the administration of models, MCP servers, skills and prompts. Coming from 1.x? See the [upgrade guide](./docs/upgrade-assistant-2.md). |
 | [`appkit-copilotkit`](https://github.com/jenreh/appkit-copilotkit) (own repository) | CopilotKit chat components for Reflex and a Python runtime for pydantic-ai agents. |
 | [`appkit-a2ui`](https://github.com/jenreh/appkit-copilotkit/tree/main/components/appkit-a2ui) (in the same repository) | A2UI surfaces drawn with Mantine components. |
+| [`appkit-copilotkit-demo`](./components/appkit-copilotkit-demo) | Demo agents and pages for `appkit-copilotkit`, shown at `/examples/copilotkit`. Not published. |
 | [`appkit-imagecreator`](./components/appkit-imagecreator) | Image generation workflows, galleries, generator registry, and generated-image cleanup. |
 | [`appkit-commons`](https://github.com/jenreh/appkit-commons) (own repository) | Configuration, registry, database entities, repositories, encryption helpers, middleware, and scheduler support. |
 | [`appkit-mantine`](https://github.com/jenreh/appkit-mantine) (own repository) | Mantine 9 components for Reflex with typed Python wrappers and an example gallery. |
@@ -105,6 +107,17 @@ task run
 uv add appkit-mantine
 ```
 
+## Skills for Coding Agents
+
+The folder [`agent-plugin`](./agent-plugin) has one skill for `appkit-assistant` and one for `appkit-imagecreator`. They explain to a coding agent how to set up, extend and test these packages. To install them in Claude Code:
+
+```text
+/plugin marketplace add jenreh/appkit
+/plugin install appkit@appkit
+```
+
+The other packages have their skills in their own repositories: [appkit-commons](https://github.com/jenreh/appkit-commons), [appkit-user](https://github.com/jenreh/appkit-user), [appkit-mantine](https://github.com/jenreh/appkit-mantine) and [appkit-copilotkit](https://github.com/jenreh/appkit-copilotkit).
+
 ## Configuration
 
 AppKit uses profile-based YAML configuration with environment-specific overrides:
@@ -118,7 +131,7 @@ AppKit uses profile-based YAML configuration with environment-specific overrides
 | [`configuration/logging.yaml`](./configuration/logging.yaml) | Development logging configuration. |
 | [`configuration/logging.prod.yaml`](./configuration/logging.prod.yaml) | Production logging configuration. |
 
-The application registers the FastAPI backend, image API routes, MCP app routes, HTTPS middleware, AI model registry, image generator registry, and scheduled cleanup services during startup.
+At startup, the application registers the routes of the assistant, the image API and the CopilotKit examples, the HTTPS and security header middleware, the image generator registry, and the scheduled cleanup services.
 
 ## Development
 
@@ -149,11 +162,12 @@ Common commands are defined in [`Taskfile.dist.yml`](./Taskfile.dist.yml):
 appkit/
 ├── app/                       # Main Reflex application, pages, navbar, and app startup
 ├── components/                # uv workspace packages
+├── agent-plugin/              # Skills for coding agents, published as a plugin
 ├── configuration/             # YAML profiles and logging config
 ├── alembic/                   # Database migrations
 ├── assets/                    # Static assets, icons, CSS, email templates, image styles
-├── docs/images/               # README screenshots
-├── tests/                     # Root-level test helpers
+├── docs/                      # Upgrade guide, vault setup, and screenshots
+├── tests/                     # Tests of the app and the agent plugin
 ├── Dockerfile                 # Production image build
 ├── docker-compose.yml         # Local container runtime
 ├── pyproject.toml             # Root package and uv workspace config

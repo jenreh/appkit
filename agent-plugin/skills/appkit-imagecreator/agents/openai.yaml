@@ -1,0 +1,9 @@
+interface:
+  display_name: "AppKit Image Creator"
+  short_description: "Image generation page and providers for Reflex apps"
+  icon_small: "./assets/jenreh.svg"
+  icon_large: "./assets/jenreh.svg"
+  brand_color: "#4476AF"
+
+policy:
+  allow_implicit_invocation: true

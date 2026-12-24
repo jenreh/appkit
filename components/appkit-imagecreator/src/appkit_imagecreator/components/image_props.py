@@ -4,35 +4,34 @@ import appkit_mantine as mn
 from appkit_imagecreator.components.controls import (
     POPUP_ACCENT,
     ghost_button,
-    popup,
+    popup_menu,
 )
 from appkit_imagecreator.state import SIZE_OPTIONS, ImageGalleryState
 
 # -----------------------------------------------------------------------------
-# Config Popup Component (Size & Quality)
+# Image Size Menu
 # -----------------------------------------------------------------------------
+
+
+# As a var, because a component in ``custom_attrs`` loses its import.
+_CHECK_ICON = rx.Var.create(
+    rx.icon("check", size=16, color=rx.color(POPUP_ACCENT, 9)),
+)
 
 
 def _size_option(option: dict) -> rx.Component:
     """Render a size option item."""
-    return mn.box(
+    return mn.menu.radio_item(
+        # Mantine's radio item has no left section.
         mn.group(
-            rx.cond(
-                ImageGalleryState.selected_size == option["label"],
-                rx.icon("check", size=16, color=rx.color(POPUP_ACCENT, 9)),
-                mn.box(width="16px"),
-            ),
             rx.icon(option["icon"], size=17),
-            mn.text(option["label"], size="14px", lh="20px", width="100%"),
+            option["label"],
             gap="8px",
             wrap="nowrap",
-            width="100%",
         ),
-        padding="8px 12px",
-        cursor="pointer",
-        border_radius="4px",
-        _hover={"background": rx.color("gray", 3)},
-        on_click=ImageGalleryState.set_selected_size(option["label"]),
+        value=option["label"],
+        close_menu_on_click=True,
+        custom_attrs={"checkIcon": _CHECK_ICON},
     )
 
 
@@ -49,20 +48,13 @@ def _active_size_icon() -> rx.Component:
 
 
 def image_props_popup() -> rx.Component:
-    """Popup for selecting size and quality."""
-    return popup(
-        ghost_button(
-            _active_size_icon(),
-            cursor="pointer",
-            on_click=ImageGalleryState.toggle_config_popup,
-        ),
-        mn.stack(
+    """Menu for selecting the image size."""
+    return popup_menu(
+        ghost_button(_active_size_icon(), cursor="pointer"),
+        mn.menu.radio_group(
             *[_size_option(opt) for opt in SIZE_OPTIONS],
-            gap="4px",
-            align="flex-start",
-            min_width="200px",
+            value=ImageGalleryState.selected_size,
+            on_change=ImageGalleryState.set_selected_size,
         ),
         label="Wähle die Größe des Bildes",
-        opened=ImageGalleryState.config_popup_open,
-        on_toggle=ImageGalleryState.toggle_config_popup,
     )

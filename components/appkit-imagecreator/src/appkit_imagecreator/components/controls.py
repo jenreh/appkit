@@ -42,6 +42,14 @@ _POPUP_TRANSITION = {
     },
 }
 
+_POPUP_SURFACE = {
+    "border": "none",
+    "border_radius": POPUP_RADIUS,
+    "background": POPUP_BACKGROUND,
+    "box_shadow": POPUP_SHADOW,
+    "font_family": POPUP_FONT,
+}
+
 _BUTTON_STYLE = {
     "display": "inline-flex",
     "align_items": "center",
@@ -182,11 +190,7 @@ def popup(
             mn.popover.dropdown(
                 *children,
                 padding="16px",
-                border="none",
-                border_radius=POPUP_RADIUS,
-                background=POPUP_BACKGROUND,
-                box_shadow=POPUP_SHADOW,
-                font_family=POPUP_FONT,
+                **_POPUP_SURFACE,
                 style={"color": "var(--gray-12)"},
             )
         ),
@@ -195,6 +199,17 @@ def popup(
         position=position,
         offset=8,
         trap_focus=True,
+        transition_props=_POPUP_TRANSITION,
+    )
+
+
+def popup_menu(trigger: rx.Component, *items: Any, label: str) -> rx.Component:
+    """Menu above a trigger that also carries a tooltip."""
+    return mn.menu(
+        tooltip(mn.menu.target(trigger), label),
+        outrank(mn.menu.dropdown(*items, padding="8px", **_POPUP_SURFACE)),
+        position="top",
+        offset=8,
         transition_props=_POPUP_TRANSITION,
     )
 

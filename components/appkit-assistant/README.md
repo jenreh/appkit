@@ -8,7 +8,7 @@ It combines three parts:
 - [pydantic-ai](https://ai.pydantic.dev/) runs the agent on the server, for every model provider.
 - [A2UI](https://a2ui.org/) lets a model or an MCP server show forms and dashboards in the chat.
 
-Administrators choose the models, MCP servers, skills and system prompt in the [admin tables](#admin-page). A change there applies to the next message, without a restart.
+Administrators choose the models, MCP servers, skills and system prompt in the [admin tables](#admin-page). A change there applies to the next message, without a restart. With several server processes, a new system prompt can take five minutes to reach all of them.
 
 > [!IMPORTANT]
 > Version 2.0 replaces the chat of 1.x. If you use 1.x, read the [upgrade guide](https://github.com/jenreh/appkit/blob/main/docs/upgrade-assistant-2.md).
@@ -29,7 +29,7 @@ Administrators choose the models, MCP servers, skills and system prompt in the [
        conversation_store: database
    ```
 
-3. Create the tables. Copy these migrations from the AppKit repository and adjust their `down_revision`:
+3. Create the tables. Copy these migrations from the AppKit repository and adjust their `down_revision`. An app that never had the assistant also needs the tables of `appkit_assistant.backend.database.models`, for models, MCP servers, skills and prompts:
 
    - `2026_12_09_add_copilotkit_conversations.py`
    - `2026_12_22_add_assistant_files.py`
@@ -88,13 +88,15 @@ from appkit_assistant.ui import files_admin_table
 
 def admin_page() -> rx.Component:
     return mn.stack(
-        ai_models_table(),
-        mcp_servers_table(),
-        skills_table(),
+        ai_models_table(load_on_mount=True),
+        mcp_servers_table(load_on_mount=True),
+        skills_table(load_on_mount=True),
         system_prompt_editor(),
         files_admin_table(),
     )
 ```
+
+The last two parts have no `load_on_mount`. Fire `SystemPromptState.load_versions` and `FilesAdminState.load` when the page opens. To let administrators choose roles in the dialogs, pass `role_labels` and `available_roles` to the three tables.
 
 | Part | What administrators do there |
 | --- | --- |

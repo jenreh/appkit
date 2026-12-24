@@ -99,7 +99,7 @@ app:
     # Thread history: none | memory (lost on restart) | database
     conversation_store: database
     # LLM agents built from config; the examples run on a model from the
-    # model table of the assistant (app/copilotkit_model.py).
+    # model table of the assistant (components/appkit-copilotkit-demo).
     # agents:
     #   assistant:
     #     model: openai:gpt-5-mini

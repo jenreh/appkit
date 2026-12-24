@@ -5,12 +5,14 @@ from unittest.mock import patch
 
 import pytest
 
+from appkit_commons.database.entities import Base
 from appkit_imagecreator.backend.models import (
     GeneratedImage,
     GeneratedImageData,
     GeneratedImageModel,
     GenerationInput,
     ImageGenerator,
+    ImageGeneratorModel,
     ImageGeneratorResponse,
     ImageModel,
     ImageResponseState,
@@ -564,3 +566,21 @@ class TestImageGenerator:
 
         # Assert
         assert response.state == ImageResponseState.SUCCEEDED
+
+
+@pytest.mark.parametrize(
+    ("model", "index", "column"),
+    [
+        (GeneratedImage, "ix_imagecreator_generated_images_created_at", "created_at"),
+        (ImageGeneratorModel, "ix_imagecreator_generator_models_active", "active"),
+    ],
+)
+def test_model_has_the_index_of_the_migrations(
+    model: type[Base], index: str, column: str
+) -> None:
+    indexes = {
+        i.name: [c.name for c in i.columns]
+        for i in Base.metadata.tables[model.__tablename__].indexes
+    }
+
+    assert indexes.get(index) == [column]
