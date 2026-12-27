@@ -1,6 +1,9 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <div align="center">
-<img src="./assets/img/appkit_logo.svg" alt="AppKit logo" width="180" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/jenreh/appkit/blob/main/assets/img/appkit_logo_dark.svg?raw=true" />
+  <img src="https://github.com/jenreh/appkit/blob/main/assets/img/appkit_logo.svg?raw=true" alt="AppKit logo" width="180" />
+</picture>
 <p>&nbsp;</p>
 <p>A production-ready Reflex application framework with Mantine UI components,<br />
 enterprise authentication, AI assistants, image generation, and MCP integration.</p>
@@ -9,7 +12,7 @@ enterprise authentication, AI assistants, image generation, and MCP integration.
 <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.14%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.14" /></a>
 <a href="https://reflex.dev/"><img src="https://img.shields.io/badge/Reflex-0.12%2B-5646ED?style=flat-square" alt="Reflex 0.12+" /></a>
 <a href="https://mantine.dev/"><img src="https://img.shields.io/badge/Mantine-9.9.0-339AF0?style=flat-square" alt="Mantine 9.9.0" /></a>
-<a href="./pyproject.toml"><img src="https://img.shields.io/badge/version-1.25-2F855A?style=flat-square" alt="Version 1.25" /></a>
+<a href="https://github.com/jenreh/appkit/releases/latest"><img src="https://img.shields.io/github/v/release/jenreh/appkit?style=flat-square&label=version&color=2F855A" alt="Latest version" /></a>
 </p>
 
 <p>
