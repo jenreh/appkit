@@ -156,7 +156,7 @@ wheels = [
 
 [[package]]
 name = "appkit"
-version = "2.0.0"
+version = "2.0.1"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
@@ -253,7 +253,7 @@ fastmcp = [
 
 [[package]]
 name = "appkit-assistant"
-version = "2.0.0"
+version = "2.0.1"
 source = { editable = "components/appkit-assistant" }
 dependencies = [
     { name = "ag-ui-protocol" },
@@ -401,7 +401,7 @@ wheels = [
 
 [[package]]
 name = "appkit-copilotkit-demo"
-version = "2.0.0"
+version = "2.0.1"
 source = { editable = "components/appkit-copilotkit-demo" }
 dependencies = [
     { name = "ag-ui-protocol" },
@@ -432,7 +432,7 @@ requires-dist = [
 
 [[package]]
 name = "appkit-imagecreator"
-version = "2.0.0"
+version = "2.0.1"
 source = { editable = "components/appkit-imagecreator" }
 dependencies = [
     { name = "appkit-auth" },
@@ -480,7 +480,7 @@ wheels = [
 
 [[package]]
 name = "appkit-ui"
-version = "2.0.0"
+version = "2.0.1"
 source = { editable = "components/appkit-ui" }
 dependencies = [
     { name = "appkit-mantine" },
