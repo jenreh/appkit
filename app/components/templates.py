@@ -8,6 +8,7 @@ import reflex as rx
 
 import appkit_mantine as mn
 from appkit_user.authentication.components import default_fallback, session_monitor
+from appkit_user.authentication.components.passkey_prompt import passkey_prompt
 from appkit_user.authentication.states import UserSession
 from appkit_user.authentication.templates import default_meta
 
@@ -139,6 +140,8 @@ def navbar_layout(
             default_page = mn.theme_wrapper(
                 rx.fragment(
                     session_monitor(),
+                    # The home page is public and the check needs a session.
+                    rx.cond(UserSession.is_authenticated, passkey_prompt()),
                     templated_page(page_content, navbar_component),
                 )
             )
@@ -211,6 +214,7 @@ def authenticated(
             default_page = mn.theme_wrapper(
                 rx.fragment(
                     session_monitor(),  # Inject session monitor for timeout detection
+                    passkey_prompt(),
                     templated_page(
                         page_content,
                         navbar_component,

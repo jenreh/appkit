@@ -18,6 +18,14 @@ app:
     # set over plaintext http.
     session_cookie_secure: true
 
+    passkeys:
+      # Hostname of the deployment, without scheme, port or path.
+      rp_id: secret:mn-passkey-rp-id
+      # server_port would add :80 to an https origin, so name it here.
+      origins:
+        - secret:mn-server-endpoint
+      signal_unknown: true
+
     oauth_providers:
       - provider: "github"
         client_id: secret:mn-oauth-github-client-id

@@ -131,6 +131,10 @@ AppKit uses profile-based YAML configuration with environment-specific overrides
 | [`configuration/logging.yaml`](./configuration/logging.yaml) | Development logging configuration. |
 | [`configuration/logging.prod.yaml`](./configuration/logging.prod.yaml) | Production logging configuration. |
 
+### Passkeys
+
+Users add a passkey on `/profile` and then sign in with it. The settings are in `app.authentication.passkeys`, see the [passkey guide](https://github.com/jenreh/appkit-user/blob/main/docs/user/passkeys.md). Locally, open the app as `http://localhost:8080`, because passkeys don't work on `127.0.0.1`. The production profile needs the secret `mn-passkey-rp-id` with the hostname of the deployment, and `mn-server-endpoint` must be an `https` address without a path. The app creates the passkey tables when it starts.
+
 At startup, the application registers the routes of the assistant, the image API and the CopilotKit examples, the HTTPS and security header middleware, the image generator registry, and the scheduled cleanup services.
 
 ## Development

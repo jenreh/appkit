@@ -56,6 +56,15 @@ app:
         client_secret: secret:mn-oauth-github-client-secret
         # redirect_url: defaults to <public_base_url>/oauth/github/callback,
 
+    # Passwordless login. rp_id is the hostname in the browser, so open the app
+    # as localhost, not 127.0.0.1. Changing it makes saved passkeys unusable.
+    passkeys:
+      rp_id: localhost
+      rp_name: AppKit
+      # Other apps on localhost have their own database: don't let a failed
+      # login here remove their passkeys from the browser.
+      signal_unknown: false
+
     # Email provider for password reset (mock for local development)
     email_provider:
       provider: "mock" # "mock" | "resend" | "azure"
