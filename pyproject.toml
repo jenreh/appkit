@@ -15,7 +15,7 @@ dependencies = [
     "appkit-mantine>=1.25.0",
     "appkit-ui",
     "appkit-user[azure,resend]>=2.1.0",
-    "httpx2>=2.18.1",
+    "httpx2>=2.18.2",
     "psycopg==3.3.11",
     "psycopg-binary==3.3.11",
     "reflex[db]>=0.12.1",
