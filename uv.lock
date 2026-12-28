@@ -216,7 +216,7 @@ requires-dist = [
 dev = [
     { name = "aiosqlite", specifier = "==0.22.1" },
     { name = "appkit-a2ui", extras = ["fastmcp"], specifier = ">=0.6.0" },
-    { name = "appkit-commons", extras = ["aws"], specifier = ">=2.0.0" },
+    { name = "appkit-commons", extras = ["aws"], specifier = ">=2.1.0" },
     { name = "betterleaks", specifier = "==2.0.3" },
     { name = "bump-my-version", specifier = "==1.8.8" },
     { name = "faker", specifier = "==40.83.0" },
