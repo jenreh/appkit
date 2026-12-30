@@ -59,6 +59,12 @@ tasks:
     desc: Start the reflex web application in prod mode
     cmd: "{{.RUNNER}} reflex run --env prod --single-port"
 
+  admin:bootstrap:
+    desc: Create the first administrator from the app-admin-email and app-admin-password secrets
+    cmds:
+      - "{{.RUNNER}} appkit-auth init-db"
+      - "{{.RUNNER}} appkit-auth bootstrap-admin"
+
   # ----------------------------------------------------------------------------
   # Quality Assurance (Tests, Lint, Format)
   # ----------------------------------------------------------------------------

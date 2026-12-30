@@ -1,7 +1,7 @@
 """Force a password reset for the seeded admin account.
 
-Revision 9beec6124919 seeds ``admin@aila-solutions.com`` with a fixed password
-hash. Installs that still carry that exact hash get ``needs_password_reset``
+Revision 9beec6124919 used to seed ``admin@aila-solutions.com`` with a fixed
+password hash. Installs that still carry that exact hash get ``needs_password_reset``
 set, so the next password login must choose a new password before a session
 is created. Accounts whose password was already changed are left untouched.
 

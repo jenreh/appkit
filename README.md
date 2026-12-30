@@ -86,8 +86,11 @@ git clone https://github.com/jenreh/appkit.git
 cd appkit
 
 task init
+task admin:bootstrap
 task run
 ```
+
+There is no default account. `task admin:bootstrap` creates the first administrator from the secrets `app-admin-email` and `app-admin-password`. The password needs at least 12 characters with upper case, lower case, a digit and a special character, and has to be changed at the first login. Remove both secrets afterwards. The task does nothing if an active administrator exists.
 
 The development app starts at `http://localhost:8080/` with the backend on `http://localhost:3030`.
 
@@ -152,6 +155,7 @@ Common commands are defined in [`Taskfile.dist.yml`](./Taskfile.dist.yml):
 | `task run` | Start the Reflex development app. |
 | `task run:debug` | Start the app with debug logging. |
 | `task run:prod` | Start the app in production mode on a single port. |
+| `task admin:bootstrap` | Create the first administrator from secrets. |
 | `task test` | Run pytest with coverage. |
 | `task lint` | Run Ruff checks. |
 | `task format` | Apply Ruff fixes and formatting. |
