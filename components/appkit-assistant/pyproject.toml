@@ -19,7 +19,7 @@ dependencies = [
     "python-multipart>=0.0.37",
     "python-pptx>=1.0.2",
     "pyyaml>=6.0.3",
-    "reflex>=0.12.0",
+    "reflex>=0.12.1.post1",
     "sqlalchemy>=2.0.0",
 ]
 name = "appkit-assistant"

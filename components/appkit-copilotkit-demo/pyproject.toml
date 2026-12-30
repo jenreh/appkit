@@ -21,7 +21,7 @@ dependencies = [
     "httpx2>=2.18.1",
     "pydantic>=2.0.0",
     "pydantic-ai-slim[ag-ui]>=2.80.0",
-    "reflex>=0.12.0",
+    "reflex>=0.12.1.post1",
 ]
 
 [tool.pytest.ini_options]
