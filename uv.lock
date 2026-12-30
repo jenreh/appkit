@@ -205,7 +205,7 @@ requires-dist = [
     { name = "appkit-imagecreator", editable = "components/appkit-imagecreator" },
     { name = "appkit-mantine", specifier = ">=1.25.0" },
     { name = "appkit-ui", editable = "components/appkit-ui" },
-    { name = "appkit-user", extras = ["azure", "resend"], specifier = ">=2.1.0" },
+    { name = "appkit-user", extras = ["azure", "resend"], specifier = ">=2.1.3" },
     { name = "httpx2", specifier = ">=2.18.1" },
     { name = "psycopg", specifier = "==3.3.11" },
     { name = "psycopg-binary", specifier = "==3.3.11" },
@@ -306,7 +306,7 @@ requires-dist = [
 
 [[package]]
 name = "appkit-auth"
-version = "2.1.0"
+version = "2.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "alembic" },
@@ -323,9 +323,9 @@ dependencies = [
     { name = "urllib3" },
     { name = "webauthn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/68/a4/2973f0d8996820b367467c502a2de76efd677bb436ae23e90d411c0e8353/appkit_auth-2.1.0.tar.gz", hash = "sha256:8a1ddd68c674d33dae1add08df5ab4a2c8a3bf8b815a65433e7a31d3478e61ba", size = 98101, upload-time = "2026-12-27T16:50:40.16Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/1b/552ad8430a8730926ffff09b70d68c9880c53362c0ac31d51c60f25778db/appkit_auth-2.1.3.tar.gz", hash = "sha256:9207ad804a25db66ac00832b62150a85ac22d822b38357859499ecf2c63c281d", size = 98595, upload-time = "2026-12-30T22:52:31.234Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/09/d3/b7f6229f8d04f4513cb351215aebbb0e50e52b7700435388b6395ef59117/appkit_auth-2.1.0-py3-none-any.whl", hash = "sha256:2c125cfee0f1e90b95f727c9b883df91e7082d7cd7f9913d7553e92c5b1aca39", size = 142520, upload-time = "2026-12-27T16:50:39.317Z" },
+    { url = "https://files.pythonhosted.org/packages/d2/43/a2948ddff3611c8aef89e013964f0bf6dd1fbd858e51baae94df4a5b9392/appkit_auth-2.1.3-py3-none-any.whl", hash = "sha256:0bc98d3c7019e124872d32a6d739907395b365c847ec60d61cff8b69497bb72a", size = 143580, upload-time = "2026-12-30T22:52:30.152Z" },
 ]
 
 [package.optional-dependencies]
@@ -491,7 +491,7 @@ requires-dist = [{ name = "appkit-mantine", specifier = ">=1.24.0" }]
 
 [[package]]
 name = "appkit-user"
-version = "2.1.0"
+version = "2.1.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appkit-auth" },
@@ -500,9 +500,9 @@ dependencies = [
     { name = "fastapi" },
     { name = "reflex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/36/a9/2e6f4cb03a5c61a23cf5d515857aaf2cbf8b4acc2d5534e619c9f8220996/appkit_user-2.1.0.tar.gz", hash = "sha256:30dcf655cc8748b2d90e1b0a9c01ccadf73d88300465fe8d3b111c750c7097f6", size = 50886, upload-time = "2026-12-27T16:50:42.417Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/92/3b/03fdfea9fbf7b51ab55f9fb50e6597c6239cd08a0012f20750fe9992e722/appkit_user-2.1.3.tar.gz", hash = "sha256:80aa63f9f6993cad4915f6e9235577d4554237e6f876aee2e5c546e5a32a5197", size = 51276, upload-time = "2026-12-30T22:52:34.067Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8d/7f/ef2bd934c886d98e44d89bb08f22ff0d8b538188e6175f28f35a1b9841a0/appkit_user-2.1.0-py3-none-any.whl", hash = "sha256:1f9eef3b0c381ad0ce34655913be116a1d409c1810f453310565c4880130d398", size = 68778, upload-time = "2026-12-27T16:50:41.45Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/7b/3c8314a978b2288ce766a25bd25f902dfb2916f63a35dfb14c40687ee342/appkit_user-2.1.3-py3-none-any.whl", hash = "sha256:93ad35488b166019b253398ee816d1e1ef995dc28c5b83b028ce97638bc199a8", size = 69052, upload-time = "2026-12-30T22:52:32.945Z" },
 ]
 
 [package.optional-dependencies]
