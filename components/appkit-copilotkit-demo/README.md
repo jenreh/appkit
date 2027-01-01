@@ -39,7 +39,7 @@ register_demo_agents(agent_registry(), copilotkit_config())  # before the router
 app = rx.App(stylesheets=[STYLESHEET])
 ```
 
-The app puts `demos_page()` on a page that requires a login, with `on_load=load_demos()`. See [`app/pages/copilotkit_demo.py`](../../app/pages/copilotkit_demo.py).
+The app puts `demos_page()` on a page that requires a login, with `on_load=load_demos()`. See [`appkit_demo/pages/copilotkit_demo.py`](../../appkit_demo/pages/copilotkit_demo.py).
 
 The agents use the model `openrouter-free` (`MODEL_ID` in `shared/model.py`) from the model table of `appkit-assistant`. It must be active and have an API key. An agent `ui_designer` or `a2ui_designer` in the configuration replaces the built-in one.
 

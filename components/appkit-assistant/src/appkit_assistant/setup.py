@@ -10,7 +10,7 @@ from appkit_assistant.chat.agent import assistant_agent
 from appkit_assistant.chat.providers.embedding import embedding_model
 from appkit_assistant.chat.threads import AssistantThreads
 from appkit_assistant.chat.usage import UsageHook
-from appkit_assistant.configuration import FilesConfig, files_config
+from appkit_assistant.configuration import AssistantPaths, FilesConfig, files_config
 from appkit_assistant.files.api import create_files_router
 from appkit_assistant.files.blob_store import BlobStore, DatabaseBlobStore
 from appkit_assistant.files.index import FileIndex
@@ -27,7 +27,8 @@ from appkit_copilotkit.configuration import copilotkit_config
 
 logger = logging.getLogger(__name__)
 
-CHAT_PREFIX: Final = "/api/assistant/chat"
+DEFAULT_PREFIX: Final = AssistantPaths().api
+CHAT_PREFIX: Final = f"{DEFAULT_PREFIX}/chat"
 
 
 def file_index(config: FilesConfig) -> FileIndex:
@@ -54,6 +55,7 @@ def create_assistant_router(
     store: ConversationStore | None = None,
     blobs: BlobStore | None = None,
     usage_hook: UsageHook | None = None,
+    prefix: str = DEFAULT_PREFIX,
 ) -> APIRouter:
     """All REST routes of the assistant.
 
@@ -62,6 +64,8 @@ def create_assistant_router(
             configures.
         blobs: Keeps the contents of files; defaults to the app's database.
         usage_hook: Called after each run of a model with tracking enabled.
+        prefix: Where the routes start. If the browser calls them at another
+            path, register ``AssistantPaths`` too.
 
     Raises:
         RuntimeError: If ``app.copilotkit.conversation_store`` is ``none``.
@@ -77,11 +81,11 @@ def create_assistant_router(
     agents = AgentRegistry()
     agents.register(assistant_agent(threads, files, usage_hook=usage_hook))
     router = APIRouter()
-    router.include_router(create_files_router(files))
+    router.include_router(create_files_router(files, prefix=f"{prefix}/files"))
     router.include_router(
         create_copilotkit_router(
             agents,
-            prefix=CHAT_PREFIX,
+            prefix=f"{prefix}/chat",
             conversation_store=store,
             required_role=ASSISTANT_USER_ROLE.name,
             activity=activity,

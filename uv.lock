@@ -161,6 +161,7 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "appkit-a2ui" },
+    { name = "appkit-apps" },
     { name = "appkit-assistant" },
     { name = "appkit-commons", extra = ["apscheduler", "azure", "cli", "pgqueuer"] },
     { name = "appkit-copilotkit" },
@@ -198,8 +199,9 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "appkit-a2ui", specifier = ">=0.6.0" },
+    { name = "appkit-apps", editable = "../appkit-host/components/appkit-apps" },
     { name = "appkit-assistant", editable = "components/appkit-assistant" },
-    { name = "appkit-commons", extras = ["apscheduler", "pgqueuer", "azure", "cli"], specifier = ">=2.1.0" },
+    { name = "appkit-commons", extras = ["apscheduler", "azure", "cli", "pgqueuer"], specifier = ">=2.2.1" },
     { name = "appkit-copilotkit", specifier = ">=0.6.0" },
     { name = "appkit-copilotkit-demo", editable = "components/appkit-copilotkit-demo" },
     { name = "appkit-imagecreator", editable = "components/appkit-imagecreator" },
@@ -249,6 +251,33 @@ wheels = [
 [package.optional-dependencies]
 fastmcp = [
     { name = "fastmcp" },
+]
+
+[[package]]
+name = "appkit-apps"
+version = "0.0.1"
+source = { editable = "../appkit-host/components/appkit-apps" }
+dependencies = [
+    { name = "alembic" },
+    { name = "appkit-auth" },
+    { name = "appkit-commons", extra = ["pgqueuer"] },
+    { name = "appkit-mantine" },
+    { name = "appkit-user" },
+    { name = "fastapi" },
+    { name = "reflex" },
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "alembic", specifier = ">=1.20.1" },
+    { name = "appkit-auth", specifier = ">=2.2.0" },
+    { name = "appkit-commons", extras = ["pgqueuer"], specifier = ">=2.2.1" },
+    { name = "appkit-mantine", specifier = ">=1.25.0" },
+    { name = "appkit-user", specifier = ">=2.2.0" },
+    { name = "fastapi", specifier = ">=0.130.0" },
+    { name = "reflex", specifier = ">=0.12.1.post1" },
+    { name = "sqlalchemy", specifier = ">=2.1.10" },
 ]
 
 [[package]]
@@ -306,7 +335,7 @@ requires-dist = [
 
 [[package]]
 name = "appkit-auth"
-version = "2.1.3"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "alembic" },
@@ -323,9 +352,9 @@ dependencies = [
     { name = "urllib3" },
     { name = "webauthn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/51/1b/552ad8430a8730926ffff09b70d68c9880c53362c0ac31d51c60f25778db/appkit_auth-2.1.3.tar.gz", hash = "sha256:9207ad804a25db66ac00832b62150a85ac22d822b38357859499ecf2c63c281d", size = 98595, upload-time = "2026-12-30T22:52:31.234Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7d/fa/7eb2cef9e3698e82351a57f2ac99bba5ef72afb10d7ebfc807e43c56772e/appkit_auth-2.2.0.tar.gz", hash = "sha256:3f37505ce3de53fca24e02e1e2bff582db0066e05c2a482a8bdbb1e4d4fb04d9", size = 98596, upload-time = "2027-01-01T13:02:44.156Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d2/43/a2948ddff3611c8aef89e013964f0bf6dd1fbd858e51baae94df4a5b9392/appkit_auth-2.1.3-py3-none-any.whl", hash = "sha256:0bc98d3c7019e124872d32a6d739907395b365c847ec60d61cff8b69497bb72a", size = 143580, upload-time = "2026-12-30T22:52:30.152Z" },
+    { url = "https://files.pythonhosted.org/packages/93/73/2db230a0c4ac0faa0b02f263b513af35c92aee027827f5b99bb2392dc88d/appkit_auth-2.2.0-py3-none-any.whl", hash = "sha256:9ec96b6c2a499cc534cc910a503a4983238f7c1c19749cda4ba94d63100a2455", size = 143579, upload-time = "2027-01-01T13:02:43.086Z" },
 ]
 
 [package.optional-dependencies]
@@ -339,7 +368,7 @@ resend = [
 
 [[package]]
 name = "appkit-commons"
-version = "2.1.0"
+version = "2.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "colorlog" },
@@ -351,9 +380,9 @@ dependencies = [
     { name = "sqlalchemy-utils" },
     { name = "starlette" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8d/1f/aa0564d328926520634eaa00a944be624a0bc4f588383d46ebac251f7614/appkit_commons-2.1.0.tar.gz", hash = "sha256:c25640cfa759961fb66ac67b3963fab3019288bd6388cd780388254e07e48f44", size = 48497, upload-time = "2026-12-24T05:43:35.451Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/12/86/da963ae8f847f82584f73ff10f5ca316f7fcff07ff57a80901619b986692/appkit_commons-2.2.1.tar.gz", hash = "sha256:f8a2152fa93f53c34e167c75ec635f97eeb6a9afd81e1099dd643aa3a8eb85ca", size = 57497, upload-time = "2026-12-31T13:43:14.809Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4b/9d/289ccfea5f2a12649db07ac998d02633ddb0af51b964f0fa16bacd5b5392/appkit_commons-2.1.0-py3-none-any.whl", hash = "sha256:d564f79244ab6ce48fd8c2cb1e8b1fe96c1c28dacd8ca1946327c4e8a6e9e114", size = 63225, upload-time = "2026-12-24T05:43:34.572Z" },
+    { url = "https://files.pythonhosted.org/packages/83/e7/ae22090c42395eb09c37e01774523fdb632f8def667b6e8366f1469e35b3/appkit_commons-2.2.1-py3-none-any.whl", hash = "sha256:722097ddb7866d876988a18a506b1331f37b064cfb9569432f6ca07d5bd8fabe", size = 75815, upload-time = "2026-12-31T13:43:13.821Z" },
 ]
 
 [package.optional-dependencies]
@@ -491,7 +520,7 @@ requires-dist = [{ name = "appkit-mantine", specifier = ">=1.24.0" }]
 
 [[package]]
 name = "appkit-user"
-version = "2.1.3"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "appkit-auth" },
@@ -500,9 +529,9 @@ dependencies = [
     { name = "fastapi" },
     { name = "reflex" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/92/3b/03fdfea9fbf7b51ab55f9fb50e6597c6239cd08a0012f20750fe9992e722/appkit_user-2.1.3.tar.gz", hash = "sha256:80aa63f9f6993cad4915f6e9235577d4554237e6f876aee2e5c546e5a32a5197", size = 51276, upload-time = "2026-12-30T22:52:34.067Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/98/b5e07c3e6fab26aadc4f9e32366db95b5f73e8fa6a72327b4a7202ce8142/appkit_user-2.2.0.tar.gz", hash = "sha256:a613a1d59d45cde654a35ccd9732183404f5ae331907c8098d0abb34b766de17", size = 52746, upload-time = "2027-01-01T13:02:47.031Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b8/7b/3c8314a978b2288ce766a25bd25f902dfb2916f63a35dfb14c40687ee342/appkit_user-2.1.3-py3-none-any.whl", hash = "sha256:93ad35488b166019b253398ee816d1e1ef995dc28c5b83b028ce97638bc199a8", size = 69052, upload-time = "2026-12-30T22:52:32.945Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/2d/a670ccf1e9917b3f69c59e0425649a7b6b2e80765c394c237ae49810e6ad/appkit_user-2.2.0-py3-none-any.whl", hash = "sha256:e90ed8bfe33beace875d383865931fe58aa67ce3f2efb9501c482a990b08d0c8", size = 70912, upload-time = "2027-01-01T13:02:45.871Z" },
 ]
 
 [package.optional-dependencies]
@@ -2194,7 +2223,7 @@ wheels = [
 
 [[package]]
 name = "pgqueuer"
-version = "2.3.1"
+version = "2.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -2205,9 +2234,9 @@ dependencies = [
     { name = "typer" },
     { name = "uvloop", marker = "sys_platform != 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/98/90/3b080a3bb00a38d5e900b92236b9580a9525067fda5b85a38817198a1f1f/pgqueuer-2.3.1.tar.gz", hash = "sha256:4eb080512035675743ae2be9b29b445373136467e98771c6713e50467e9e15f6", size = 686175, upload-time = "2026-12-04T12:06:10.932Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/99/13/fe9498658ed3916f34e818415ca1cf058811cb9dbac4d3a39a73f5a3ead4/pgqueuer-2.5.0.tar.gz", hash = "sha256:b297c438dc0964972299d490a0a0ded54417d9f45780f98ecc1df30a3316772f", size = 721251, upload-time = "2026-12-25T20:12:44.207Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/22/64/d8ff674a66e3ce7a58d40903a05d5a01bfe884e56d9453ebf2b706b5589d/pgqueuer-2.3.1-py3-none-any.whl", hash = "sha256:1f902a4e76abeb46ecc20dc418c737ca93cc5fdc67d58ad037076fb5252e8dc6", size = 191692, upload-time = "2026-12-04T12:06:09.362Z" },
+    { url = "https://files.pythonhosted.org/packages/46/48/f8dfd1eb75a6e31b87048c9be07b28d87eb7fca5ff0796361dfffcbca4ab/pgqueuer-2.5.0-py3-none-any.whl", hash = "sha256:92de7eb8790dd77dedfbd58572f8de1f49b5f8cd2078b4413a02207c2469fb7a", size = 201569, upload-time = "2026-12-25T20:12:42.524Z" },
 ]
 
 [[package]]
@@ -2863,7 +2892,7 @@ wheels = [
 
 [[package]]
 name = "reflex"
-version = "0.12.1"
+version = "0.12.1.post1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -2893,9 +2922,9 @@ dependencies = [
     { name = "starlette" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/49/46/4c51c69a032f3e34f0ad70d174802b0ee2929b586f910af2440d3c055e3b/reflex-0.12.1.tar.gz", hash = "sha256:02567b9d9eb9a460f7a1874f54243ef1df82cb7ae236541b65aacc1531032ade", size = 307802, upload-time = "2026-12-17T21:08:06.413Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d7/01/bed8c4ae413c8417be8a399fcbd89c222416942d1c55a8346d08738c22a3/reflex-0.12.1.post1.tar.gz", hash = "sha256:384ef55c24d8bb71361feadee401ab9c59f40e662668c336c008ba38b94d1f47", size = 307855, upload-time = "2026-12-21T23:20:20.243Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/66/f4/4e2a81a23579f01e9abdfffc9d22fde5139ea5425ad03cc7a71ceb192de1/reflex-0.12.1-py3-none-any.whl", hash = "sha256:4b8a457277b5b2e1d96bad68e7a7c0a5bbf72fdd6b05f441088c3f74c34d3b02", size = 351155, upload-time = "2026-12-17T21:08:04.601Z" },
+    { url = "https://files.pythonhosted.org/packages/ea/76/5d044a8b27af8260774d96471f52da8d4f04007fdda4ed918521905fe495/reflex-0.12.1.post1-py3-none-any.whl", hash = "sha256:edae5d3024ed83468e713af217fad969b2bccf32085038b9b9e030522627d06d", size = 351231, upload-time = "2026-12-21T23:20:18.54Z" },
 ]
 
 [package.optional-dependencies]
@@ -2909,7 +2938,7 @@ db = [
 
 [[package]]
 name = "reflex-base"
-version = "0.12.1"
+version = "0.12.1.post1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
@@ -2918,9 +2947,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "wrapt" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f9/1b/15101748aef3de1f2d08470b55b7bcca9379bffd0e5cf9daccf5077089a3/reflex_base-0.12.1.tar.gz", hash = "sha256:5c4945d46aeac7f61ffa84d0f2c9dd11b4a4a1685e9f9dd25793b0515b9e3357", size = 534861, upload-time = "2026-12-17T20:49:46.653Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ec/9d/f4d364a95c2734f13b2c79bd682b8d3e2c1663521459b7555978d78f865d/reflex_base-0.12.1.post1.tar.gz", hash = "sha256:97d4bcde81bdcfedf26d772136d2024d6a95ee331bdedccfe3e19c8e97f4c565", size = 535381, upload-time = "2026-12-21T23:18:12.699Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/88/02/31c04e2d6c40203fbd3149e8d5371b808a3c47cabb1f95198fdc64b4575e/reflex_base-0.12.1-py3-none-any.whl", hash = "sha256:881bb8812e86c5803a1c1907c3b28939376b3456f542b65b435649c43a1c3ae8", size = 561082, upload-time = "2026-12-17T20:49:45.509Z" },
+    { url = "https://files.pythonhosted.org/packages/92/05/28b9d9bf0a202b8051b264b3d88e28309a6164cbf4d7bb88bb084e804c8a/reflex_base-0.12.1.post1-py3-none-any.whl", hash = "sha256:d31f6f870530342a5479fecc7e2fa7ba7fc8533784cb9092ff88bdedb08916a1", size = 561474, upload-time = "2026-12-21T23:18:11.316Z" },
 ]
 
 [[package]]

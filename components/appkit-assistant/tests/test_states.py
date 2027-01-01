@@ -24,6 +24,7 @@ from appkit_assistant.backend.services.skill_service import compute_api_key_hash
 from appkit_assistant.bridge import thread_opened
 from appkit_assistant.chat.selection import RunSelection
 from appkit_assistant.chat.threads import AssistantThreads
+from appkit_assistant.configuration import files_config
 from appkit_assistant.models import ChatCommand
 from appkit_assistant.roles import ASSISTANT_WEB_SEARCH_ROLE
 from appkit_assistant.state import (
@@ -183,6 +184,7 @@ class TestSelection:
         assert [m.model_id for m in page.selection.models] == ["full", "plain"]
         assert page.selection.model_id == "full"
         assert [s.name for s in page.selection.servers] == ["Open"]
+        assert page.selection.max_file_bytes == files_config().max_file_bytes
 
     @pytest.mark.usefixtures("rows")
     async def test_another_model_needs_no_query(

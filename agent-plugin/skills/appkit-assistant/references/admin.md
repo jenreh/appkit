@@ -54,7 +54,7 @@ from appkit_assistant.state.skill_admin_state import SkillAdminState
 from appkit_assistant.state.system_prompt_state import SystemPromptState
 ```
 
-[admin_assistant.py](https://github.com/jenreh/appkit/blob/main/app/pages/assistant/admin_assistant.py) in the AppKit repository shows a page with tabs that loads each part once.
+[admin_assistant.py](https://github.com/jenreh/appkit/blob/main/appkit_demo/pages/assistant/admin_assistant.py) in the AppKit repository shows a page with tabs that loads each part once.
 
 ## Access
 

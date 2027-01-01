@@ -36,7 +36,9 @@ def _internal(path: Path) -> list[list[str]]:
 
 def test_the_package_does_not_import_the_app() -> None:
     for path in ROOT.rglob("*.py"):
-        assert not {name for name in _imports(path) if name.split(".")[0] == "app"}
+        assert not {
+            name for name in _imports(path) if name.split(".")[0] == "appkit_demo"
+        }
 
 
 def test_shared_knows_no_demo() -> None:

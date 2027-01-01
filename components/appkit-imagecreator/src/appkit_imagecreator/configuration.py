@@ -1,5 +1,9 @@
+import re
+from dataclasses import dataclass
+
 from appkit_auth.public_path import public_path
 from appkit_commons.configuration.base import BaseConfig
+from appkit_commons.registry import service_registry
 
 
 class ImageGeneratorConfig(BaseConfig):
@@ -9,6 +13,28 @@ class ImageGeneratorConfig(BaseConfig):
     """days threshold for automatic cleanup of old images"""
     openai_model: str = "gpt-4.1-mini"
     """OpenAI model for prompt enhancement"""
+
+
+@dataclass(frozen=True)
+class ImageCreatorPaths:
+    """Where the browser finds images, without the ``frontend_path``.
+
+    An app that serves them somewhere else registers an instance in the service
+    registry before it imports the states.
+    """
+
+    api: str = "/api/images"
+    """Prefix of the image route as the browser calls it."""
+    styles: str = "/styles"
+    """Folder with the previews of the styles."""
+
+
+def image_creator_paths() -> ImageCreatorPaths:
+    """The registered paths, or the usual ones."""
+    registry = service_registry()
+    if registry.has(ImageCreatorPaths):
+        return registry.get(ImageCreatorPaths)
+    return ImageCreatorPaths()
 
 
 styles_preset = {
@@ -48,8 +74,14 @@ styles_preset = {
 
 
 def prefixed_styles(presets: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
-    """Copy of ``presets`` whose preview paths carry the app path prefix."""
+    """Copy of ``presets`` whose preview paths fit the app and its path prefix."""
+    usual, folder = ImageCreatorPaths().styles, image_creator_paths().styles
     return {
-        name: {**info, "path": public_path(info["path"])} if "path" in info else info
+        name: {
+            **info,
+            "path": public_path(re.sub(rf"^{usual}(?=/)", folder, info["path"])),
+        }
+        if "path" in info
+        else info
         for name, info in presets.items()
     }

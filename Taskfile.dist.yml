@@ -37,7 +37,8 @@ tasks:
 
       - echo "🔒 Installing pre-commit hooks..."
       - uvx pre-commit install --install-hooks
-      - uv run alembic upgrade head
+      - uv run alembic -n old upgrade head
+      - uv run python -m appkit_demo.migrate
 
   sync:
     desc: Install dependencies using uv
@@ -119,8 +120,10 @@ tasks:
     cmd: "{{.RUNNER}} alembic history"
 
   db:upgrade:
-    desc: Run alembic upgrade head
-    cmd: "{{.RUNNER}} alembic upgrade head"
+    desc: Create or upgrade the tables of the login and the app
+    cmds:
+      - "{{.RUNNER}} alembic -n old upgrade head"
+      - "{{.RUNNER}} python -m appkit_demo.migrate"
 
   db:downgrade:
     desc: Downgrade database by one revision

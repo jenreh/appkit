@@ -8,11 +8,15 @@ import pytest
 
 from appkit_auth.database import is_app_name
 
-VERSIONS = Path(__file__).parents[2] / "alembic" / "versions"
+ROOT = Path(__file__).parents[2]
+REVISIONS = [
+    *(ROOT / "alembic" / "versions").glob("*.py"),
+    *(ROOT / "appkit_demo" / "migrations" / "versions").glob("*.py"),
+]
 ADDS_USER = re.compile(r"INSERT\s+INTO\s+(public\.)?(auth_users|oauth_user)\b", re.I)
 
 each_revision = pytest.mark.parametrize(
-    "revision", sorted(VERSIONS.glob("*.py")), ids=lambda path: path.stem
+    "revision", sorted(REVISIONS), ids=lambda path: path.stem
 )
 
 

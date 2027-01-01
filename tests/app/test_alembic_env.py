@@ -14,8 +14,8 @@ from alembic.config import Config
 from alembic.runtime.environment import EnvironmentContext
 from alembic.script import ScriptDirectory
 
-app_logger = logging.getLogger("app.example")
-config = Config("alembic.ini")
+app_logger = logging.getLogger("appkit_demo.example")
+config = Config("alembic.ini", ini_section="old")
 script = ScriptDirectory.from_config(config)
 with EnvironmentContext(config, script, fn=lambda *_: [], as_sql=True):
     script.run_env()

@@ -30,7 +30,7 @@ loggers:
     level: DEBUG
     handlers: [console]
     propagate: 0
-  app:
+  appkit_demo:
     level: INFO
     handlers: [console]
     propagate: 0

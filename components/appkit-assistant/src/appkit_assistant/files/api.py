@@ -26,9 +26,6 @@ _CONTENT_HEADERS: Final = {
     "X-Content-Type-Options": "nosniff",
 }
 
-AssistantUser = Annotated[User, Depends(require_role(ASSISTANT_USER_ROLE.name))]
-Uploader = Annotated[User, Depends(require_role(ASSISTANT_FILE_UPLOAD_ROLE.name))]
-
 
 def _same_site_only(request: Request) -> None:
     """A page of another site cannot set this header without our consent."""
@@ -36,12 +33,17 @@ def _same_site_only(request: Request) -> None:
         raise HTTPException(403, "Missing X-Requested-With header")
 
 
-def create_files_router(files: FileService) -> APIRouter:
-    router = APIRouter(prefix=FILES_PREFIX, tags=["assistant"])
+def create_files_router(files: FileService, *, prefix: str = FILES_PREFIX) -> APIRouter:
+    # Not at import: an app may still give its roles other names.
+    require_user = Depends(require_role(ASSISTANT_USER_ROLE.name))
+    require_upload = Depends(require_role(ASSISTANT_FILE_UPLOAD_ROLE.name))
+    router = APIRouter(prefix=prefix, tags=["assistant"])
 
     @router.post("", status_code=201, dependencies=[Depends(_same_site_only)])
     async def upload(
-        request: Request, _: AssistantUser, user: Uploader
+        request: Request,
+        _: Annotated[User, require_user],
+        user: Annotated[User, require_upload],
     ) -> dict[str, Any]:
         # Checked before the form is read, which writes it to disk.
         length = request.headers.get("content-length", "")
@@ -70,7 +72,7 @@ def create_files_router(files: FileService) -> APIRouter:
         }
 
     @router.get("/{file_id}")
-    async def read(file_id: UUID, user: AssistantUser) -> Response:
+    async def read(file_id: UUID, user: Annotated[User, require_user]) -> Response:
         found = await files.read(user.user_id, file_id)
         if found is None:
             raise HTTPException(404, "No such file")
@@ -86,7 +88,7 @@ def create_files_router(files: FileService) -> APIRouter:
     @router.delete(
         "/{file_id}", status_code=204, dependencies=[Depends(_same_site_only)]
     )
-    async def delete(file_id: UUID, user: AssistantUser) -> None:
+    async def delete(file_id: UUID, user: Annotated[User, require_user]) -> None:
         if not await files.delete(user.user_id, file_id):
             raise HTTPException(404, "No such file")
 

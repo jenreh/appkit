@@ -1,8 +1,8 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <div align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/jenreh/appkit/blob/main/assets/img/appkit_logo_dark.svg?raw=true" />
-  <img src="https://github.com/jenreh/appkit/blob/main/assets/img/appkit_logo.svg?raw=true" alt="AppKit logo" width="180" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://github.com/jenreh/appkit/blob/main/appkit_demo/assets/img/appkit_logo_dark.svg?raw=true" />
+  <img src="https://github.com/jenreh/appkit/blob/main/appkit_demo/assets/img/appkit_logo.svg?raw=true" alt="AppKit logo" width="180" />
 </picture>
 <p>&nbsp;</p>
 <p>A production-ready Reflex application framework with Mantine UI components,<br />
@@ -105,6 +105,13 @@ task run
 > [!IMPORTANT]
 > The full app expects database and secret-backed configuration values. For local development, review `configuration/config.yaml` and `configuration/config.local.yaml`, then provide the required secret values through your configured AppKit secret provider or environment overrides.
 
+### Run It Together With Other Apps
+
+The app is also a plugin for [appkit-host](https://github.com/jenreh/appkit-host), which serves several apps with one login. There it runs below `/appkit`, and a user needs the role `appkit_user` to open it. [`appkit_demo/plugin.py`](./appkit_demo/plugin.py) describes the app for the host, and [`appkit_demo/main.py`](./appkit_demo/main.py) starts it alone. Alone, it doesn't need `appkit-host`.
+The host uses the packaged favicon for the app card and derives its gradient from that image.
+
+If a proxy serves the app below a path such as `/demo`, it has to forward `/demo/api/...` without this path.
+
 ### Use `appkit-mantine` Separately
 
 `appkit-mantine` is a package of its own on PyPI. Its [repository](https://github.com/jenreh/appkit-mantine) has the documentation and an example gallery with one page per component area.
@@ -160,7 +167,7 @@ Common commands are defined in [`Taskfile.dist.yml`](./Taskfile.dist.yml):
 | `task lint` | Run Ruff checks. |
 | `task format` | Apply Ruff fixes and formatting. |
 | `task db:revision -- "message"` | Create a manual Alembic revision. |
-| `task db:upgrade` | Apply migrations. |
+| `task db:upgrade` | Create or upgrade the tables of the login and the app. Run it after every update. |
 | `task docker:build` | Build the Docker image locally. |
 | `task docker:test` | Run and verify the local Docker image with Compose. |
 
@@ -171,11 +178,11 @@ Common commands are defined in [`Taskfile.dist.yml`](./Taskfile.dist.yml):
 
 ```text
 appkit/
-├── app/                       # Main Reflex application, pages, navbar, and app startup
+├── appkit_demo/               # The app: plugin, pages, navbar, assets, and migrations
 ├── components/                # uv workspace packages
 ├── agent-plugin/              # Skills for coding agents, published as a plugin
 ├── configuration/             # YAML profiles and logging config
-├── alembic/                   # Database migrations
+├── alembic/                   # Migrations of databases from older versions
 ├── assets/                    # Static assets, icons, CSS, email templates, image styles
 ├── docs/                      # Upgrade guide, vault setup, and screenshots
 ├── tests/                     # Tests of the app and the agent plugin

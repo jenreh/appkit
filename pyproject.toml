@@ -7,8 +7,9 @@ requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
     "appkit-a2ui>=0.6.0",
+    "appkit-apps",
     "appkit-assistant",
-    "appkit-commons[apscheduler,pgqueuer,azure,cli]>=2.1.0",
+    "appkit-commons[apscheduler,azure,cli,pgqueuer]>=2.2.1",
     "appkit-copilotkit>=0.6.0",
     "appkit-copilotkit-demo",
     "appkit-imagecreator",
@@ -20,6 +21,9 @@ dependencies = [
     "psycopg-binary==3.3.11",
     "reflex[db]>=0.12.1",
 ]
+
+[project.entry-points."appkit.apps"]
+appkit = "appkit_demo.plugin:plugin"
 
 [dependency-groups]
 dev = [
@@ -41,22 +45,8 @@ dev = [
     "appkit-commons[aws]>=2.0.0",
 ]
 
-[tool.setuptools.packages.find]
-where = [
-    "components/appkit-assistant/src",
-    "components/appkit-copilotkit-demo/src",
-    "components/appkit-imagecreator/src",
-    "components/appkit-ui/src",
-]
-
 [tool.hatch.build.targets.wheel]
-packages = [
-    "app",
-    "appkit_assistant",
-    "appkit_copilotkit_demo",
-    "appkit_imagecreator",
-    "appkit_ui",
-]
+packages = ["appkit_demo"]
 
 [tool.uv]
 cache-dir = ".cache/uv_cache"
@@ -70,6 +60,7 @@ appkit-assistant = { workspace = true }
 appkit-copilotkit-demo = { workspace = true }
 appkit-imagecreator = { workspace = true }
 appkit-ui = { workspace = true }
+appkit-apps = { path = "../appkit-host/components/appkit-apps", editable = true }
 
 [tool.bumpversion]
 commit = false
@@ -185,6 +176,8 @@ select = [
 "test_**.py" = ["S101", "PLR2004", "ANN001", "S106", "SLF001", "ARG001", "ARG002", "S105", "PLC0415"]
 "conftest.py" = ["PLC0415"]
 "alembic/versions/*.py" = ["E501"]
+# A host reads the plugin object before there are settings.
+"appkit_demo/plugin.py" = ["PLC0415"]
 "indexer/main.py" = ["S104"]
 
 [tool.ruff.format]
@@ -197,7 +190,7 @@ docstring-code-line-length = "dynamic"
 exclude = ["*.pyi", ".agents", ".claude", ".cache", "docs", "reflex.lock"]
 
 [tool.ruff.lint.isort]
-known-local-folder = ["app", "alembic"]
+known-local-folder = ["appkit_demo", "alembic"]
 known-first-party = ["appkit_*"]
 
 [tool.pytest.ini_options]
@@ -258,7 +251,7 @@ import-not-found = "warn"
 [[tool.ty.overrides]]
 include = [
     "**/components/**",
-    "app/**",
+    "appkit_demo/**",
     "rxconfig.py",
 ]
 
@@ -286,7 +279,7 @@ unknown-argument = "ignore"
 include = [
     "components/*/src/**/components/**",
     "components/*/src/**/templates.py",
-    "app/components/templates.py",
+    "appkit_demo/components/templates.py",
 ]
 
 [tool.ty.overrides.rules]
@@ -294,7 +287,7 @@ missing-union-attribute = "ignore"
 
 # Demo app pages build Reflex components whose props ty cannot see.
 [[tool.ty.overrides]]
-include = ["app/pages/**"]
+include = ["appkit_demo/pages/**"]
 
 [tool.ty.overrides.rules]
 missing-argument = "ignore"
@@ -334,7 +327,7 @@ omit = [
     "*/pages.py",
     "*/roles.py",
     "*/styles.py",
-    "*/app.py",
+    "*/main.py",
 ]
 source = [
     "components/appkit-imagecreator/src/appkit_imagecreator",

@@ -12,11 +12,9 @@ from appkit_assistant.bridge import OPENING, set_chat_input
 from appkit_assistant.chat.agent import AGENT_ID
 from appkit_assistant.components import thread_chat
 from appkit_assistant.components.prompt_edit_modal import prompt_edit_modal
-from appkit_assistant.configuration import files_config
-from appkit_assistant.files.api import FILES_PREFIX
+from appkit_assistant.configuration import assistant_paths
 from appkit_assistant.files.kinds import ACCEPT
 from appkit_assistant.models import MessageAction
-from appkit_assistant.setup import CHAT_PREFIX
 from appkit_assistant.state.chat import DELETE, DOWNLOAD, ChatState
 from appkit_assistant.state.prompts import PromptPaletteState
 from appkit_assistant.state.selection import ChatSelectionState
@@ -75,9 +73,9 @@ def _shown_is_new() -> rx.Var[bool]:
 
 def _attachments() -> dict[str, Any]:
     return {
-        "upload_url": default_runtime_url(FILES_PREFIX),
+        "upload_url": default_runtime_url(f"{assistant_paths().api}/files"),
         "accept": ACCEPT,
-        "max_size": files_config().max_file_bytes,
+        "max_size": ChatSelectionState.max_file_bytes,
         "enabled": ChatSelectionState.can_attach,
     }
 
@@ -151,14 +149,14 @@ def assistant_chat(
                     on_notice=ChatState.show_notice,
                     on_upload_failed=ChatState.report_failed_upload,
                 ),
-                runtime_url=default_runtime_url(CHAT_PREFIX),
+                runtime_url=default_runtime_url(f"{assistant_paths().api}/chat"),
                 agent_id=AGENT_ID,
                 a2ui=True,
                 properties=ChatSelectionState.run_properties,
             ),
         ),
         ThreadPreload.create(
-            runtime_url=default_runtime_url(CHAT_PREFIX),
+            runtime_url=default_runtime_url(f"{assistant_paths().api}/chat"),
             agent_id=AGENT_ID,
             thread_ids=ChatState.recent_thread_ids,
         ),
