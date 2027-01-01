@@ -15,6 +15,7 @@ from appkit_assistant.setup import (
     create_assistant_router,
 )
 from appkit_auth.cleanup import SessionCleanupService
+from appkit_auth.public_path import public_path
 from appkit_commons.middleware import (
     ForceHTTPSMiddleware,
     SecurityHeadersMiddleware,
@@ -41,7 +42,6 @@ from appkit_user.authentication.pages import (  # noqa: F401
     github_oauth_callback_page,
 )
 from appkit_user.user_management.pages import (
-    create_login_page,
     create_password_reset_confirm_page,
     create_password_reset_request_page,
     create_welcome_page,
@@ -58,11 +58,11 @@ from app.pages.copilotkit_demo import copilotkit_demo_page  # noqa: F401
 from app.pages.image_creator import image_gallery  # noqa: F401
 from app.pages.image_generators import image_generators_page  # noqa: F401
 from app.pages.index import index  # noqa: F401
+from app.pages.login import login  # noqa: F401
 from app.pages.profile import create_profile_page
 from app.pages.users import users_page  # noqa: F401
 
 # Register Authentication & User Management Pages
-create_login_page(default_layout)
 create_profile_page(
     app_navbar(),
     class_name="w-full gap-6 max-w-[800px]",
@@ -163,6 +163,9 @@ def add_https_middleware(asgi_app: ASGIApp) -> ASGIApp:
 app = rx.App(
     stylesheets=base_stylesheets,
     style=base_style,
+    head_components=[
+        rx.el.link(rel="icon", href=public_path("/favicon.svg"), type="image/svg+xml"),
+    ],
     # The session guard sits inside the HTTPS scheme correction, so it already
     # sees the corrected scheme when it issues a redirect or sets a cookie.
     api_transformer=[api_app, add_session_guard, add_https_middleware],

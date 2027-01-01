@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2=".32" gradientUnits="objectBoundingBox">
+      <stop stop-color="#b9def5"/>
+      <stop offset=".52" stop-color="#e1d7f0"/>
+      <stop offset="1" stop-color="#f3cfe4"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".92"/>
+      <stop offset=".52" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#88769b" stop-opacity=".48"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".3" cy=".06" r=".84">
+      <stop stop-color="#f8fcff" stop-opacity=".86"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="blue" x1=".75" x2=".18" y2="1">
+      <stop stop-color="#5e88b1"/>
+      <stop offset=".55" stop-color="#394f7d"/>
+      <stop offset="1" stop-color="#31335c"/>
+    </linearGradient>
+    <linearGradient id="violet" x2=".92" y2="1">
+      <stop stop-color="#d4a9d2"/>
+      <stop offset=".5" stop-color="#8d74ab"/>
+      <stop offset="1" stop-color="#514371"/>
+    </linearGradient>
+    <path id="tile" d="M43 5h42c14 0 23 2 29 8s9 15 9 29v44c0 14-3 23-9 29s-15 8-29 8H43c-14 0-23-2-29-8s-9-15-9-29V42c0-14 3-23 9-29S29 5 43 5Z"/>
+  </defs>
+  <use href="#tile" transform="translate(0 2)" fill="#746487" opacity=".26"/>
+  <use href="#tile" fill="url(#glass)"/>
+  <use href="#tile" fill="url(#light)" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M73 25c-24 19-33 47-8 73 32-13 40-45 8-73Z"
+        fill="url(#blue)" stroke="#fff" stroke-opacity=".4" stroke-width="1.5"/>
+  <path d="M29 52c26-3 47 15 45 45C52 104 31 84 29 52Z"
+        fill="url(#violet)" stroke="#fff" stroke-opacity=".44" stroke-width="1.5"/>
+</svg>

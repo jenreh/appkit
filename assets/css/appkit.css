@@ -3,9 +3,28 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Place the shared authentication controls directly on the page surface. */
+.login-form .mantine-Card-root {
+    display: contents;
+}
+
+.login-form .mantine-Card-root > .mantine-Stack-root {
+    width: 100%;
+}
+
+.login-form .mantine-Card-root > .mantine-Stack-root > .mantine-Group-root:first-child {
+    display: none;
+}
+
+@media (min-width: 48em) {
+    .login-form .mantine-Card-root > .mantine-Stack-root > .mantine-Group-root:last-child {
+        display: none;
+    }
+}
+
 @layer components {
 
-    /* Splash container styles for login screens */
+    /* Splash container styles for password reset and welcome screens */
     .splash-container {
         background: linear-gradient(99deg, var(--blue-4), var(--pink-3), var(--mauve-3));
         background-size: cover;
