@@ -17,7 +17,7 @@ from appkit_assistant.chat.models import (
 )
 from appkit_assistant.chat.run_plan import active_skills, usable_skills
 from appkit_assistant.chat.selection import SELECTION_PROP, RunSelection
-from appkit_assistant.configuration import AssistantConfig
+from appkit_assistant.configuration import AssistantConfig, files_config
 from appkit_assistant.roles import ASSISTANT_FILE_UPLOAD_ROLE, ASSISTANT_WEB_SEARCH_ROLE
 from appkit_auth.users import User
 from appkit_commons.registry import service_registry
@@ -74,6 +74,7 @@ class ChatSelectionState(rx.State):
     skill_ids: list[int] = []
     web_search: bool = False
     may_upload: bool = False
+    max_file_bytes: int = 0
     tools_tab: str = "tools"
     loading: bool = True
     _skills_by_model: dict[str, list[ToolOption]] = {}
@@ -148,6 +149,7 @@ class ChatSelectionState(rx.State):
         self._skills_by_model = {
             m.model_id: _options(usable_skills(skills, user, m)) for m in models
         }
+        self.max_file_bytes = files_config().max_file_bytes
         self.may_upload = ASSISTANT_FILE_UPLOAD_ROLE.name in user.roles
         if self.model_id not in {m.model_id for m in models}:
             chosen = default_model(models, _configured_default())

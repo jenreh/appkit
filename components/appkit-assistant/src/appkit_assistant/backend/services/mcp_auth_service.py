@@ -15,7 +15,7 @@ import secrets
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from urllib.parse import urlencode, urlparse
+from urllib.parse import urlencode, urlparse, urlsplit
 
 import httpx2
 from sqlalchemy import select
@@ -25,15 +25,13 @@ from appkit_assistant.backend.database.models import (
     AssistantMCPUserToken,
     MCPServer,
 )
+from appkit_assistant.configuration import assistant_paths
 from appkit_auth.database import OAuthStateEntity
 from appkit_auth.public_path import public_url
 from appkit_commons.configuration.configuration import ReflexConfig
 from appkit_commons.registry import service_registry
 
 logger = logging.getLogger(__name__)
-
-# Must match the route of the callback page.
-MCP_OAUTH_CALLBACK_PATH = "/assistant/mcp/callback"
 
 
 def mcp_oauth_redirect_uri() -> str:
@@ -42,9 +40,14 @@ def mcp_oauth_redirect_uri() -> str:
     base_url = "http://localhost:8080"
     if config:
         base_url = config.deploy_url or ""
-        if config.frontend_port and config.frontend_port not in (80, 443):
+        has_port = urlsplit(base_url).port is not None
+        if (
+            config.frontend_port
+            and not has_port
+            and config.frontend_port not in (80, 443)
+        ):
             base_url = f"{base_url}:{config.frontend_port}"
-    return public_url(base_url, MCP_OAUTH_CALLBACK_PATH)
+    return public_url(base_url, assistant_paths().mcp_callback)
 
 
 # Discovery paths per RFC 8414

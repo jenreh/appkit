@@ -50,7 +50,7 @@ Administrators set up the models in the browser. Images are stored in the databa
    - `2026_02_16_add_image_generator_models.py`
    - `2026_02_16_add_required_role_to_image_generator_.py`
 
-4. Copy the preview pictures of the styles from [assets/styles](https://github.com/jenreh/appkit/tree/main/assets/styles) into the `assets` folder of your app.
+4. Copy the preview pictures of the styles from [appkit_demo/assets/styles](https://github.com/jenreh/appkit/tree/main/appkit_demo/assets/styles) into the `assets` folder of your app.
 
 5. Mount the image route:
 

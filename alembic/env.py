@@ -1,22 +1,28 @@
+import logging
+
+from sqlalchemy import Connection, create_engine, inspect, pool
 from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.sql.schema import SchemaItem
 
+from appkit_apps.standalone import configure_standalone
 from appkit_assistant.files.entities import Vector
 from appkit_auth.database import is_app_object
-from appkit_commons.configuration.logging import init_logging
 from appkit_commons.database.entities import Base
+from appkit_demo.plugin import plugin
 
 from alembic import context
-from app import configuration
+from alembic.runtime.migration import MigrationContext
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
 
-init_logging(configuration)
+configuration = configure_standalone(plugin)
 
 # SQLAlchemy does not know the type of pgvector. The dimension is not compared.
 ischema_names["vector"] = lambda *_: Vector()  # ty: ignore[invalid-assignment]
+
+logger = logging.getLogger("alembic.env")
 
 # add your model's MetaData object here
 # for 'autogenerate' support
@@ -108,6 +114,15 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def _uses_this_history(connection: Connection) -> bool:
+    """New and upgraded databases use the ones in `appkit_demo/migrations`."""
+    if not inspect(connection).has_table("alembic_version"):
+        return False
+    applied = MigrationContext.configure(connection).get_current_heads()
+    known = {script.revision for script in context.script.walk_revisions()}
+    return set(applied) <= known
+
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode.
 
@@ -115,13 +130,17 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    from sqlalchemy import create_engine, pool  # noqa: PLC0415
-
     url = get_database_url()
     connectable = create_engine(
         url,
         poolclass=pool.NullPool,
     )
+
+    # A connection of its own: Alembic does not commit a transaction it finds open.
+    with connectable.connect() as connection:
+        if not _uses_this_history(connection):
+            logger.info("The database does not use the old revisions")
+            return
 
     with connectable.connect() as connection:
         context.configure(

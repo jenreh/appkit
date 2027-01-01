@@ -31,8 +31,8 @@ services:
     develop:
       watch:
         - action: sync
-          path: ./app
-          target: /reflexapp/app
+          path: ./appkit_demo
+          target: /reflexapp/appkit_demo
         - action: sync
           path: ./components
           target: /reflexapp/components

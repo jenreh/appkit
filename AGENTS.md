@@ -3,7 +3,7 @@
 A Reflex app and a uv workspace of packages for it: AI assistant, image
 generation and shared UI on Mantine.
 
-- `app/`: the app, with its pages, layouts and startup.
+- `appkit_demo/`: the app, with its pages, layouts and startup.
 - `components/appkit-assistant`, `appkit-imagecreator`, `appkit-ui`: published on
   PyPI with one version.
 - `components/appkit-copilotkit-demo`: demo agents, not published. Its imports go

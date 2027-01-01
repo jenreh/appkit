@@ -1,4 +1,6 @@
-"""Settings below ``app.assistant``."""
+"""Settings below ``app.assistant``, and where the app serves the assistant."""
+
+from dataclasses import dataclass
 
 from pydantic import Field, SecretStr
 
@@ -57,6 +59,28 @@ class AssistantConfig(BaseConfig):
     default_model: str = ""
     """Id of the model that is selected first; empty means the first one."""
     files: FilesConfig = FilesConfig()
+
+
+@dataclass(frozen=True)
+class AssistantPaths:
+    """Where the browser finds the assistant, without the ``frontend_path``.
+
+    An app that serves it somewhere else registers an instance in the service
+    registry before it draws its pages.
+    """
+
+    api: str = "/api/assistant"
+    """Prefix of the REST routes as the browser calls them."""
+    mcp_callback: str = "/assistant/mcp/callback"
+    """The page that completes the sign-in at an MCP server."""
+
+
+def assistant_paths() -> AssistantPaths:
+    """The registered paths, or the usual ones."""
+    registry = service_registry()
+    if registry.has(AssistantPaths):
+        return registry.get(AssistantPaths)
+    return AssistantPaths()
 
 
 def files_config() -> FilesConfig:

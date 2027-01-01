@@ -44,7 +44,7 @@ The fifth one also adds example models with the key `PLACEHOLDER`. Enter a real 
 
 ## 4. Style images
 
-The page offers styles with a preview picture. Copy the folder [assets/styles](https://github.com/jenreh/appkit/tree/main/assets/styles) into the `assets` folder of your app.
+The page offers styles with a preview picture. Copy the folder [appkit_demo/assets/styles](https://github.com/jenreh/appkit/tree/main/appkit_demo/assets/styles) into the `assets` folder of your app.
 
 ## 5. Routes and jobs
 

@@ -9,15 +9,13 @@ from fastapi.responses import Response
 from appkit_auth.fastapi import RequiredSession
 from appkit_commons.database.session import get_asyncdb_session
 from appkit_imagecreator.backend.repository import image_repo
+from appkit_imagecreator.configuration import ImageCreatorPaths
 
 logger = logging.getLogger(__name__)
-
-router = APIRouter(prefix="/api/images", tags=["images"])
 
 type ContentDisposition = Literal["inline", "attachment"]
 
 
-@router.get("/{image_id}")
 async def get_image(
     image_id: int,
     user: RequiredSession,
@@ -64,3 +62,18 @@ async def get_image(
             ),
         },
     )
+
+
+def create_image_router(prefix: str = ImageCreatorPaths().api) -> APIRouter:
+    """The route that returns an image to its owner.
+
+    Args:
+        prefix: Where the route starts. If the browser calls it at another path,
+            register ``ImageCreatorPaths`` too.
+    """
+    router = APIRouter(prefix=prefix, tags=["images"])
+    router.get("/{image_id}")(get_image)
+    return router
+
+
+router = create_image_router()

@@ -35,7 +35,7 @@ class ValidationState(rx.State):
     name: str = ""
     description: str = ""
     prompt: str = ""
-    required_role: str = ASSISTANT_USER_ROLE.name
+    required_role: str = ""
     active: bool = False
     inject_user_id: bool = True
 

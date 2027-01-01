@@ -1,0 +1,76 @@
+[
+  {
+    "model_id": "gpt-image-1-mini",
+    "model": "gpt-image-1-mini",
+    "label": "OpenAI GPT-Image-1 mini (Azure)",
+    "processor_type": "appkit_imagecreator.backend.generators.openai.OpenAIImageGenerator",
+    "extra_config": {
+      "on_azure": true,
+      "moderation": "low",
+      "output_compression": 90,
+      "output_format": "jpeg",
+      "quality": "high",
+      "background": "auto"
+    },
+    "active": true
+  },
+  {
+    "model_id": "gpt-image-1.5",
+    "model": "gpt-image-1.5",
+    "label": "OpenAI GPT-Image-1.5 (Azure)",
+    "processor_type": "appkit_imagecreator.backend.generators.openai.OpenAIImageGenerator",
+    "extra_config": {
+      "on_azure": true,
+      "input_fidelity": "high",
+      "moderation": "low",
+      "output_compression": 95,
+      "output_format": "jpeg",
+      "quality": "high",
+      "background": "auto"
+    },
+    "active": true
+  },
+  {
+    "model_id": "nano-banana",
+    "model": "gemini-2.5-flash-image",
+    "label": "Google Nano Banana",
+    "processor_type": "appkit_imagecreator.backend.generators.nano_banana.NanoBananaImageGenerator",
+    "extra_config": {},
+    "active": true
+  },
+  {
+    "model_id": "nano-banana-pro",
+    "model": "gemini-3-pro-image-preview",
+    "label": "Google Nano Banana Pro",
+    "processor_type": "appkit_imagecreator.backend.generators.nano_banana.NanoBananaImageGenerator",
+    "extra_config": {},
+    "active": true
+  },
+  {
+    "model_id": "azure-flux1-kontext-pro",
+    "model": "FLUX.1-Kontext-pro",
+    "label": "Blackforest Labs FLUX.1-Kontext-pro (Azure)",
+    "processor_type": "appkit_imagecreator.backend.generators.openai.OpenAIImageGenerator",
+    "extra_config": {
+      "on_azure": true,
+      "moderation": "low",
+      "output_compression": 95,
+      "output_format": "jpeg",
+      "quality": "hd",
+      "background": "auto"
+    },
+    "active": true
+  },
+  {
+    "model_id": "azure-flux-2-pro",
+    "model": "flux-2-pro",
+    "label": "Blackforest Labs FLUX.2-pro (Azure)",
+    "processor_type": "appkit_imagecreator.backend.generators.black_forest_labs.BlackForestLabsImageGenerator",
+    "extra_config": {
+      "on_azure": true,
+      "safety_tolerance": 6,
+      "output_format": "jpeg"
+    },
+    "active": true
+  }
+]

@@ -1,0 +1,229 @@
+{
+  "pages": {
+    "/": "Home",
+    "/admin/assistant": "Assistant Administration",
+    "/admin/image-generators": "Bildgenerator-Verwaltung",
+    "/admin/users": "Users",
+    "/assistant": "Assistant",
+    "/assistant/mcp/callback": "MCP Verbindung",
+    "/examples/copilotkit": "CopilotKit",
+    "/examples/copilotkit-route": "CopilotKit Routes",
+    "/image-gallery": "Image Gallery",
+    "/login": "Login",
+    "/oauth/apple/callback": "Anmeldung mit Apple",
+    "/oauth/azure/callback": "Anmeldung mit Azure",
+    "/oauth/github/callback": "Anmeldung mit Github",
+    "/oauth/google/callback": "Anmeldung mit Google",
+    "/password-reset": "Passwort zurücksetzen",
+    "/password-reset/confirm": "Passwort bestätigen",
+    "/profile": "Profil",
+    "/welcome": "Willkommen"
+  },
+  "reflex": {
+    "api_url": "http://localhost:3030",
+    "backend_port": 3030,
+    "cors_allowed_origins": [
+      "*"
+    ],
+    "deploy_url": "http://localhost",
+    "frontend_path": "/appkit",
+    "frontend_port": 8080,
+    "trusted_proxy_hops": 0
+  },
+  "rest": [
+    "DELETE /api/assistant/files/{file_id}",
+    "GET /api/assistant/chat/info",
+    "GET /api/assistant/files/{file_id}",
+    "GET /api/copilotkit/info",
+    "GET /api/images/{image_id}",
+    "POST /api/assistant/chat/agent/{agent_id}/connect",
+    "POST /api/assistant/chat/agent/{agent_id}/run",
+    "POST /api/assistant/chat/agent/{agent_id}/stop/{thread_id}",
+    "POST /api/assistant/files",
+    "POST /api/copilotkit/agent/{agent_id}/connect",
+    "POST /api/copilotkit/agent/{agent_id}/run",
+    "POST /api/copilotkit/agent/{agent_id}/stop/{thread_id}"
+  ],
+  "roles": [
+    "assistant",
+    "assistant-admin",
+    "assistant-advanced_models",
+    "assistant-basic_models",
+    "assistant-file_upload",
+    "assistant-perplexity_models",
+    "assistant-skill-admin",
+    "assistant-web_search",
+    "image_gen_admin",
+    "image_gen_azure",
+    "image_gen_google",
+    "image_generator",
+    "mcp_advanced",
+    "mcp_basic"
+  ],
+  "settings": {
+    "AssistantConfig": {
+      "default_model": "gpt-5-mini",
+      "files": {
+        "cleanup_interval_minutes": 60,
+        "embedding": {
+          "api_key": "**********",
+          "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+          "dimensions": 1024,
+          "model": "gemini-embedding-2",
+          "texts_per_minute": 80
+        },
+        "extraction_timeout_s": 60.0,
+        "inline_max_chars": 20000,
+        "max_file_size_mb": 50,
+        "max_files_per_thread": 10,
+        "max_text_chars": 2000000,
+        "native_max_mb": 20,
+        "native_pdf_max_pages": 30,
+        "retention_days": 30
+      }
+    },
+    "AuthenticationConfiguration": {
+      "auth_token_refresh_delta": 10,
+      "auto_migrate": true,
+      "email_provider": {
+        "api_key": "**********",
+        "from_email": "onboarding@resend.dev",
+        "from_name": "AppKit Local",
+        "provider": "resend"
+      },
+      "frontend_url": null,
+      "jwt": null,
+      "login_rate_limit": {
+        "enabled": true,
+        "lockout_minutes": 15,
+        "max_attempts": 5,
+        "max_attempts_per_client": 20,
+        "window_minutes": 15
+      },
+      "oauth_providers": [
+        {
+          "auth_url": "https://github.com/login/oauth/authorize",
+          "client_id": "test",
+          "client_secret": "**********",
+          "provider": "github",
+          "redirect_url": null,
+          "scopes": [
+            "user",
+            "user:email"
+          ],
+          "token_url": "https://github.com/login/oauth/access_token",
+          "user_email_url": "https://api.github.com/user/emails",
+          "user_url": "https://api.github.com/user"
+        }
+      ],
+      "passkeys": {
+        "challenge_lifetime_seconds": 300,
+        "origins": [],
+        "rp_id": "localhost",
+        "rp_name": "AppKit",
+        "signal_unknown": false
+      },
+      "password_reset": {
+        "confirm_route": "/password-reset/confirm",
+        "max_requests_per_hour": 3,
+        "templates_dir": "assets/email-templates",
+        "token_expiry_minutes": 3
+      },
+      "protected_routes": [],
+      "public_routes": [
+        "/",
+        "/login",
+        "/password-reset",
+        "/password-reset/confirm",
+        "/oauth/*/callback"
+      ],
+      "public_states": [],
+      "require_admin_approval": true,
+      "roles_module": null,
+      "server_port": 8080,
+      "server_url": "http://localhost:8080",
+      "session_cookie_name": "",
+      "session_cookie_secure": false,
+      "session_filter_enabled": true,
+      "session_filter_state": true,
+      "session_monitor_interval_seconds": 60,
+      "session_timeout": 25,
+      "storage_key_prefix": "",
+      "trusted_origins": [],
+      "user_admin_route": "/admin/users",
+      "welcome_route": "/welcome"
+    },
+    "CopilotKitConfig": {
+      "agents": {},
+      "conversation_store": "database",
+      "default_agent_id": "default",
+      "enabled": true,
+      "keep_alive_s": 15.0,
+      "prefix": "/api/copilotkit",
+      "tool_timeout_s": 60.0
+    },
+    "DatabaseConfig": {
+      "echo": false,
+      "encryption_key": "**********",
+      "host": "database.invalid",
+      "listen_host": "database.invalid",
+      "max_overflow": 20,
+      "name": "test",
+      "password": "**********",
+      "pool_recycle": 1800,
+      "pool_size": 10,
+      "port": 5432,
+      "ssl_mode": "disable",
+      "testing": false,
+      "type": "postgresql",
+      "url_override": null,
+      "username": "test"
+    },
+    "ImageGeneratorConfig": {
+      "cleanup_days_threshold": 60,
+      "openai_model": "gpt-5-mini",
+      "tmp_dir": "./uploaded_files"
+    },
+    "ReflexConfig": {
+      "api_url": "http://localhost:3030",
+      "backend_port": 3030,
+      "backend_timeout": 180,
+      "default_timeout": 300,
+      "deploy_url": "http://localhost",
+      "frontend_path": "/appkit",
+      "frontend_port": 8080,
+      "single_port": false,
+      "trusted_proxy_hops": 0,
+      "workers": 1
+    }
+  },
+  "start": [
+    "uv run reflex run --env prod --single-port &"
+  ],
+  "storage_keys": [
+    "appkit__auth_token",
+    "appkit__oauth_state",
+    "appkit_login_redirect_to",
+    "appkit_mcp-oauth-result",
+    "appkit_passkey_prompt_dismissed",
+    "appkit_session"
+  ],
+  "tables": [
+    "assistant_ai_models",
+    "assistant_file_blobs",
+    "assistant_file_chunks",
+    "assistant_file_uploads",
+    "assistant_files",
+    "assistant_mcp_servers",
+    "assistant_mcp_user_token",
+    "assistant_skills",
+    "assistant_system_prompt",
+    "assistant_thread",
+    "assistant_user_prompts",
+    "assistant_user_skill_selections",
+    "copilotkit_conversation_entries",
+    "copilotkit_conversations",
+    "imagecreator_generated_images",
+    "imagecreator_generator_models"
+  ]
+}

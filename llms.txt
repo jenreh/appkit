@@ -44,13 +44,13 @@ The skills of `appkit-commons`, `appkit-user`, `appkit-mantine` and `appkit-copi
 
 ## Application
 
-- [App Entry](app/app.py): App startup, page registration, backend routes, and registries
-- [Assistant Page](app/pages/assistant/assistant.py): AI assistant interface
-- [Assistant Admin](app/pages/assistant/admin_assistant.py): Model, MCP server, and prompt administration
-- [Image Creator Page](app/pages/image_creator.py): Image generation and gallery
-- [User Pages](app/pages/users.py): User administration
-- [Profile Page](app/pages/profile.py): User profile
-- [CopilotKit Demo Page](app/pages/copilotkit_demo.py): Route, layout and login guard of the CopilotKit demo
+- [App Entry](appkit_demo/main.py): App startup, page registration, backend routes, and registries
+- [Assistant Page](appkit_demo/pages/assistant/assistant.py): AI assistant interface
+- [Assistant Admin](appkit_demo/pages/assistant/admin_assistant.py): Model, MCP server, and prompt administration
+- [Image Creator Page](appkit_demo/pages/image_creator.py): Image generation and gallery
+- [User Pages](appkit_demo/pages/users.py): User administration
+- [Profile Page](appkit_demo/pages/profile.py): User profile
+- [CopilotKit Demo Page](appkit_demo/pages/copilotkit_demo.py): Route, layout and login guard of the CopilotKit demo
 
 ## Examples
 
@@ -79,7 +79,7 @@ The skills of `appkit-commons`, `appkit-user`, `appkit-mantine` and `appkit-copi
 
 ## Project Structure
 
-- `app/` - Demo application, pages, and navbar
+- `appkit_demo/` - Demo application, pages, and navbar
 - `components/` - uv workspace packages, each with its own `src/` and `tests/`
 - `agent-plugin/` - Agent skills for the packages, published as a plugin
 - `configuration/` - YAML profiles and logging configuration
